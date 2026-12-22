@@ -1,0 +1,127 @@
+/* ================= L'ESITO IN MOVIMENTO =================
+ * Solo regia: le pose finali restano quelle di 50-esito.css. I tempi contano da quando la pagina cambia sotto la lastra del viaggio.
+ *
+ * 1 · LA PRIMA VITTORIA (.winhero.fn-play, 3200 ms; --gl = quando il buio si apre)
+ *      0 ms   buio: due metà nere coprono il podio sotto la figura del viaggio (la stella di «Esito», che si chiude verso i 1000 ms)
+ *    600–840  una lama di tinta attraversa il buio con gli occhi di chi ha vinto: la stella, chiudendosi, la lascia sola
+ *    840–1400 fermo: nel buio solo gli occhi
+ *    1400     il buio si spacca in diagonale (fotogramma d'impatto nel 3D), le lastre sbattono da sinistra, gli occhi cadono al loro posto
+ *    1560 →   il nome si schianta una lettera alla volta: le dispari cadono pesanti dall'alto, le pari arrivano di taglio
+ *    +120     «ultimo in piedi» timbrato, colpetto di camera
+ *    2350 →   i quattro numeri sbattono da destra a scalare (intanto contano)
+ *    2700–3190 squadra, testata, e solo alla fine i comandi dal basso. Un tocco toglie .fn-play: tutto è già al suo posto.
+ *    Squadra e nessuno (--gl 1050 ms), nel buio prima dello spacco (.gl-coro, la mette 51-gloria.js sulla linea dello spacco):
+ *      squadra: 560 ms la prima lama di tinta con gli occhi, poi una ogni 45 ms da lati opposti (200 ms l'una, da 2 a 6: l'ultima
+ *      è ferma a 985 ms); 1050 ms il buio si spacca e se le porta via, metà in su e metà in giù (300 ms).
+ *      nessuno: 570 ms una crepa di tinta parte da sinistra, tre scatti (650, 790, 925 ms); 960 ms si gonfia, 1050 ms colpo e buio
+ *      che si apre, 1110 ms sparita. Saltando (.fn-play tolta) o col movimento ridotto non c'è.
+ * 2 · IL RITORNO (.winhero.gl-torna, 500 ms, la mette 51-gloria.js): le lastre sbattono e il nome prende una botta sola.
+ * 3 · SCENDENDO (.es-go .es-in): ogni capitolo entra a modo suo, entro 450 ms, una volta sola.
+ *      Podio: terzo 0, secondo 70, primo 140 ms (220 ms l'uno), numeri a 120, 190, 260 ms: fermo a 440. Premi: carte da 40 ms, una ogni 22 ms
+ *      (240 ms), numero a 170 ms: fermo a 440. Momenti salienti: da 40 ms, uno ogni 40 ms (250 ms): fermo a 440.
+ *      Uccisioni, storie, caduti e classifica: il titolo entra col capitolo, il contenuto aspetta in pausa (.gl-attesa, 51-gloria.js)
+ *      finché non è nello schermo (bordo alto sotto l'80% dell'altezza), poi parte: sempre sotto i 450 ms.
+ *      Nome su due righe: le lettere pesanti della seconda riga salgono da sotto, mai sopra la prima.
+ * 4 · LE RIGHE CHE SI APRONO: un colpo all'apertura, niente alla chiusura. */
+
+/* ---------- 1 · la prima vittoria ---------- */
+.winhero { --gl: 1.4s; } .winhero:is(.team, .none) { --gl: 1.05s; }
+.fn-play .es-campo::before, .fn-play .es-campo::after { content: ''; position: absolute; left: -50vw; top: -40vh; width: 200vw; height: 190vh; background: #0a0a0c; pointer-events: none; clip-path: polygon(0 0, 100% 0, 100% 45%, 0 52%); animation: gl-buio-su .3s var(--e-dentro) var(--gl) both; }
+.fn-play .es-campo::after { clip-path: polygon(0 51.8%, 100% 44.8%, 100% 100%, 0 100%); animation-name: gl-buio-giu; }
+@keyframes gl-buio-su { to { transform: translate(6vw, -62%) rotate(-3deg); } } @keyframes gl-buio-giu { to { transform: translate(-6vw, 62%) rotate(-3deg); } }
+.fn-play::before, .fn-play::after { animation: es-sbatte .36s var(--e-fuori) var(--gl) backwards; } .fn-play::after { animation-delay: calc(var(--gl) - .06s); }
+/* gli occhi: una lama che entra da destra, si pianta al centro e poi cade al suo posto */
+.fn-play .fn-portrait { z-index: 2; animation: gl-occhi 1.72s linear both; }
+@keyframes gl-occhi { 0%, 35% { translate: 112vw -9vh; scale: 2.5; animation-timing-function: var(--e-fuori); } 49% { translate: 33vw -9vh; scale: 2.5; animation-timing-function: linear; } 81.4% { translate: 31.6vw -9vh; scale: 2.5; animation-timing-function: var(--e-fuori); } 100% { translate: 0 0; scale: 1; } }
+/* squadra e nessuno: nel buio, fra la stella che si chiude (~600 ms) e lo spacco (--gl), un gesto solo sulla linea dello spacco.
+   .gl-coro la mette e la toglie 51-gloria.js (--gy e --ga: dove passa e quanto pende lo spacco; --n lame, --k quale) */
+.gl-coro { display: none; position: absolute; left: 0; right: 0; top: var(--gy, 50%); height: 0; z-index: 3; pointer-events: none; rotate: var(--ga, -2.4deg); }
+.fn-play > .gl-coro { display: block; }
+/* squadra: gli occhi di tutti, una lama di tinta a testa, da lati opposti, che si incastrano; allo spacco metà se ne va col buio di sopra, metà con quello di sotto */
+.gl-coro > i { --h: min(11vh, calc(50vh / var(--n, 2))); --w: min(max(calc(var(--h) * 3.3), 170px), 52vw); position: absolute; left: -30vw; right: calc(50% - var(--w) / 2 - var(--h) * .7); top: calc((var(--k, 0) - var(--n, 2) / 2) * (var(--h) + 4px)); height: var(--h); background: var(--key); clip-path: polygon(0 0, 100% 0, calc(100% - var(--h) * .45) 100%, 0 100%); animation: gl-coro-sx .2s var(--e-fuori) calc(.56s + var(--k, 0) * 45ms) backwards, gl-coro-su .3s var(--e-dentro) var(--gl) forwards; }
+.gl-coro > i:nth-child(even) { left: calc(50% - var(--w) / 2 - var(--h) * .7); right: -30vw; clip-path: polygon(calc(var(--h) * .45) 0, 100% 0, 100% 100%, 0 100%); animation-name: gl-coro-dx, gl-coro-su; }
+.gl-coro > i.giu { animation-name: gl-coro-sx, gl-coro-giu; } .gl-coro > i.giu:nth-child(even) { animation-name: gl-coro-dx, gl-coro-giu; }
+.gl-coro > i > span { position: absolute; top: 5px; bottom: 5px; right: calc(var(--h) * .7); width: var(--w); overflow: hidden; background: #0a0a0c; clip-path: polygon(calc(var(--h) * .3) 0, 100% 0, calc(100% - var(--h) * .3) 100%, 0 100%); } .gl-coro > i:nth-child(even) > span { right: auto; left: calc(var(--h) * .7); }
+.gl-coro > i > span > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; } .gl-coro > i > span > .volto { mix-blend-mode: luminosity; }
+@keyframes gl-coro-sx { 0% { translate: -130vw 0; } 68% { translate: 16px 0; } 100% { translate: 0 0; } } @keyframes gl-coro-dx { 0% { translate: 130vw 0; } 68% { translate: -16px 0; } 100% { translate: 0 0; } }
+@keyframes gl-coro-su { to { translate: 6vw -118vh; } } @keyframes gl-coro-giu { to { translate: -6vw 118vh; } }
+/* nessuno: una crepa di tinta attraversa il nero in tre scatti, si gonfia e lo spacca lei */
+.gl-coro.gl-crepa > i { left: -6vw; right: -6vw; --ch: min(16vh, 26vw); top: calc(var(--ch) / -2); height: var(--ch); background: none; clip-path: inset(0); animation: gl-crepa-va var(--gl) linear both; }
+.gl-coro.gl-crepa > i::before { content: ''; position: absolute; inset: 0; background: var(--key); clip-path: polygon(0 50%, 7% 39%, 13% 55%, 22% 31%, 31% 52%, 39% 27%, 48% 49%, 57% 23%, 66% 50%, 75% 35%, 84% 56%, 92% 41%, 100% 47%, 100% 53%, 92% 50%, 84% 67%, 75% 45%, 66% 62%, 57% 34%, 48% 60%, 39% 38%, 31% 64%, 22% 42%, 13% 66%, 7% 49%); animation: gl-crepa-apre .24s linear calc(var(--gl) - .09s) both; }
+@keyframes gl-crepa-va { 0%, 54% { clip-path: inset(0 100% 0 0); animation-timing-function: var(--e-fuori); } 62%, 68% { clip-path: inset(0 61% 0 0); animation-timing-function: var(--e-fuori); } 75%, 81% { clip-path: inset(0 25% 0 0); animation-timing-function: var(--e-fuori); } 88%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes gl-crepa-apre { 0% { scale: 1 1; animation-timing-function: var(--e-fuori); } 37% { scale: 1 3; animation-timing-function: var(--e-dentro); } 100% { scale: 1 0; } }
+/* telefono sdraiato: il ritratto sta già a metà schermo, la lama non sale */
+@media (max-height: 500px) and (orientation: landscape) { .fn-play .fn-portrait { animation-name: gl-occhi-sdraiato; } }
+@keyframes gl-occhi-sdraiato { 0%, 35% { translate: 112vw 3vh; scale: 2.5; animation-timing-function: var(--e-fuori); } 49% { translate: 33vw 3vh; scale: 2.5; animation-timing-function: linear; } 81.4% { translate: 31.6vw 3vh; scale: 2.5; animation-timing-function: var(--e-fuori); } 100% { translate: 0 0; scale: 1; } }
+.fn-play .fn-portrait::before { content: ''; position: absolute; inset: -16% -120vw; z-index: -1; background: var(--key); clip-path: polygon(0 12%, 100% 0, 100% 88%, 0 100%); transform-origin: 100% 50%; animation: gl-lama 1.72s linear both; }
+@keyframes gl-lama { 0%, 35% { transform: scaleX(0); animation-timing-function: var(--e-fuori); } 48% { transform: none; } 81.4% { transform: none; animation-timing-function: var(--e-dentro); } 92%, 100% { transform: scaleY(0); } }
+/* il nome: lettere pesanti dall'alto, lettere leggere di taglio */
+.fn-play .fn-nome i { animation: gl-pesante .4s var(--e-fuori) calc(var(--gl) + .16s + min(var(--i), 16) * 45ms) backwards; }
+.fn-play .fn-nome i:nth-child(even) { animation-name: gl-leggera; animation-duration: .3s; }
+@keyframes gl-pesante { 0% { translate: .1em -1.5em; scale: 2.4; rotate: 16deg; opacity: 0; } 10% { opacity: 1; } 55% { translate: 0 .05em; scale: 1.12 .84; rotate: -2deg; } 78% { translate: 0 -.02em; scale: .97 1.05; rotate: 0deg; } 100% { translate: 0 0; scale: 1; } }
+@keyframes gl-leggera { 0% { translate: 1.6em -.2em; scale: .5 1.3; rotate: -12deg; opacity: 0; } 12% { opacity: 1; } 60% { translate: -.06em 0; scale: 1.06 .96; rotate: 2deg; } 100% { translate: 0 0; scale: 1; } }
+/* nome su due righe: le pesanti della seconda riga salgono da sotto, così non passano mai sopra la prima */
+.fn-play .fn-nome .fn-r ~ .fn-r i:nth-child(odd) { animation-name: gl-pesante-sotto; }
+@keyframes gl-pesante-sotto { 0% { translate: .1em 1.3em; scale: 1.7; rotate: -14deg; opacity: 0; } 10% { opacity: 1; } 55% { translate: 0 -.05em; scale: 1.12 .84; rotate: 2deg; } 78% { translate: 0 .02em; scale: .97 1.05; rotate: 0deg; } 100% { translate: 0 0; scale: 1; } }
+/* il timbro */
+.fn-play .fn-title { animation: gl-timbro .32s var(--e-colpo) calc(var(--gl) + .28s + min(var(--n, 8), 16) * 45ms) backwards; }
+@keyframes gl-timbro { 0% { scale: 2.8; rotate: -11deg; opacity: 0; } 18% { opacity: 1; } 60% { scale: .93; rotate: 1.5deg; } 100% { scale: 1; rotate: 0deg; } }
+/* i numeri: sbattono contro il bordo, uno dopo l'altro */
+.fn-play .fn-stats > div, .fn-play .fn-mate { animation: gl-sbatte .36s var(--e-fuori) calc(var(--gl) + .95s) backwards; }
+.fn-play :is(.fn-stats > div, .fn-mate):nth-child(2) { animation-delay: calc(var(--gl) + 1.03s); } .fn-play :is(.fn-stats > div, .fn-mate):nth-child(3) { animation-delay: calc(var(--gl) + 1.11s); } .fn-play :is(.fn-stats > div, .fn-mate):nth-child(n + 4) { animation-delay: calc(var(--gl) + 1.19s); }
+@keyframes gl-sbatte { 0% { translate: 110vw 0; rotate: 5deg; } 58% { translate: -14px 0; rotate: -1.4deg; } 80% { translate: 4px 0; rotate: .4deg; } 100% { translate: 0 0; rotate: 0deg; } }
+.fn-play .fn-sub { animation: gl-da-sinistra .3s var(--e-fuori) calc(var(--gl) + 1.3s) backwards; } @keyframes gl-da-sinistra { from { translate: -70vw 0; } }
+.fn-play .fn-top { animation: gl-da-sopra .3s var(--e-fuori) calc(var(--gl) + 1.38s) backwards; } @keyframes gl-da-sopra { from { translate: 0 -160px; } }
+.fn-play .resactions { animation: gl-da-sotto .34s var(--e-fuori) calc(var(--gl) + 1.45s) backwards; } @keyframes gl-da-sotto { from { translate: 0 60vh; } }
+
+/* ---------- 2 · il ritorno ---------- */
+.gl-torna::before, .gl-torna::after { animation: es-sbatte .3s var(--e-fuori) .96s backwards; } .gl-torna::after { animation-delay: .9s; }
+.gl-torna .fn-nome { transform-origin: 0 100%; animation: gl-botta .26s var(--e-colpo) 1.08s backwards; } @keyframes gl-botta { from { scale: 1.16; rotate: -1.6deg; } }
+.gl-torna .fn-title { animation: gl-timbro .26s var(--e-colpo) 1.18s backwards; }
+
+/* ---------- 3 · scendendo: ogni capitolo ha il suo ingresso ---------- */
+/* la lastra e le strisce del titolo: più secche, così il contenuto parte subito */
+.es-go .es-in::before { animation: es-lastra .34s var(--e-fuori) backwards; }
+.es-go .es-in > .cartello > span { animation: gl-striscia .3s var(--e-fuori) .03s backwards; } .es-go .es-in > .cartello > span + span { animation-delay: .1s; }
+@keyframes gl-striscia { 0% { translate: -70vw 0; rotate: -5deg; } 70% { translate: 10px 0; rotate: .6deg; } 100% { translate: 0 0; rotate: 0deg; } }
+/* il podio cresce dal basso: tre colpi, terzo, secondo, primo; il numero si stampa quando il manifesto è su */
+.es-go .es-in .pod { transform-origin: 50% 100%; animation: gl-cresce .22s var(--e-fuori) .14s backwards; } .es-go .es-in .pod.p2 { animation-delay: .07s; } .es-go .es-in .pod.p3 { animation-delay: 0s; }
+@keyframes gl-cresce { 0% { scale: 1 0; translate: 0 30px; } 62% { scale: 1 1.07; translate: 0 0; } 82% { scale: 1 .98; } 100% { scale: 1 1; } }
+.es-go .es-in .pod .step { animation: gl-timbro .18s var(--e-colpo) .26s backwards; } .es-go .es-in .pod.p2 .step { animation-delay: .19s; } .es-go .es-in .pod.p3 .step { animation-delay: .12s; } .es-go .es-in .pod.p1 .step { animation-delay: .26s; }
+/* i premi si girano come carte */
+.es-go .es-in .award { animation: gl-carta .24s var(--e-fuori) calc(.04s + min(var(--k, 0), 5) * 22ms) backwards; }
+@keyframes gl-carta { 0% { transform: perspective(900px) rotateY(-92deg) translateX(-30px); opacity: 0; } 1% { opacity: 1; } 68% { transform: perspective(900px) rotateY(9deg); } 100% { transform: perspective(900px) rotateY(0deg); } }
+.es-go .es-in .award small .es-n { animation: gl-timbro .16s var(--e-colpo) calc(.17s + min(var(--k, 0), 5) * 22ms) backwards; }
+/* i momenti salienti si srotolano come una pellicola: un fotogramma dopo l'altro, dall'alto */
+.es-go .es-in .highlights > .ev { animation: gl-pellicola .25s var(--e-fuori) .04s backwards; }
+.es-go .es-in .highlights > .ev:nth-child(2) { animation-delay: .08s; } .es-go .es-in .highlights > .ev:nth-child(3) { animation-delay: .12s; } .es-go .es-in .highlights > .ev:nth-child(4) { animation-delay: .16s; } .es-go .es-in .highlights > .ev:nth-child(n + 5) { animation-delay: .19s; }
+@keyframes gl-pellicola { 0% { clip-path: inset(0 0 100% 0); translate: 0 -70px; } 70% { clip-path: inset(0 -10vw 0 0); translate: 0 5px; } 100% { clip-path: inset(0 -10vw 0 0); translate: 0 0; } }
+/* le uccisioni si incidono: la sbarra parte piano e finisce di colpo, come una lama, poi il numero */
+.es-go .es-in .bar { animation: none; }
+.es-go .es-in .bar .lbl { animation: gl-incide .16s linear calc(.04s + min(var(--k, 0), 6) * 22ms) backwards; } @keyframes gl-incide { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.es-go .es-in .bar .tr i { animation: es-barra .2s var(--e-dentro) calc(.06s + min(var(--k, 0), 6) * 22ms) backwards; }
+.es-go .es-in .bar .v { animation: gl-timbro .18s var(--e-colpo) calc(.13s + min(var(--k, 0), 6) * 22ms) backwards; }
+/* la classifica scorre come un tabellone a palette */
+.es-go .es-in[data-es="classifica"] tbody tr { transform-origin: 50% 0; animation: gl-paletta .2s var(--e-fuori) calc(.05s + min(var(--k, 0), 10) * 18ms) backwards; }
+@keyframes gl-paletta { 0% { transform: perspective(700px) rotateX(-92deg); opacity: 0; } 1% { opacity: 1; } 70% { transform: perspective(700px) rotateX(10deg); } 100% { transform: perspective(700px) rotateX(0deg); } }
+/* i caduti: stesso manifesto di prima, ma a scalare stretto (tutto entro 450 ms) */
+.es-go .es-in .es-day { animation-duration: .3s; animation-delay: calc(.05s + min(var(--k, 0), 5) * 18ms); }
+/* nei capitoli alti il contenuto aspetta di essere nello schermo: .gl-attesa la mette e la toglie 51-gloria.js */
+.es-go .es-in.gl-attesa :is(.story2, .es-day, tbody tr, .bar .lbl, .bar .tr i, .bar .v) { animation-play-state: paused; }
+/* le interviste entrano da lati alterni */
+.es-go .es-in .iv { animation: gl-da-sx .34s var(--e-fuori) .08s backwards; } .es-go .es-in .iv:nth-child(even) { animation-name: gl-da-dx; animation-delay: .14s; }
+@keyframes gl-da-sx { 0% { translate: -90vw 0; rotate: -4deg; } 72% { translate: 12px 0; rotate: .5deg; } 100% { translate: 0 0; rotate: 0deg; } } @keyframes gl-da-dx { 0% { translate: 90vw 0; rotate: 4deg; } 72% { translate: -12px 0; rotate: -.5deg; } 100% { translate: 0 0; rotate: 0deg; } }
+/* la locandina viene appesa: cala dall'alto e oscilla una volta sola attorno al chiodo */
+.es-go .es-in .es-poster { transform-origin: 50% -30px; animation: gl-appesa .62s linear .06s backwards; }
+@keyframes gl-appesa { 0% { translate: 0 -70vh; rotate: -9deg; animation-timing-function: var(--e-dentro); } 30% { translate: 0 0; rotate: 6deg; animation-timing-function: cubic-bezier(.3, 0, .5, 1); } 62% { rotate: -3deg; animation-timing-function: cubic-bezier(.3, 0, .5, 1); } 100% { translate: 0 0; rotate: 0deg; } }
+
+/* ---------- 4 · le righe che si aprono: un colpo ad aprire, niente a chiudere ---------- */
+#resBody details > summary { transition: translate .08s var(--e-fuori); } #resBody details > summary:active { translate: 4px 2px; }
+#resBody details[open] > summary ~ * { transform-origin: 0 0; animation: gl-apre .24s var(--e-fuori) backwards; }
+@keyframes gl-apre { 0% { clip-path: inset(0 0 100% 0); translate: 0 -14px; } 60% { clip-path: inset(0 -20px -20px -20px); translate: 0 4px; } 100% { clip-path: inset(0 -20px -20px -20px); translate: 0 0; } }
+/* le storie: lastre che arrivano da destra, senza veli */
+.es-go .es-in .story2 { animation: gl-entra-dx .3s var(--e-fuori) .05s backwards; } .es-go .es-in .story2:nth-child(2) { animation-delay: .09s; } .es-go .es-in .story2:nth-child(n + 3) { animation-delay: .13s; } @keyframes gl-entra-dx { 0% { translate: 70vw 0; } 72% { translate: -10px 0; } 100% { translate: 0 0; } }
+
+/* movimento ridotto: il buio e la lama non compaiono */
+@media (prefers-reduced-motion: reduce) { .fn-play .es-campo::before, .fn-play .es-campo::after, .fn-play .fn-portrait::before, .fn-play > .gl-coro { display: none; } }
+[data-reduced-motion] .fn-play .es-campo::before, [data-reduced-motion] .fn-play .es-campo::after, [data-reduced-motion] .fn-play .fn-portrait::before, [data-reduced-motion] .fn-play > .gl-coro { display: none; }

@@ -1,0 +1,7 @@
+/* ================= MOVIMENTO RIDOTTO =================
+ * L'ultima parola: con la preferenza del sistema o con l'interruttore del sito le forme restano, il movimento no. Le durate
+ * vanno a zero invece di togliere le animazioni, così ogni cosa arriva comunque nella sua posa finale. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+}
+:root[data-reduced-motion] *, :root[data-reduced-motion] *::before, :root[data-reduced-motion] *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }

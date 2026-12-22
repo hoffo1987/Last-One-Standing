@@ -1,0 +1,558 @@
+/* ================= LE SCELTE =================
+ * Tutto si ferma e tocca a te. Una lama di tinta squarcia lo schermo: di qua chi deve decidere, stampato a tutta altezza,
+ * di là che cosa può fare. Quella lama è anche il tempo che resta: si consuma dall'alto, e la voce puntata nasce da lei.
+ * - l'ordine (mentore, al via)   la voce scelta è una spina della lama che arriva fino al volto di chi la riceve
+ * - l'intervista                 un palco al buio: il riflettore taglia il nero e dentro la luce c'è il volto, coi microfoni sotto
+ * - scegli tra tanti             la selezione di un picchiaduro: una parete di volti a fette e, a lato, gigante, quello puntato
+ * - le puntate                   il botteghino: biglietti veri con la quota enorme, tre gettoni da mettere sul banco
+ * - la regia                     una mano di tre carte che sale lungo la lama; quella puntata si alza e guarda te
+ * - il dono                      una catasta di casse col prezzo a stampo: quella puntata si scoperchia
+ * - le prove                     sopra solo gli occhi di chi gioca; sotto una cosa sola, enorme: la barra, la sequenza, le tre porte
+ *
+ *   .tocca              le schede vestite qui («passa il telefono», .sc-pass, sta in 74-festa.css)
+ *   --u                 il metro: segue larghezza e altezza insieme, così la composizione sta intera anche in una finestra bassa
+ *   --da / --taglio     dove passa la lama in basso, e di quanto si sposta verso destra salendo
+ *   .qui                la voce puntata (partita.js): ce n'è sempre una, la stessa per mouse, fuoco e frecce
+ *   .sc-r .sc-w --n     le strisce e le parole del titolo, e quanto è larga la riga in em (61-partita.js)
+ *   il resto delle classi aggiunte (.sc-chi .ch-* .sc-mic .cs* .mg-botto .mg-era .mg-conto) viene da 76-scelte.js */
+html.sc-on { overflow: hidden; }
+html.sc-on :is(main, .testa, .fondo) { opacity: 0; transition: opacity .12s; }
+html.sc-on:has(> body > .sc-out):not(:has(> body > .sc:not(.sc-out))) :is(main, .testa, .fondo) { opacity: 1; transition: opacity .18s .08s; }
+.sc { position: fixed; inset: 0; z-index: 80; overflow: hidden; overflow: clip; isolation: isolate; } /* clip: niente scorre, nemmeno quando il fuoco va su una carta che esce dal bordo */
+.sc-out { pointer-events: none; }
+
+.tocca { --alto: 100dvh; --u: min(1vw, .016 * var(--alto)); --da: 33vw; --taglio: 11vw; --tot: 4; --in: var(--sc-d, 0ms); color: var(--scritta); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+:root.fw-sc .sc.tocca { --alto: calc(100dvh - var(--fw-h, 46px)); --u: min(1vw, .016 * var(--alto)); } /* col vassoio della festa in cima lo schermo è più corto */
+.tocca .sc-back { position: absolute; inset: 0; -webkit-backdrop-filter: brightness(2.3); backdrop-filter: brightness(2.3); }
+.senza-mondo .tocca .sc-back { background: rgb(10 10 12 / .84); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tocca .sc-card { position: absolute; inset: 0; display: grid; grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr); align-items: start; justify-items: start; outline: none; }
+.tocca .sc-head, .tocca .sc-foot { display: contents; } .tocca .sc-foot > span:empty:not([class]) { display: none; }
+
+/* ---------- la lama ---------- */
+.tocca { --lama: var(--lama-v); --qua: var(--qua-v);
+  --lama-v: polygon(calc(var(--da) + var(--taglio)) 0, calc(var(--da) + var(--taglio) + 5.4vw) 0, calc(var(--da) + var(--taglio) * .42 + 3.6vw) 57.4%, calc(var(--da) + var(--taglio) * .37 + 1vw) 60.4%, calc(var(--da) + .5vw) 100%, calc(var(--da) - .3vw) 100%, calc(var(--da) + var(--taglio) * .37 - 2.2vw) 60.4%, calc(var(--da) + var(--taglio) * .42) 57.4%);
+  --qua-v: polygon(0 0, calc(var(--da) + var(--taglio) + 1px) 0, calc(var(--da) + var(--taglio) * .42 + 1px) 57.4%, calc(var(--da) + var(--taglio) * .37 - 2.2vw + 1px) 60.4%, calc(var(--da) - .3vw + 1px) 100%, 0 100%); }
+.tocca .sc-card::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--key); clip-path: var(--lama); pointer-events: none; }
+.tocca .sc-timer { position: absolute; inset: 0; z-index: 1; clip-path: var(--lama); background: color-mix(in srgb, var(--key) 22%, #0a0a0c); pointer-events: none; }
+.tocca .sc-timer i { position: absolute; inset: 0; background: var(--key); transform: translateY(calc(var(--arso, 0) * 100%)); animation: sc-brucia var(--sc-t) linear forwards, sc-rossa var(--sc-t) step-end forwards; }
+.tocca .sc-timer i::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: calc(1.5 * var(--u)); background: linear-gradient(135deg, #f7f5f0 34%, transparent 35%) 0 0/calc(1.5 * var(--u)) 100%, linear-gradient(-135deg, #f7f5f0 34%, transparent 35%) 0 0/calc(1.5 * var(--u)) 100%; }
+.tocca.sc-hold .sc-timer i { animation-play-state: paused; }
+@keyframes sc-brucia { to { transform: translateY(100%); } }
+@keyframes sc-rossa { 76% { background: var(--rosso-vivo); } to { background: var(--rosso-vivo); } }
+/* chi gioca in una festa porta la sua lama accanto a quella dell'arena */
+.sc-player .sc-back::before { content: ''; position: absolute; inset: 0; background: var(--pc); clip-path: var(--lama); transform: translateX(calc(2.2 * var(--u))); } .sc-game.sc-player:not(.sc-g-via) .sc-back::before { transform: translateY(calc(1.5 * var(--u))); }
+
+/* ---------- il ritratto: un solo nero stampato su due carte, tinta fuori e bianca accanto alla lama: un occhio per parte, sempre alla stessa altezza ---------- */
+.tocca .sc-faces { --foglio: var(--key); --occhi: .46; --z: max(1.14, .61 / (1 - var(--occhi)), .41 / var(--occhi)); position: absolute; z-index: 1; inset: 0; overflow: hidden; background: linear-gradient(99deg, var(--foglio) 0 calc((var(--da) + var(--taglio)) * .49), #f7f5f0 calc((var(--da) + var(--taglio)) * .49 + 1px)); clip-path: var(--qua); pointer-events: none; }
+/* chi gioca in una festa ha la carta del suo colore */
+.sc-player .sc-faces { --foglio: var(--pc); }
+.tocca .sc-faces .av { --s: 100%; mix-blend-mode: multiply; position: absolute; left: 0; top: 0; width: calc(var(--da) + var(--taglio)); height: 100%; display: grid; place-items: center; overflow: visible; background: none; clip-path: none; font-size: 40dvh; color: #0a0a0c; }
+.tocca .sc-faces .av::before, .tocca .sc-faces .av .ini { display: none; }
+.tocca .sc-faces .av img, .tocca .sc-faces .av.has-volto > .volto { position: absolute; inset: auto; left: calc(45% + var(--sx, 0vw) - var(--stretto, 0vw)); top: calc((.41 - var(--occhi) * var(--z)) * 100%); width: auto; max-width: none; min-width: 124%; height: calc(var(--z) * 100%); aspect-ratio: .753; object-fit: cover; translate: -50% 0; filter: grayscale(1) contrast(1.34) brightness(1.16); }
+.tocca .sc-faces .av .sil { inset: 8% -6% 0; }
+.tocca .sc-faces::after { content: ''; position: absolute; inset: 40% 0 0; z-index: 1; background: radial-gradient(circle, #0a0a0c 32%, transparent 36%) 0 0/9px 9px; -webkit-mask: linear-gradient(transparent, #000 94%); mask: linear-gradient(transparent, #000 94%); opacity: .8; }
+/* la foto di un amico è piccola e a colori: si stampa a punti neri, che si allargano dove la foto è scura (--lu e --co, i grigi misurati, li mette il js) */
+.tocca .sc-faces .av.sc-foto { --punto: max(6px, .72 * var(--u)); overflow: hidden; background: #fff; filter: contrast(9); }
+.tocca .sc-faces .av.sc-foto > img { filter: grayscale(1) brightness(var(--lu, 1.15)) contrast(var(--co, 1.5)); }
+.tocca .sc-faces .av.sc-foto::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, #000, #fff 71%) 0 0/var(--punto) var(--punto), radial-gradient(circle, #000, #fff 71%) calc(var(--punto) / 2) calc(var(--punto) / 2)/var(--punto) var(--punto); background-blend-mode: darken; opacity: .5; } .tocca .sc-faces:has(.sc-foto)::after { display: none; }
+/* senza un volto la lama divide lo stesso: di qua c'è una lastra con la domanda */
+.tocca .sc-card::after { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(28deg, transparent, var(--lastra) 46%), radial-gradient(circle, color-mix(in srgb, var(--key) 62%, var(--lastra)) 30%, transparent 35%) 0 0/11px 11px, var(--lastra); clip-path: var(--qua); pointer-events: none; } .tocca .sc-card:has(> .sc-faces)::after { display: none; }
+
+/* ---------- la domanda: due strisce storte, la seconda si urla ---------- */
+.tocca .sc-k { position: relative; z-index: 4; margin: calc(3.2 * var(--u)) 0 0 calc(var(--da) + var(--taglio) - 3vw); padding: .5em 1.1em .42em .9em; background: #0a0a0c; color: #f7f5f0; font: italic 800 max(15px, 1.25 * var(--u))/1 var(--f-titolo); font-stretch: 74%; letter-spacing: .01em; text-transform: uppercase; clip-path: polygon(.5em 0, 100% 0, calc(100% - .5em) 100%, 0 100%); }
+.sc-player .sc-k { background: var(--pc); color: #0a0a0c; font-weight: 900; font-size: max(17px, 1.6 * var(--u)); } .tocca .sc-k-pl { display: flex; align-items: baseline; gap: .7em; } .tocca .sc-who { font-weight: 900; font-size: 1.35em; }
+.tocca .sc-t { position: relative; z-index: 3; display: grid; justify-items: start; margin: calc(1 * var(--u)) 0 0 calc(var(--da) + var(--taglio) - 5.4vw); font: italic 900 calc(5 * var(--u))/.86 var(--f-titolo); font-stretch: 62%; letter-spacing: -.012em; word-spacing: .08em; text-transform: uppercase; }
+.tocca .sc-r { position: relative; isolation: isolate; display: block; width: max-content; padding: .1em .36em .13em .26em; white-space: nowrap; color: var(--key-ink); font-size: min(4.5 * var(--u), var(--lar, 55vw) / (var(--n) + .7)); letter-spacing: -.012em; word-spacing: .08em; rotate: -2.2deg; transform-origin: 0 50%; }
+.tocca .sc-r::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--key); clip-path: polygon(.12em 3%, 100% 0, calc(100% - .16em) 46%, 99.6% 97%, 0 100%); }
+.tocca .sc-r:last-child { margin: -.02em 0 0 -.3em; color: var(--su-contro); font-size: min(var(--urlo, 9.4) * var(--u), var(--lar, 57vw) / (var(--n) + .7)); rotate: -3.2deg; }
+.tocca .sc-r:last-child::before { background: var(--contro); clip-path: polygon(0 7%, 99% 0, 100% 52%, 98.6% 96%, .06em 100%, .16em 55%); }
+.tocca .sc-r:first-child { margin-bottom: max(0em, (var(--n) - 9) * .018em); } .tocca .sc-r:only-child { margin: 0; }
+.tocca .sc-w { display: inline-block; } .tocca .sc-w:nth-child(2n) { transform: rotate(1.6deg) translateY(-.015em); } .tocca .sc-w:nth-child(3n) { transform: rotate(-1.4deg) translateY(.02em); }
+.tocca .sc-x { position: relative; z-index: 3; margin: calc(1.1 * var(--u)) 0 0 calc(var(--da) + var(--taglio) * .8 + 1.4vw); max-width: 44em; padding: .5em 1.2em .55em .9em; background: #0a0a0c; color: #f7f5f0; font: 500 max(15px, 1.13 * var(--u))/1.42 var(--f-body); text-wrap: pretty; clip-path: polygon(.4em 0, 100% 0, calc(100% - .5em) 100%, 0 100%); }
+.tocca .sc-x b { font-weight: 800; }
+
+/* ---------- le risposte: strisce a scalare lungo la lama; quella puntata esplode, le altre non si muovono ---------- */
+.tocca .sc-opts { --v: min(1.12, 3.9 / var(--tot)); position: relative; z-index: 2; grid-row: 4; align-self: center; display: grid; justify-items: start; gap: calc(2 * var(--u) * var(--v)); width: 100%; margin: calc(1.4 * var(--u)) 0 calc(5 * var(--u)); }
+.tocca .sc-opt { position: relative; isolation: isolate; display: grid; align-content: center; justify-items: start; min-height: calc(7.4 * var(--u) * var(--v)); min-width: calc(44 * var(--u)); margin-left: calc(var(--da) + var(--taglio) * (.57 - var(--k) * .56 / var(--tot)) + 3.6vw); padding: calc(.7 * var(--u)) calc(4.6 * var(--u)) calc(.7 * var(--u)) calc(10.6 * var(--u) * var(--v)); color: var(--scritta); rotate: -2.6deg; transform-origin: 0 50%; }
+.tocca .sc-opt:where(:nth-child(2n)) { min-width: calc(48 * var(--u)); } .tocca .sc-opt:where(:nth-child(3n)) { min-width: calc(41 * var(--u)); }
+.tocca .sc-opt::before, .tocca .sc-opt::after { content: ''; position: absolute; inset: calc(-.7 * var(--u)) -90vw calc(-.7 * var(--u)) calc(-15 * var(--u)); z-index: -1; background: var(--lastra); clip-path: polygon(calc(16.3 * var(--u)) calc(.7 * var(--u)), calc(100% - 90vw) calc(1 * var(--u)), calc(100% - 90vw - 1.2 * var(--u)) 50%, calc(100% - 90vw - 2.4 * var(--u)) calc(100% - .7 * var(--u)), calc(15 * var(--u)) calc(100% - .9 * var(--u)), calc(15.3 * var(--u)) 60%, calc(15.8 * var(--u)) 40%); transition: clip-path .11s var(--e-fuori), background-color .07s; pointer-events: none; }
+.tocca .sc-opt::after { z-index: -2; transition: clip-path .11s var(--e-fuori), transform .14s var(--e-colpo); }
+.tocca .sc-n { position: absolute; left: calc(1.5 * var(--u)); top: 50%; font: italic 900 calc(11.6 * var(--u) * var(--v))/.72 var(--f-titolo); font-stretch: 62%; letter-spacing: -.05em; color: var(--key-scritta); translate: 0 -52%; transform-origin: 40% 50%; transition: transform .12s var(--e-colpo), color .07s; pointer-events: none; }
+.tocca .sc-l { font: italic 900 min(4.5 * var(--u) * var(--v), var(--lung, 41vw) / var(--n, 9))/.92 var(--f-titolo); font-stretch: 64%; letter-spacing: -.012em; word-spacing: .06em; text-transform: uppercase; text-align: left; transform-origin: 0 60%; transition: transform .12s var(--e-colpo); }
+.tocca .sc-s { margin-top: .32em; font: 500 max(15px, 1.18 * var(--u))/1.25 var(--f-body); color: var(--tenue); text-align: left; transform-origin: 0 0; transition: transform .12s var(--e-fuori); }
+.tocca .sc-opt.qui { z-index: 3; color: var(--key-ink); outline: none; }
+.tocca .sc-opt.qui::before { background: var(--key); clip-path: polygon(calc(10.8 * var(--u)) calc(.25 * var(--u)), 100% 0, 100% 50%, 100% 100%, calc(12.2 * var(--u)) calc(100% - .1 * var(--u)), calc(12.9 * var(--u)) 72%, calc(7.6 * var(--u)) 50%); }
+.tocca .sc-opt.qui::after { background: var(--contro); clip-path: polygon(calc(9.8 * var(--u)) 0, 100% 0, 100% 50%, 100% 100%, calc(10.6 * var(--u)) 100%, calc(12.4 * var(--u)) 68%, calc(9 * var(--u)) 46%); transform: translate(calc(.7 * var(--u)), calc(.75 * var(--u))); }
+.sc-player .sc-opt.qui::after { background: var(--pc); }
+.tocca .sc-opt.qui .sc-n { color: var(--key-ink); transform: scale(1.2) rotate(-4deg); }
+.tocca .sc-opt.qui .sc-l { transform: scale(1.1) translate(.12em, -.03em); }
+.tocca .sc-opt.qui .sc-s { color: var(--key-ink); font-weight: 600; transform: translate(calc(.9 * var(--u)), .22em); }
+.tocca .sc-opt:disabled { cursor: not-allowed; }
+
+/* sei o più (chi paga, in una festa grande): una riga a testa, col dettaglio accanto al nome */
+.tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opts:has(> :nth-child(6)) { --v: min(.76, 4.9 / var(--tot)); --lung: 33vw; gap: calc(.7 * var(--u) * var(--v)); margin-bottom: calc(5.6 * var(--u)); }
+.tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opts:has(> :nth-child(6)) .sc-opt { grid-auto-flow: column; align-items: baseline; justify-content: start; column-gap: 1.1em; min-height: max(44px, 6 * var(--u) * var(--v)); padding-block: 0; } .tocca .sc-opts:has(> :nth-child(6)) .sc-n { font-size: calc(8 * var(--u) * var(--v)); }
+.tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opts:has(> :nth-child(6)) .sc-opt.qui::after { transform: translate(calc(.6 * var(--u)), calc(.1 * var(--u))); }
+
+/* lasciar fare: sempre lì, mai protagonista */
+.tocca .sc-skip { position: absolute; z-index: 4; right: 0; bottom: calc(1.6 * var(--u)); display: flex; align-items: center; gap: .7em; min-height: 44px; padding: .3em calc(var(--bordo) + 2px) .24em 1.5em; background: #0a0a0c; color: #f7f5f0; font: italic 800 17px/1 var(--f-titolo); font-stretch: 74%; clip-path: polygon(.8em 0, 100% 0, 100% 100%, 0 100%); transition: color .1s, background-color .1s; }
+.tocca .sc-skip:is(:hover, :focus-visible) { background: #f7f5f0; color: #0a0a0c; outline: none; }
+@media (hover: hover) and (pointer: fine) { .tocca .sc-skip::after { content: 'Esc' / ''; padding: .34em .5em .28em; background: #f7f5f0; color: #0a0a0c; font-size: 14px; clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); } .tocca .sc-skip:is(:hover, :focus-visible)::after { background: #0a0a0c; color: #f7f5f0; } }
+
+/* ================= L'ORDINE: di chi si parla sta scritto sotto il suo volto, come una didascalia ================= */
+.sc-mentor .sc-x { position: absolute; left: 0; bottom: calc(2.6 * var(--u)); width: calc(var(--da) - 2.6vw); margin: 0; padding: 1.05em 2.4em 1em var(--bordo); background: linear-gradient(var(--key) 5px, #0a0a0c 0); font-size: max(15px, 1.13 * var(--u)); clip-path: polygon(0 0, 100% .5em, calc(100% - 1.1em) 100%, 0 calc(100% - .3em)); }
+.sc-mentor.sc-player .sc-x { background: linear-gradient(var(--pc) 5px, #0a0a0c 0); }
+
+/* ================= L'INTERVISTA: il riflettore è la lama; il volto sta solo dove cade la luce ================= */
+.sc-interview { --da: 40vw; --taglio: 32vw; --lar: 60vw; --urlo: 10.4; --lung: 37vw; --luce: polygon(calc(var(--da) + var(--taglio) + .4vw) 0, 88vw 0, 112vw 100%, calc(var(--da) + .2vw) 100%, calc(var(--da) + var(--taglio) * .37 + .4vw) 60.4%, calc(var(--da) + var(--taglio) * .42 + 3vw) 57.4%); }
+.tocca.sc-interview .sc-faces { background: linear-gradient(106deg, var(--foglio) 0 72vw, #f7f5f0 calc(72vw + 1px)); clip-path: var(--luce); }
+.tocca.sc-interview .sc-faces .av { left: 46vw; width: 62vw; clip-path: polygon(26% 0, 100% 0, 100% 100%, 9% 100%, 15.5% 62%); }
+.tocca.sc-interview .sc-faces .av :is(img, .volto) { left: 50%; min-width: 0; }
+/* un secondo fascio, a retino, attraversa il buio dall'altra parte */
+.sc-interview .sc-back::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, var(--key) 30%, transparent 34%) 0 0/8px 8px; clip-path: polygon(6vw 0, 15vw 0, 74vw 100%, 24vw 100%); -webkit-mask: linear-gradient(#000, transparent 92%); mask: linear-gradient(#000, transparent 92%); opacity: .7; }
+.sc-interview .sc-k { margin-left: var(--bordo); background: var(--rosso-vivo); color: #0a0a0c; } .sc-interview.sc-player .sc-k { background: var(--pc); }
+.sc-interview .sc-t { margin-left: calc(var(--bordo) - .4vw); }
+.sc-interview .sc-x { margin: calc(1.4 * var(--u)) 0 0 calc(var(--bordo) + 1.6vw); }
+.sc-interview .sc-opts { --v: min(1, 3.1 / var(--tot)); gap: calc(2.2 * var(--u)); margin-bottom: calc(2.8 * var(--u)); }
+.sc-interview .sc-opt { min-width: 0; margin-left: calc(var(--bordo) + 2.4vw - var(--k) * 1.4vw); padding-right: calc(5.4 * var(--u)); }
+.sc-interview .sc-opt:nth-child(n) { min-width: calc(46vw - var(--k) * 4vw); }
+/* le battute: fumetti a spigoli, e quella puntata esce dalla bocca di chi risponde */
+.sc-interview .sc-opt::before, .sc-interview .sc-opt::after { inset: calc(-1.1 * var(--u)) -22vw calc(-1.1 * var(--u)) calc(-3 * var(--u)); clip-path: polygon(calc(3.4 * var(--u)) calc(1.5 * var(--u)), calc(100% - 22vw - .4 * var(--u)) calc(1.1 * var(--u)), calc(100% - 22vw - 1.2 * var(--u)) 42%, calc(100% - 22vw - .8 * var(--u)) 56%, calc(100% - 22vw - 2.6 * var(--u)) calc(100% - 1.3 * var(--u)), calc(3 * var(--u)) calc(100% - 1.1 * var(--u)), calc(4.2 * var(--u)) 58%); }
+.sc-interview .sc-opt.qui::before { clip-path: polygon(calc(1.2 * var(--u)) calc(.9 * var(--u)), calc(100% - 20vw) calc(.2 * var(--u)), calc(100% - 20.4vw) 36%, calc(100% - 9vw) 46%, calc(100% - 21vw) calc(100% - .5 * var(--u)), calc(1.8 * var(--u)) calc(100% - .2 * var(--u)), calc(3.4 * var(--u)) 58%); }
+.sc-interview .sc-opt.qui::after { clip-path: polygon(calc(.2 * var(--u)) calc(.2 * var(--u)), calc(100% - 18.8vw) 0, calc(100% - 19.6vw) 32%, calc(100% - 6.6vw) 47%, calc(100% - 19.6vw) calc(100% - .2 * var(--u)), calc(.6 * var(--u)) 100%, calc(2.4 * var(--u)) 58%); transform: translate(calc(.3 * var(--u)), calc(.6 * var(--u))); }
+.sc-interview .sc-n { font-size: calc(9 * var(--u)); left: calc(1.8 * var(--u)); } .sc-interview .sc-opt { padding-left: calc(8.4 * var(--u)); }
+/* che cosa ne ricava: un cartellino appeso alla battuta */
+.sc-interview .sc-s { margin-top: .5em; padding: .3em .8em .28em; background: var(--lastra-2); color: var(--scritta); font-weight: 700; clip-path: polygon(.35em 0, 100% 0, calc(100% - .35em) 100%, 0 100%); } .sc-interview .sc-opt.qui .sc-s { background: #0a0a0c; color: #f7f5f0; }
+.sc-mic { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 100%; }
+.sc-mic svg { position: absolute; bottom: -24dvh; width: calc(13 * var(--u)); height: auto; overflow: visible; transform: none; }
+.sc-mic svg:nth-child(1) { left: 57vw; rotate: 17deg; bottom: -33dvh; } .sc-mic svg:nth-child(2) { left: 73vw; rotate: -4deg; bottom: -41dvh; } .sc-mic svg:nth-child(3) { left: 86.5vw; rotate: -22deg; bottom: -23dvh; }
+.sc-mic .mi-n { fill: #0a0a0c; stroke: #f7f5f0; stroke-width: 5; } .sc-mic .mi-g { fill: none; stroke: #f7f5f0; stroke-width: 3; opacity: .55; } .sc-mic .mi-c { fill: #f7f5f0; } .sc-mic .mi-k { fill: var(--key); stroke: #0a0a0c; stroke-width: 6; } .sc-mic text { fill: var(--key-ink); font: italic 900 46px/1 var(--f-titolo); font-stretch: 66%; }
+
+/* ================= CHI PAGA e ogni scheda senza classe: una domanda gigante, letteralmente ================= */
+.tocca:not(:has(.sc-faces), .sc-bets, .sc-regia) .sc-head::before { content: '?' / ''; position: absolute; z-index: 1; left: -1vw; bottom: -17dvh; font: italic 900 118dvh/.8 var(--f-titolo); font-stretch: 62%; color: var(--key); rotate: -7deg; pointer-events: none; }
+.tocca:not(:has(.sc-faces), .sc-bets, .sc-regia) .sc-foot::after { content: ''; position: absolute; z-index: 1; inset: 30% 0 0; clip-path: polygon(0 0, var(--da) 0, calc(var(--da) - .3vw) 100%, 0 100%); background: radial-gradient(circle, var(--lastra) 32%, transparent 36%) 0 0/11px 11px; -webkit-mask: linear-gradient(transparent, #000 96%); mask: linear-gradient(transparent, #000 96%); pointer-events: none; }
+
+/* ================= SCEGLI TRA TANTI: la parete è tagliata a fette con la pendenza della lama; chi è puntato sta a lato, gigante ================= */
+.sc-pick { --da: 31vw; --taglio: 9vw; --inc: -9deg; }
+.sc-pick .sc-t { display: flex; flex-wrap: wrap; align-items: flex-end; margin-left: calc(var(--da) + var(--taglio) - 3.4vw); margin-right: 1.6vw; } .sc-pick .sc-r { font-size: calc(3.7 * var(--u)); } .sc-pick .sc-r:first-child { margin-top: max(0em, (var(--n) - 7) * .07em); } .sc-pick .sc-r:last-child { margin: 0 0 0 -.1em; font-size: min(7.6 * var(--u), 42vw / (var(--n) + .7)); }
+.sc-pick .sc-x { margin-top: calc(.9 * var(--u)); padding-block: .3em .34em; }
+.sc-pick .sc-opts { --col: 8; --file: 3; align-self: stretch; justify-self: stretch; grid-template-columns: repeat(var(--col), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); justify-items: stretch; gap: calc(.6 * var(--u)); width: auto; margin: calc(1.8 * var(--u)) calc(var(--bordo) + 3.6vw) max(5.2 * var(--u), 48px + 1.8 * var(--u)) calc(var(--da) + 7.4vw); transform: skewX(var(--inc)); }
+.sc-pick .sc-opt, .sc-pick .sc-opt:nth-child(n) { display: block; min-width: 0; min-height: 0; margin: 0; padding: 0; rotate: none; color: #f7f5f0; }
+.sc-pick .sc-opt::before, .sc-pick .sc-opt::after { inset: 0; clip-path: none; transition: none; background: none; transform: none; }
+.sc-pick .sc-opt .av { --s: 100%; position: absolute; inset: 0; width: auto; height: auto; clip-path: none; overflow: hidden; display: grid; place-items: center; background: #f7f5f0; color: #0a0a0c; font-size: calc(4 * var(--u)); } .sc-pick .sc-opt .av::before { height: 7px; } .sc-pick .sc-opt .av .ini { display: none; }
+.sc-pick .sc-opt .av img, .sc-pick .sc-opt .av.has-volto > .volto { position: absolute; inset: 0 -24%; width: 148%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 30%; transform: skewX(calc(var(--inc) * -1)); filter: grayscale(1) contrast(1.15) brightness(.86); mix-blend-mode: multiply; }
+.sc-pick .sc-opt .av .sil { inset: 6% -10% 0; transform: skewX(calc(var(--inc) * -1)); } .tocca.sc-pick .sc-opt .av.sc-foto > img { filter: grayscale(1) brightness(var(--lu, 1.1)) contrast(var(--co, 1.5)); }
+/* la targa col nome sta sul mento, mai sugli occhi */
+.sc-pick .sc-l { position: absolute; z-index: 2; left: 0; right: 0; bottom: 7px; margin: 0; padding: .34em .2em 0 .5em; border-bottom: .16em solid #0a0a0c; background: #0a0a0c; color: #f7f5f0; font-size: max(14px, min(1.62 * var(--u), 86cqw / (var(--n) + .7))); font-stretch: 62%; line-height: .94; letter-spacing: 0; overflow-wrap: anywhere; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; transform: none; transition: none; font-style: normal; }
+.sc-pick .sc-opt { container-type: inline-size; }
+.sc-pick .sc-s { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sc-pick .sc-opt.qui { z-index: 2; color: #0a0a0c; }
+.sc-pick .sc-opt.qui::before { inset: calc(-.6 * var(--u)); background: #f7f5f0; clip-path: none; } .sc-pick .sc-opt.qui::after { background: none; clip-path: none; transform: none; }
+.sc-pick .sc-opt.qui .av { background: var(--key); } .sc-pick .sc-opt.qui .av :is(img, .volto) { filter: grayscale(1) contrast(1.3) brightness(1.1); }
+.sc-pick .sc-opt.qui .sc-l { background: #f7f5f0; border-color: #f7f5f0; color: #0a0a0c; transform: none; }
+/* poche facce: fette lunghe quanto lo schermo, e sotto al nome quello che serve per decidere */
+.sc-pick .sc-opts:not(.sc-tanti):not(:has(.sc-opt:nth-child(17))) .sc-s { position: absolute; z-index: 2; width: auto; height: auto; left: 0; right: 0; bottom: 7px; margin: 0; padding: 0 .4em 8px .8em; clip-path: none; background: #0a0a0c; color: #f7f5f0; font: 700 15px/20px var(--f-body); transform: none; }
+.sc-pick .sc-opts:not(.sc-tanti):not(:has(.sc-opt:nth-child(17))) .sc-l { bottom: 34px; padding-top: .5em; border-bottom-width: .2em; font-size: max(14px, min(2.4 * var(--u), 84cqw / (var(--n) + .7))); }
+.sc-pick .sc-opts:not(.sc-tanti):not(:has(.sc-opt:nth-child(9))) .av :is(img, .volto) { object-position: 78% 30%; }
+.sc-pick .sc-opts:not(.sc-tanti):not(:has(.sc-opt:nth-child(17))) .qui .sc-s { background: #f7f5f0; color: #0a0a0c; }
+/* uno solo da scegliere: una fetta, non un muro */
+.sc-pick .sc-opts:not(:has(.sc-opt:nth-child(2))) { grid-template-columns: minmax(0, 21vw); }
+/* oltre ventiquattro scorre solo la parete */
+.sc-pick .sc-tanti { grid-auto-rows: calc(12.4 * var(--u)); overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; padding: calc(.7 * var(--u)); margin-left: calc(var(--da) + 6.6vw); margin-bottom: 0; padding-bottom: calc(6 * var(--u)); -webkit-mask: linear-gradient(#000 calc(100% - 9 * var(--u)), transparent calc(100% - 1 * var(--u))); mask: linear-gradient(#000 calc(100% - 9 * var(--u)), transparent calc(100% - 1 * var(--u))); }
+/* il volto gigante e il suo nome */
+.ch-foto { position: absolute; inset: 0; }
+.ch-nome { position: absolute; z-index: 3; left: 0; bottom: calc(6.8 * var(--u)); display: grid; justify-items: start; font: italic 900 calc(13 * var(--u))/.8 var(--f-titolo); font-stretch: 62%; letter-spacing: -.02em; text-transform: uppercase; color: #f7f5f0; rotate: -4deg; transform-origin: 0 100%; pointer-events: none; }
+.ch-nome span { position: relative; isolation: isolate; display: block; width: max-content; padding: .11em .3em .1em calc(var(--bordo) + .06em); letter-spacing: -.02em; word-spacing: .12em; font-size: min(12.4 * var(--u) / var(--righe, 1), 31vw / (var(--n) + .5)); } .ch-nome span + span { margin-top: -.02em; }
+.ch-nome span::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #0a0a0c; clip-path: polygon(0 4%, 100% 0, calc(100% - .16em) 100%, 0 97%); }
+.ch-sotto { position: absolute; z-index: 3; left: 0; bottom: calc(3.3 * var(--u)); padding: .42em 1.4em .36em var(--bordo); background: var(--key); color: var(--key-ink); font: italic 800 max(16px, 1.6 * var(--u))/1 var(--f-titolo); font-stretch: 72%; text-transform: uppercase; clip-path: polygon(0 0, 100% 0, calc(100% - .6em) 100%, 0 100%); pointer-events: none; }
+.ch-conto { position: absolute; z-index: 3; left: 0; top: calc(3.2 * var(--u)); display: flex; align-items: baseline; padding: .1em .6em .06em var(--bordo); background: #0a0a0c; color: #f7f5f0; font: italic 900 calc(4.4 * var(--u))/1 var(--f-titolo); font-stretch: 62%; clip-path: polygon(0 0, 100% 0, calc(100% - .3em) 100%, 0 100%); pointer-events: none; } .ch-conto b { font-weight: 900; } .ch-conto i { font-size: max(14px, .45em); font-weight: 800; opacity: .8; }
+.sc-chi.cambia .av { animation: ch-foto .2s var(--e-fuori); } @keyframes ch-foto { from { transform: translateX(-34%) skewX(12deg) scale(1.2); } }
+.ch-nome.cambia span { animation: ch-nome .16s var(--e-colpo); } @keyframes ch-nome { from { transform: translateX(-26%) scale(1.14); } }
+
+/* ================= LE PUNTATE: il botteghino ================= */
+.sc-bets { --da: 31vw; --taglio: 8vw; }
+.sc-bets .sc-k { margin-left: var(--bordo); } .sc-bets .sc-t { --lar: 37vw; margin-left: calc(var(--bordo) - .3vw); }
+.sc-bets .sc-x { margin-left: calc(var(--bordo) + .8vw); width: calc(var(--da) - var(--bordo) - .5vw); padding: .7em 0 0; background: none; color: var(--scritta); clip-path: none; }
+/* i biglietti: carta vera, la matrice con la quota si strappa a destra (--mat) */
+.sc-bets { --mat: calc(18.6 * var(--u)); --dente: polygon(0 0, calc(100% - var(--mat)) 0, calc(100% - var(--mat) + .8 * var(--u)) .9em, calc(100% - var(--mat) + 1.6 * var(--u)) 0, 100% 0, calc(100% - .7 * var(--u)) 12.5%, 100% 25%, calc(100% - .7 * var(--u)) 37.5%, 100% 50%, calc(100% - .7 * var(--u)) 62.5%, 100% 75%, calc(100% - .7 * var(--u)) 87.5%, 100% 100%, calc(100% - var(--mat) + 1.6 * var(--u)) 100%, calc(100% - var(--mat) + .8 * var(--u)) calc(100% - .9em), calc(100% - var(--mat)) 100%, 0 100%, 1.4% 50%); }
+.sc-bets .sc-opts { --v: min(1.18, 4.1 / var(--tot)); position: absolute; grid-area: auto; inset: calc(2.8 * var(--u)) 0 calc(5.4 * var(--u)) 0; width: auto; margin: 0; align-content: center; gap: calc(2.2 * var(--u) * var(--v)); }
+.sc-bets .sc-opt, .sc-bets .sc-opt:nth-child(n) { min-width: 0; width: calc(100vw - var(--da) - var(--taglio) * .8 - 6vw); min-height: calc(10.4 * var(--u) * var(--v)); margin-left: calc(var(--da) + var(--taglio) * (.88 - var(--k) * .82 / var(--tot)) + 4.4vw); padding: calc(.4 * var(--u)) calc(var(--mat) + .4 * var(--u)) calc(.4 * var(--u)) calc(9.4 * var(--u)); color: #0a0a0c; rotate: -2deg; }
+.sc-bets .sc-opt::before, .sc-bets .sc-opt.qui::before { inset: 0; background: #f7f5f0; clip-path: var(--dente); transition: background-color .07s; }
+.sc-bets .sc-opt::after { inset: 0; background: none; clip-path: none; }
+.sc-bets .sc-n { font-size: calc(9.6 * var(--u) * var(--v)); left: calc(1.8 * var(--u)); color: #0a0a0c; }
+.sc-bets .sc-l { font-size: min(4.2 * var(--u) * var(--v), (100vw - var(--da) - var(--taglio) * .8 - 7vw - 29 * var(--u)) * 1.72 / var(--n, 12)); line-height: .92; text-wrap: balance; }
+.sc-bets .sc-cost { position: absolute; right: 0; top: 0; bottom: 0; width: calc(var(--mat) - .8 * var(--u)); display: flex; align-items: center; justify-content: center; gap: .04em; padding-right: calc(.8 * var(--u)); font: italic 900 min(9.6 * var(--u) * var(--v), 13 * var(--u) / (var(--n, 1.2) + .24))/.8 var(--f-titolo); font-stretch: 62%; letter-spacing: -.04em; border-left: 4px dotted #0a0a0c; transition: transform .14s var(--e-colpo); } .sc-bets .sc-cost b { font-weight: 900; } .sc-bets .sc-cost i { font-size: .46em; font-weight: 900; }
+.sc-bets .sc-vinci { display: none; }
+.sc-bets .sc-opt.qui { color: var(--key-ink); }
+.sc-bets .sc-opt.qui::before { background: var(--key); }
+.sc-bets .sc-opt.qui::after { background: var(--contro); clip-path: polygon(calc(-5 * var(--u)) 40%, 0 -4%, 100% -4%, 101% 50%, 100% 100%, 0 100%, .6% 60%); transform: translate(calc(-.8 * var(--u)), calc(.8 * var(--u))); }
+.sc-bets .sc-opt.qui :is(.sc-n, .sc-l) { transform: none; } .sc-bets .sc-opt.qui .sc-n { color: inherit; transform: scale(1.12) rotate(-4deg); } .sc-bets .sc-opt.qui .sc-cost { transform: scale(1.16) rotate(-3deg); }
+.sc-bets .sc-opt.qui .sc-vinci { position: absolute; right: calc(2 * var(--u)); bottom: calc(-2.5 * var(--u)); z-index: 2; display: flex; align-items: baseline; gap: .4em; padding: .3em .9em .2em .8em; background: #0a0a0c; color: #f7f5f0; font: italic 800 max(15px, 1.5 * var(--u))/1 var(--f-titolo); font-stretch: 70%; text-transform: uppercase; clip-path: polygon(.4em 0, 100% 0, calc(100% - .4em) 100%, 0 100%); } .sc-vinci b { font-size: 1.7em; font-weight: 900; }
+/* tre gettoni sul banco, e quello che c'è nel portafoglio */
+.sc-stake { position: absolute; z-index: 3; left: calc(var(--bordo) - .4vw); bottom: calc(2.2 * var(--u)); display: grid; grid-template-columns: repeat(3, auto); justify-content: start; align-items: center; color: var(--scritta); }
+.sc-stake > span:first-child { grid-column: 1 / -1; margin: 0 0 calc(.7 * var(--u)) calc(.6 * var(--u)); font: italic 900 calc(2.5 * var(--u))/1 var(--f-titolo); font-stretch: 66%; text-transform: uppercase; }
+.sc-stake button { position: relative; isolation: isolate; display: grid; place-items: center; width: calc(12 * var(--u)); height: calc(12 * var(--u)); margin-right: calc(-1.5 * var(--u)); color: var(--su-contro); font: italic 900 calc(5.8 * var(--u))/1 var(--f-titolo); font-stretch: 62%; letter-spacing: -.04em; padding: 0 .1em 0 0; transition: transform .16s var(--e-colpo), color .07s; } .sc-stake button:nth-of-type(2) { translate: 0 calc(1.1 * var(--u)); } .sc-stake button:nth-of-type(3) { translate: 0 calc(-.3 * var(--u)); }
+.sc-stake button::before, .sc-stake button::after { content: ''; position: absolute; inset: 0; z-index: -1; --g: var(--contro); --h: var(--su-contro); background: radial-gradient(circle, var(--g) 0 53%, var(--h) 53.6% 57%, transparent 57.6%), repeating-conic-gradient(from -11deg, var(--h) 0 20deg, var(--g) 20.6deg 59.4deg, var(--h) 60deg); clip-path: circle(49.6%); }
+.sc-stake button::after { z-index: -2; background: var(--filo); }
+.sc-stake button[aria-pressed="true"] { z-index: 2; color: var(--key-ink); transform: scale(1.16) rotate(-9deg); } .sc-stake button[aria-pressed="true"]::before { --g: var(--key); --h: #0a0a0c; } .sc-stake button[aria-pressed="true"]::after { background: var(--contro); transform: translate(calc(.7 * var(--u)), calc(.8 * var(--u))); }
+.sc-stake button:not([aria-pressed="true"]):is(:hover, :focus-visible):not(:disabled) { transform: translateY(calc(-.8 * var(--u))) rotate(6deg); } .sc-stake button:focus-visible { outline: none; } .sc-stake button:focus-visible::after { background: var(--key); transform: scale(1.09); } .sc-stake button[aria-pressed="true"]:focus-visible::after { background: var(--scritta); }
+.sc-stake button:disabled { color: var(--tenue); cursor: not-allowed; } .sc-stake button:disabled::before { --g: var(--lastra-2); --h: var(--filo); }
+.sc-wallet { grid-column: 1 / -1; display: flex; align-items: baseline; gap: .5em; margin: calc(3.6 * var(--u)) 0 0 calc(.6 * var(--u)); font: italic 900 calc(2.5 * var(--u))/1 var(--f-titolo); font-stretch: 66%; text-transform: uppercase; } .sc-wallet b { font: italic 900 calc(12 * var(--u))/.72 var(--f-titolo); font-stretch: 62%; letter-spacing: -.03em; color: var(--cifra); text-shadow: .035em .035em 0 var(--cifra-ombra); }
+
+/* ================= LA REGIA: tre carte salgono lungo la lama, che stavolta attraversa tutto lo schermo ================= */
+.sc-regia { --da: -9vw; --taglio: 104vw; }
+.sc-regia .sc-k { margin-left: var(--bordo); } .sc-regia .sc-t { --lar: 54vw; margin-left: calc(var(--bordo) - .3vw); }
+.sc-regia .sc-x { margin-left: calc(var(--bordo) + .8vw); width: 16.2vw; padding: .5em 0; background: none; color: var(--scritta); clip-path: none; }
+.sc-regia .sc-opts { position: absolute; left: 23vw; right: 2vw; bottom: 0; width: auto; height: calc(41 * var(--u)); margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: stretch; gap: calc(1.4 * var(--u)); perspective: calc(110 * var(--u)); perspective-origin: 50% 30%; }
+.sc-regia .sc-opt, .sc-regia .sc-opt:nth-child(n) { min-width: 0; min-height: 0; margin: 0; padding: calc(24.2 * var(--u)) calc(1.6 * var(--u)) 0 calc(1.8 * var(--u)); align-content: start; color: #0a0a0c; rotate: none; transform-origin: 50% 100%; transform: translateY(calc(5.2 * var(--u) - var(--k) * 3.4 * var(--u))) rotateX(24deg) rotateZ(calc((var(--k) - 1) * 3deg - 3deg)); transition: transform .2s var(--e-colpo); }
+.sc-regia .sc-opt::before { inset: 0; background: #f7f5f0; clip-path: polygon(0 1.6%, 98% 0, 100% 100%, 1% 100%); transition: none; }
+.sc-regia .sc-opt::after { inset: 0; background: #0a0a0c; clip-path: polygon(0 1.6%, 98% 0, 100% 100%, 1% 100%); transform: translate(calc(-.7 * var(--u)), calc(.5 * var(--u))); transition: transform .14s var(--e-colpo); }
+.rg-ic { position: absolute; left: calc(1.1 * var(--u)); right: calc(1.1 * var(--u)); top: calc(1.2 * var(--u)); height: calc(21.8 * var(--u)); display: grid; place-items: center; overflow: hidden; color: var(--key); background: repeating-conic-gradient(from 4deg at 50% 62%, color-mix(in srgb, var(--key) 24%, #0a0a0c) 0 9deg, #0a0a0c 9.4deg 18deg); clip-path: polygon(0 1%, 100% 0, 99% 100%, 1% 98%); transition: color .07s; }
+.rg-ic svg { width: calc(15.6 * var(--u)); height: calc(15.6 * var(--u)); fill: currentColor; transform: none; } .rg-ic .rg-s { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: square; }
+.sc-scena svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform .24s var(--e-fuori); }
+.sc-scena .i-a { fill: currentColor; } .sc-scena .i-a2 { fill: var(--key); } .sc-scena .i-p { fill: #f7f5f0; } .sc-scena .i-n { fill: #0a0a0c; } .sc-scena .i-r { fill: var(--rosso-vivo); }
+.sc-scena .i-c { stroke: #0a0a0c; stroke-width: 8; paint-order: stroke; } .sc-scena .i-o { stroke: #f7f5f0; stroke-width: 7; paint-order: stroke; } .sc-scena .i-l { fill: none; stroke: #0a0a0c; stroke-width: 5; } .sc-scena .i-f { fill: none; stroke: #f7f5f0; stroke-width: 3; opacity: .55; }
+.sc-regia .sc-n { left: calc(1.8 * var(--u)); top: calc(1.9 * var(--u)); translate: none; z-index: 2; padding: .14em .22em .1em .12em; background: #f7f5f0; font-size: calc(6 * var(--u)); line-height: .74; color: #0a0a0c; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); }
+.sc-regia .sc-l { font-size: min(4.6 * var(--u), 20.6vw / var(--n)); } .sc-regia .sc-s { max-width: 19em; color: #0a0a0c; font-size: max(15px, 1.24 * var(--u)); line-height: 1.32; }
+.sc-regia .sc-opt.qui { color: #0a0a0c; transform: translateY(calc(1 * var(--u) - var(--k) * 2.1 * var(--u))) rotateX(0deg) rotateZ(calc((var(--k) - 1) * 1.2deg - 1.6deg)) scale(1.07); }
+.sc-regia .sc-opt.qui::before { background: linear-gradient(90deg, #0a0a0c max(5px, .6 * var(--u)), #f7f5f0 0); clip-path: polygon(0 1.6%, 98% 0, 100% 100%, 1% 100%); }
+.sc-regia .sc-opt.qui::after { background: var(--key); clip-path: polygon(0 1.6%, 98% 0, 100% 100%, 1% 100%); transform: translate(calc(1.1 * var(--u)), calc(-1 * var(--u))) rotate(1.6deg); }
+.sc-regia .sc-opt.qui .rg-ic { color: #0a0a0c; background: repeating-conic-gradient(from 4deg at 50% 62%, color-mix(in srgb, var(--key) 74%, #0a0a0c) 0 9deg, var(--key) 9.4deg 18deg); } .sc-regia .sc-opt.qui .sc-scena svg { transform: scale(1.09); }
+.sc-regia .sc-opt.qui :is(.sc-l, .sc-s, .sc-n) { transform: none; color: #0a0a0c; }
+.sc-regia .sc-skip { right: auto; left: 0; padding: .3em 1.7em .24em calc(var(--bordo) + 2px); clip-path: polygon(0 0, 100% 0, calc(100% - .8em) 100%, 0 100%); }
+
+/* ================= IL DONO: la catasta ================= */
+.sc-gift { --da: 23vw; --taglio: 9vw; --lar: 62vw; --stretto: 2.5vw; }
+.sc-gift .sc-x { position: absolute; left: 0; bottom: calc(2.6 * var(--u)); width: calc(var(--da) + .6vw); margin: 0; padding: 1.05em 2em 1em var(--bordo); background: linear-gradient(var(--key) 5px, #0a0a0c 0); clip-path: polygon(0 0, 100% .5em, calc(100% - 1.1em) 100%, 0 calc(100% - .3em)); }
+.sc-gift .sc-t { display: flex; align-items: flex-end; } .sc-gift .sc-r { font-size: calc(4 * var(--u)); } .sc-gift .sc-r:last-child { margin: 0 0 0 -.1em; font-size: min(8.4 * var(--u), 40vw / (var(--n) + .7)); }
+.sc-gift .sc-opts { grid-template-columns: repeat(8, minmax(0, 1fr)); justify-items: stretch; align-content: end; gap: 0 calc(.4 * var(--u)); width: auto; align-self: end; justify-self: stretch; margin: 0 calc(var(--bordo) + .4vw) calc(10 * var(--u)) calc(var(--da) + var(--taglio) * .5 + 4vw); }
+.sc-gift .sc-opt, .sc-gift .sc-opt:nth-child(n) { grid-column: span 2; min-width: 0; height: calc(22.2 * var(--u)); margin: 0 0 calc(-4.5 * var(--u)); padding: 0 calc(3.9 * var(--u)) calc(2.5 * var(--u)) calc(1.7 * var(--u)); align-content: end; color: #0a0a0c; rotate: none; } .sc-gift .sc-opt:nth-child(1) { grid-column: 2 / span 2; } .sc-gift .sc-opt:nth-child(3n + 1) { rotate: -.8deg; } .sc-gift .sc-opt:nth-child(3n) { rotate: .7deg; } .sc-gift .sc-opt:nth-child(-n + 3) { z-index: 2; }
+.sc-gift .sc-opt::before, .sc-gift .sc-opt::after { display: none; } .sc-gift .sc-n { display: none; }
+.cs-in { position: absolute; inset: 0; z-index: -1; } .cs-in .cs { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: none; }
+.cs .cs-f { fill: #f7f5f0; } .cs .cs-t { fill: #0a0a0c; opacity: .1; } .cs .cs-l { fill: color-mix(in srgb, var(--key) 42%, #0a0a0c); } .cs .cs-d { fill: #0a0a0c; }
+.cs .cs-c { fill: color-mix(in srgb, var(--key) 34%, #f7f5f0); transform-origin: 6px 70px; transition: transform .16s var(--e-colpo), fill .07s; }
+.cs .cs-b { opacity: 0; transform-origin: 110px 90px; transform: translateY(40px) scale(.4); transition: transform .16s var(--e-colpo), opacity .05s; } .cs .cs-r { fill: #f7f5f0; }
+.cs-in .cs-i { position: absolute; right: calc(3.3 * var(--u)); top: 28%; width: calc(9.4 * var(--u)); height: calc(9.4 * var(--u)); fill: color-mix(in srgb, var(--key) 52%, #f7f5f0); transform: rotate(-7deg); }
+.sc-gift .sc-l { font-size: min(2.7 * var(--u), 10.4vw / var(--n)); } .sc-gift .sc-s { color: #0a0a0c; margin-top: .18em; font-size: max(14px, 1.02 * var(--u)); line-height: 1.15; }
+.sc-gift .sc-cost { position: absolute; left: calc(1.5 * var(--u)); top: 31%; font: italic 900 calc(7 * var(--u))/.76 var(--f-titolo); font-stretch: 62%; letter-spacing: -.04em; white-space: nowrap; transform-origin: 0 60%; transition: transform .14s var(--e-colpo); } .sc-gift .sc-cost b { font-weight: 900; } .sc-gift .sc-cost i { font-size: max(14px, .3em); font-weight: 800; letter-spacing: 0; }
+/* quanto si può spendere: grande, nell'angolo vuoto */
+.sc-gift .sc-wallet { position: absolute; right: calc(var(--bordo) + .6vw); top: calc(3.4 * var(--u)); flex-direction: column; align-items: flex-end; gap: calc(.7 * var(--u)); margin: 0; font-size: max(14px, 2.2 * var(--u)); color: #f7f5f0; animation: sc-parola .18s var(--e-fuori) calc(var(--in) + 260ms) backwards; } .sc-gift .sc-wallet b { font-size: calc(13 * var(--u)); color: var(--key); text-shadow: none; } .sc-gift.sc-out .sc-wallet { animation: sc-spegne .1s both; }
+.sc-gift .sc-opt.qui { color: var(--key-ink); } .sc-gift .qui .cs-f { fill: var(--key); } .sc-gift .qui .cs-c { transform: rotate(-24deg); fill: #f7f5f0; } .sc-gift .qui .cs-b { opacity: 1; transform: none; } .sc-gift .qui .cs-l { fill: #f7f5f0; } .sc-gift .sc-opt.qui .sc-s { color: var(--key-ink); } .sc-gift .qui .cs-i { fill: color-mix(in srgb, var(--key) 78%, var(--key-ink)); }
+/* sotto non c'è posto per l'esplosione: il coperchio si solleva e basta, dietro alle casse di sopra che restano leggibili */
+.sc-gift .sc-opt.qui:nth-child(n + 4) { z-index: 1; }
+.sc-gift .sc-opt:nth-child(n + 4) .cs-b { display: none; } .sc-gift .qui:nth-child(n + 4) .cs-c { transform: translate(-5px, -9px) rotate(-5deg); }
+.sc-gift .sc-opt.qui :is(.sc-l, .sc-s) { transform: none; } .sc-gift .sc-opt.qui .sc-cost { transform: scale(1.16) rotate(-5deg); }
+/* quelle che non ci si può permettere: la cassa è solo il suo contorno, il prezzo resta scritto */
+.sc-gift .sc-opt:disabled, .sc-gift .sc-opt:disabled .sc-s { color: #f7f5f0; } .sc-gift .sc-opt:disabled :is(.cs-f, .cs-l, .cs-c) { fill: #0a0a0c; stroke: color-mix(in srgb, #f7f5f0 46%, #0a0a0c); stroke-width: 2.5; } .sc-gift .sc-opt:disabled .cs-t { opacity: 0; } .sc-gift .sc-opt:disabled .cs-i { fill: color-mix(in srgb, #f7f5f0 24%, #0a0a0c); }
+
+/* ================= LE PROVE: sopra, da un lato all'altro, gli occhi di chi gioca; sotto una cosa sola, enorme ================= */
+.sc-game { --fronte: 25dvh; --sale: 5vw; --urlo: 7.4;
+  --lama: polygon(100% var(--fronte), 62% calc(var(--fronte) + var(--sale) * .38), 59% calc(var(--fronte) + var(--sale) * .41 + 1.5vw), 0 calc(var(--fronte) + var(--sale) + 1vw), 0 calc(var(--fronte) + var(--sale) + 1.7vw), 59% calc(var(--fronte) + var(--sale) * .41 + 3vw), 62% calc(var(--fronte) + var(--sale) * .38 + 1.9vw), 100% calc(var(--fronte) + 3vw));
+  --qua: polygon(0 0, 100% 0, 100% calc(var(--fronte) + 1px), 62% calc(var(--fronte) + var(--sale) * .38 + 1px), 59% calc(var(--fronte) + var(--sale) * .41 + 1.5vw + 1px), 0 calc(var(--fronte) + var(--sale) + 1vw + 1px)); }
+.tocca.sc-game .sc-card { grid-template-rows: auto auto minmax(0, 1fr); }
+.tocca.sc-game .sc-faces { background: linear-gradient(104deg, var(--foglio) 46vw, #f7f5f0 calc(46vw + 1px)); }
+.tocca.sc-game .sc-faces .av { width: 100%; height: calc(var(--fronte) + var(--sale) + 1.6vw); }
+.tocca.sc-game .sc-faces .av :is(img, .volto) { inset: 0; width: 100%; height: 100%; min-width: 0; aspect-ratio: auto; object-position: 50% 50%; translate: none; }
+.tocca.sc-game .sc-faces::after { inset: 0 0 auto; height: calc(var(--fronte) + var(--sale) + 1.6vw); }
+/* una foto non regge tutta la larghezza dello schermo: è un riquadro storto con gli occhi in mezzo */
+@media (min-width: 761px) and (min-aspect-ratio: 4/5), (min-aspect-ratio: 5/4) { .tocca.sc-game:not(.sc-g-via) .sc-faces .av.sc-foto { left: 32vw; width: 60vw; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%); }
+  .tocca.sc-game:not(.sc-g-via) .sc-faces:has(.sc-foto)::after { display: block; background: radial-gradient(circle, #0a0a0c 46%, transparent 50%) 0 0/9px 9px; -webkit-mask: linear-gradient(96deg, #000, transparent 33%, transparent 88%, #000 104%); mask: linear-gradient(96deg, #000, transparent 33%, transparent 88%, #000 104%); } }
+.sc-game .sc-k { margin: calc(var(--fronte) + var(--sale) - 5.8 * var(--u)) 0 0 var(--bordo); }
+.sc-game .sc-t { display: flex; align-items: flex-end; margin: calc(.8 * var(--u)) 0 0 calc(var(--bordo) - .3vw); } .sc-game .sc-r { font-size: calc(3.7 * var(--u)); } .sc-game .sc-r:last-child { margin: 0 0 0 -.1em; }
+.sc-game .sc-x { position: absolute; right: 0; top: calc(var(--fronte) + 4.4vw); margin: 0; padding-right: calc(var(--bordo) + 4px); clip-path: polygon(.6em 0, 100% 0, 100% 100%, 0 100%); }
+.mg { position: relative; z-index: 2; grid-row: 3; align-self: stretch; justify-self: stretch; display: flex; flex-direction: column; justify-content: space-evenly; padding: calc(2.6 * var(--u)) 0 calc(5 * var(--u)); color: #f7f5f0; }
+.mg-hint { position: absolute; left: 0; bottom: calc(1.6 * var(--u)); padding: .5em 1.2em .46em var(--bordo); background: #0a0a0c; clip-path: polygon(0 0, 100% 0, calc(100% - .6em) 100%, 0 100%); color: #f7f5f0; font: 500 max(15px, 1.13 * var(--u))/1.4 var(--f-body); } .mg-hint kbd { padding: .16em .5em .12em; background: #f7f5f0; color: #0a0a0c; font: italic 800 max(14px, .92em)/1 var(--f-titolo); font-stretch: 74%; clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+
+/* ---------- tempismo: la barra attraversa lo schermo, la fascia buona è un varco di luce, l'ago un pugnale ---------- */
+.mg-bar { --d: calc(1.7 * var(--u)); position: relative; isolation: isolate; height: calc(12.4 * var(--u)); margin: 0 6vw; rotate: -2.2deg; }
+.mg-bar::before { content: ''; position: absolute; inset: 0 -14vw; z-index: 0; clip-path: polygon(0 2%, 100% 0, 100% 97%, 0 100%); --t: repeating-linear-gradient(90deg, #f7f5f0 0 3px, transparent 3px 2.2vw); --tt: repeating-linear-gradient(90deg, #f7f5f0 0 5px, transparent 5px 11vw);
+  background: var(--t) 0 0/100% calc(1.3 * var(--u)) no-repeat, var(--tt) 0 0/100% calc(3.4 * var(--u)) no-repeat, var(--t) 0 100%/100% calc(1.3 * var(--u)) no-repeat, var(--tt) 0 100%/100% calc(3.4 * var(--u)) no-repeat, #0a0a0c; }
+.mg-bar::after { content: ''; position: absolute; inset: 0 -14vw; z-index: -1; background: #f7f5f0; transform: translateY(calc(.9 * var(--u))) rotate(.4deg); }
+.mg-zone, .mg-era { position: absolute; z-index: 1; top: calc(-1 * var(--d)); bottom: calc(-1 * var(--d)); }
+.mg-zone::before { content: ''; position: absolute; inset: calc(-7 * var(--u)) 0 calc(-26 * var(--u)); background: linear-gradient(transparent, var(--key) 22% 50%, transparent); opacity: .42; }
+.mg-zone::after, .mg-era::after { content: ''; position: absolute; inset: 0; background: var(--key); clip-path: polygon(0 0, 100% 0, 91% 13%, 100% 25%, 94% 38%, 100% 51%, 92% 66%, 100% 79%, 95% 90%, 100% 100%, 0 100%, 8% 88%, 0 76%, 6% 62%, 0 49%, 9% 35%, 0 21%, 5% 10%); }
+.mg-needle { position: absolute; z-index: 3; top: calc(-4.6 * var(--u)); bottom: calc(-3.2 * var(--u)); width: 0; }
+.mg-needle::before, .mg-needle::after { content: ''; position: absolute; inset: 0 auto; left: calc(-1.9 * var(--u)); width: calc(3.8 * var(--u)); background: #0a0a0c; clip-path: polygon(50% 100%, 20% 86%, 20% 27%, 0 27%, 0 18%, 32% 18%, 32% 2%, 68% 2%, 68% 18%, 100% 18%, 100% 27%, 80% 27%, 80% 86%); }
+.mg-needle::after { background: linear-gradient(90deg, #f7f5f0 50%, color-mix(in srgb, #f7f5f0 62%, #0a0a0c) 50%); transform: scale(.7, .955); }
+.mg-row { position: relative; display: flex; align-items: center; gap: calc(2.6 * var(--u)); padding: 0 5vw 0 var(--bordo); }
+.mg-round { font: italic 900 calc(4.6 * var(--u))/.9 var(--f-titolo); font-stretch: 62%; letter-spacing: -.01em; word-spacing: .08em; text-transform: uppercase; }
+.mg-pips { display: flex; gap: calc(.5 * var(--u)); } .mg-pips i { position: relative; width: calc(6 * var(--u)); height: calc(6 * var(--u)); background: #0a0a0c; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.mg-pips i::before { content: ''; position: absolute; inset: 14%; background: color-mix(in srgb, #f7f5f0 26%, #0a0a0c); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); } .mg-pips i:is(:first-child, .ok + i, .ko + i):not(.ok, .ko)::before { background: #f7f5f0; }
+.mg-pips .ok, .mg-pips .ko { animation: mg-pip .22s var(--e-colpo); } .mg-pips .ok::before { inset: 0; background: var(--key); } .mg-pips .ko::before { inset: 0; background: linear-gradient(45deg, transparent 44%, #0a0a0c 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #0a0a0c 44% 56%, transparent 56%), var(--rosso-vivo); } @keyframes mg-pip { from { transform: scale(2.4) rotate(40deg); } }
+.mg-go { position: relative; isolation: isolate; margin-left: auto; padding: .1em .62em .06em .5em; color: var(--key-ink); font: italic 900 calc(9.8 * var(--u))/1 var(--f-titolo); font-stretch: 62%; letter-spacing: -.02em; text-transform: uppercase; rotate: -2.2deg; transition: transform .1s var(--e-fuori); }
+.mg-go::before, .mg-go::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--key); clip-path: polygon(.12em 6%, 97% 0, 100% 48%, 98.4% 96%, 0 100%, .2em 52%); } .mg-go::after { z-index: -2; background: #f7f5f0; transform: translate(calc(.9 * var(--u)), calc(1 * var(--u))); transition: transform .1s var(--e-fuori); }
+.mg-go:is(:hover, :focus-visible) { outline: none; } .mg-go:hover { transform: scale(1.04); } .mg-go:focus-visible::after { transform: translate(calc(1.4 * var(--u)), calc(1.3 * var(--u))) rotate(-1deg); } .mg-go:active { transform: translate(calc(.7 * var(--u)), calc(.8 * var(--u))); } .mg-go:active::after { transform: none; }
+/* il colpo: dentro, la fascia si spalanca e l'impatto esplode; fuori, la barra trema e resta uno sfregio */
+.mg-hit .mg-bar { animation: mg-preso .24s var(--e-fuori); } @keyframes mg-preso { from { transform: translateY(calc(2 * var(--u))) scale(1.05, .8); } } .mg-miss .mg-bar { animation: mg-trema .3s linear; } @keyframes mg-trema { 0% { transform: translateX(-2.6vw); } 25% { transform: translateX(2vw); } 50% { transform: translateX(-1.2vw); } 75% { transform: translateX(.7vw); } }
+:is(.mg-hit, .mg-miss) .mg-zone::after { animation: mg-apre .2s var(--e-fuori) .06s backwards; } @keyframes mg-apre { from { transform: scaleX(0); } }
+.mg-era.ok { animation: mg-spalanca .34s var(--e-fuori) both; } .mg-era.ok::after { background: #f7f5f0; } @keyframes mg-spalanca { to { transform: scale(3.4, 1.5); opacity: 0; } } .mg-era.ko { animation: mg-spento .4s var(--e-dentro) both; } .mg-era.ko::after { background: var(--rosso-vivo); } @keyframes mg-spento { to { transform: translateY(8dvh) rotate(5deg); opacity: 0; } }
+.mg-botto { position: absolute; z-index: 4; top: 50%; width: 0; height: 0; } .mg-botto::before, .mg-botto::after { content: ''; position: absolute; left: calc(-19 * var(--u)); top: calc(-19 * var(--u)); width: calc(38 * var(--u)); height: calc(38 * var(--u)); background: var(--key); clip-path: polygon(50% 0, 56% 31%, 75% 8%, 67% 37%, 100% 27%, 73% 48%, 97% 63%, 69% 60%, 82% 93%, 58% 68%, 49% 100%, 42% 69%, 17% 90%, 31% 60%, 0 66%, 27% 48%, 4% 24%, 34% 38%, 24% 6%, 44% 32%); }
+.mg-botto.ok { animation: mg-esplode .5s var(--e-fuori) both; } .mg-botto.ok::after { background: #f7f5f0; transform: scale(.66) rotate(24deg); } @keyframes mg-esplode { from { transform: scale(.2) rotate(-30deg); } 32% { transform: scale(1.12) rotate(4deg); } 62% { transform: scale(1.02) rotate(8deg); animation-timing-function: var(--e-dentro); } to { transform: scale(0) rotate(40deg); } }
+.mg-botto.ko { animation: mg-sfregio .5s linear both; } .mg-botto.ko::before, .mg-botto.ko::after { background: var(--rosso-vivo); clip-path: polygon(0 0, 47% 43%, 100% 100%, 53% 57%); } .mg-botto.ko::after { transform: scaleX(-1) rotate(-14deg) scale(.8); } @keyframes mg-sfregio { from { transform: scale(1.6); } 18%, 62% { transform: none; } to { transform: scale(1.2, 0); } }
+
+/* ---------- sequenza: cinque lastre che si accendono una alla volta, poi quattro tasti da schiacciare ---------- */
+.tocca { --punta: polygon(0 31%, 47% 31%, 38% 3%, 100% 50%, 38% 97%, 47% 69%, 0 69%, 13% 50%); }
+.sc-g-sequenza { --fronte: 22dvh; } .sc-g-sequenza .mg { padding-top: calc(1 * var(--u)); }
+.mg-seq { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(.6 * var(--u)); height: calc(14.6 * var(--u)); margin: 0 5vw 0 4vw; rotate: -2.2deg; }
+.mg-cell { position: relative; isolation: isolate; display: grid; place-items: center; color: color-mix(in srgb, #f7f5f0 74%, #0a0a0c); font: italic 900 calc(11 * var(--u))/1 var(--f-titolo); font-stretch: 62%; transition: transform .12s var(--e-colpo); }
+.mg-cell::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #0a0a0c; clip-path: polygon(11% 0, 100% 0, 89% 100%, 0 100%); }
+.mg-cell[data-f] { color: transparent; } .mg-cell[data-f]::after, .mg-pad button::after { content: ''; position: absolute; left: 50%; top: 50%; width: calc(10.4 * var(--u)); height: calc(10.4 * var(--u)); translate: -50% -50%; background: #f7f5f0; clip-path: var(--punta); }
+:is(.mg-cell[data-f="0"], .mg-pad [data-a="0"])::after { rotate: 180deg; } :is(.mg-cell[data-f="1"], .mg-pad [data-a="1"])::after { rotate: -90deg; } :is(.mg-cell[data-f="3"], .mg-pad [data-a="3"])::after { rotate: 90deg; }
+.mg-cell[data-f]:not(.on, .ok, .ko)::after { opacity: .34; }
+.mg-cell.on, .mg-cell.ok { z-index: 2; transform: scale(1.12) rotate(-2deg); } .mg-cell:is(.on, .ok)::before { background: var(--key); } .mg-cell:is(.on, .ok)::after { background: #0a0a0c; animation: mg-freccia .2s var(--e-colpo); } @keyframes mg-freccia { from { transform: translateX(-46%) scale(1.5); } }
+.mg-cell.ko::before { background: var(--rosso-vivo); } .mg-cell.ko::after { background: #0a0a0c; } .mg-cell.ko { animation: mg-trema .3s linear; }
+.mg-ready .mg-cell:is(:first-child, .ok + i, .ko + i):not(.ok, .ko) { color: #0a0a0c; } .mg-ready .mg-cell:is(:first-child, .ok + i, .ko + i):not(.ok, .ko)::before { background: #f7f5f0; }
+.mg-pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(1.4 * var(--u)); height: calc(9.8 * var(--u)); margin: 0 18vw 0 10vw; rotate: -2.2deg; }
+.mg-pad button { position: relative; isolation: isolate; font-size: 0; transition: transform .1s var(--e-colpo); } .mg-pad button::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #0a0a0c; clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%); }
+.mg-pad button::after { width: calc(7.4 * var(--u)); height: calc(7.4 * var(--u)); } .mg-pad button:disabled::after { opacity: .28; } .mg-pad button:disabled { cursor: default; }
+.mg-ready .mg-pad button { animation: mg-sveglia .22s var(--e-colpo) backwards; } .mg-pad button:nth-child(2) { animation-delay: 40ms; } .mg-pad button:nth-child(3) { animation-delay: 80ms; } .mg-pad button:nth-child(4) { animation-delay: 120ms; } @keyframes mg-sveglia { from { transform: translateY(30%) scale(.7); } }
+.mg-ready .mg-pad button::before { background: #f7f5f0; } .mg-ready .mg-pad button::after { background: #0a0a0c; } .mg-pad button:focus-visible { outline: none; } .mg-ready .mg-pad button:focus-visible::before { box-shadow: inset 0 calc(-1 * var(--u)) 0 var(--key); }
+.mg-ready .mg-pad button:hover { transform: scale(1.07) rotate(-2deg); } .mg-ready .mg-pad button:is(:hover, :active)::before { background: var(--key); } .mg-ready .mg-pad button:active { transform: scale(.94); }
+
+/* ---------- tre vie: tre porte alte quanto lo schermo; quella puntata si apre e fa luce ---------- */
+.sc-g-via { --da: 33vw; --taglio: 9vw; --lar: 37vw; --lama: var(--lama-v); --qua: var(--qua-v); --ciglio: 27dvh; }
+.tocca.sc-g-via .sc-card:has(> .sc-faces)::after { display: block; }
+.tocca.sc-g-via .sc-faces { clip-path: polygon(0 0, calc(var(--da) + var(--taglio)) 0, calc(var(--da) + var(--taglio) * .7) var(--ciglio), 0 calc(var(--ciglio) + 2vw)); background: linear-gradient(104deg, var(--foglio) 21vw, #f7f5f0 calc(21vw + 1px)); }
+.tocca.sc-g-via .sc-faces .av { width: calc(var(--da) + var(--taglio)); height: calc(var(--ciglio) + 2vw); } .tocca.sc-g-via .sc-faces::after { height: calc(var(--ciglio) + 2vw); }
+.sc-g-via .sc-k { margin-top: calc(var(--ciglio) - 1.4 * var(--u)); } .sc-g-via .sc-t { display: grid; }
+.sc-g-via .sc-r:last-child { margin: -.02em 0 0 -.12em; font-size: min(8.4 * var(--u), var(--lar) / (var(--n) + .7)); }
+.sc-g-via .sc-x { position: relative; top: auto; right: auto; margin: calc(1 * var(--u)) 0 0 calc(var(--bordo) + .8vw); padding: 0; background: none; color: var(--scritta); clip-path: none; }
+.sc-g-via .mg { grid-row: auto; position: static; display: block; padding: 0; }
+.tocca.sc-g-via .sc-card { grid-template-rows: auto auto auto minmax(0, 1fr); }
+.mg-clues { position: relative; z-index: 3; width: calc(var(--da) + .4vw); margin: calc(1 * var(--u)) 0 0 calc(var(--bordo) - .6vw); display: grid; justify-items: start; gap: calc(1 * var(--u)); }
+.mg-clues li { position: relative; padding: .8em 1.5em .75em 1.1em; background: var(--contro); color: var(--su-contro); font: 600 max(16px, 1.3 * var(--u))/1.25 var(--f-body); rotate: -2.4deg; clip-path: polygon(0 5%, 30% 0, 62% 6%, 100% 0, 98.6% 30%, 100% 62%, 98% 100%, 71% 94%, 40% 100%, 12% 95%, 1% 100%, 2% 48%); }
+.mg-clues li:nth-child(2) { rotate: 1.4deg; margin-left: 1.6vw; } .mg-clues li::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: .5em; background: var(--key); }
+.mg-conto { position: absolute; z-index: 2; left: -.4vw; bottom: calc(-3.4 * var(--u)); font: italic 900 calc(24 * var(--u))/.8 var(--f-titolo); font-stretch: 62%; letter-spacing: -.06em; color: var(--cifra); text-shadow: .03em .03em 0 var(--cifra-ombra); transform-origin: 30% 80%; pointer-events: none; } .mg-conto.poco { color: var(--rosso); text-shadow: none; } .mg-conto.mg-conto.batte { animation: mg-batte .22s var(--e-fuori); } @keyframes mg-batte { from { transform: scale(1.12) rotate(-3deg); } }
+.sc-g-via .mg-hint { z-index: 3; left: auto; right: calc(100vw - var(--da) + 1.2vw); bottom: calc(3 * var(--u)); width: 11.5vw; padding: 0; background: none; clip-path: none; color: var(--scritta); text-align: right; }
+.mg-doors { position: absolute; z-index: 2; inset: 0 0 0 calc(var(--da) + 2.4vw); display: flex; }
+.mg-doors button { position: relative; isolation: isolate; flex: 1 1 0; min-width: 0; margin-right: calc(var(--taglio) * -1 + .8vw); padding: 0 var(--taglio) calc(8 * var(--u)) 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 24dvh; clip-path: polygon(var(--taglio) 0, 100% 0, calc(100% - var(--taglio)) 100%, 0 100%); color: #f7f5f0; font: italic 900 min(5.4 * var(--u), 4.4vw)/.9 var(--f-titolo); font-stretch: 62%; letter-spacing: -.01em; text-transform: uppercase; background: #0a0a0c; } .mg-doors button:last-child { margin-right: calc(var(--taglio) * -1); }
+.mg-doors span { font-size: calc(26 * var(--u)); line-height: .74; letter-spacing: -.05em; color: var(--key); translate: 1.6vw 0; transition: transform .14s var(--e-colpo); }
+/* le specchiature della porta, e la luce che filtra dal cardine */
+.mg-doors button::before { content: ''; position: absolute; inset: 0; z-index: -2; background: color-mix(in srgb, var(--key) 20%, #0a0a0c); clip-path: polygon(evenodd, 38% 5%, 90% 5%, 74% 55%, 22% 55%, 38% 5%, 40% 6.4%, 24.5% 53.6%, 72.5% 53.6%, 88% 6.4%, 40% 6.4%, 38% 5%, 19% 62%, 71% 62%, 63% 92%, 11% 92%, 19% 62%, 21% 63.4%, 13.5% 90.6%, 61.5% 90.6%, 69% 63.4%, 21% 63.4%, 19% 62%); }
+.mg-doors button::after { content: ''; position: absolute; inset: 0; z-index: -1; background: repeating-conic-gradient(from 0deg at 40% 108%, var(--key) 0 5deg, color-mix(in srgb, var(--key) 80%, #0a0a0c) 5.3deg 10deg); clip-path: polygon(var(--taglio) 0, calc(var(--taglio) + 1vw) 0, 1vw 100%, 0 100%); transition: clip-path .16s var(--e-fuori); }
+.mg-doors button { outline: none; } .mg-doors button:not(:disabled):is(.qui, .mg-doors:not(:has(.qui)) > :focus), .mg-doors .ok { color: #0a0a0c; } .mg-doors button:not(:disabled):is(.qui, .mg-doors:not(:has(.qui)) > :focus)::after, .mg-doors .ok::after, .mg-doors .ko::after { clip-path: polygon(var(--taglio) 0, 100% 0, calc(100% - var(--taglio)) 100%, 0 100%); }
+.mg-doors button:not(:disabled):is(.qui, .mg-doors:not(:has(.qui)) > :focus) span, .mg-doors .ok span { color: #0a0a0c; transform: scale(1.16) rotate(-5deg); }
+.mg-doors .ko { color: #0a0a0c; } .mg-doors .ko span { color: #0a0a0c; } .mg-doors .ko::after { background: var(--rosso-vivo); } .mg-doors button:disabled { cursor: default; } .mg-doors button:disabled:not(.ok, .ko) { opacity: .4; }
+
+/* ---------- il verdetto: una parola sola, grande quanto lo schermo ---------- */
+.mg-score { --lungo: 92vw; position: absolute; inset: 0; z-index: 8; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; overflow: clip; pointer-events: none; }
+.mg-score b { position: relative; z-index: 2; display: grid; justify-items: center; font: italic 900 calc(38 * var(--u))/.8 var(--f-titolo); font-stretch: 62%; letter-spacing: -.012em; text-transform: uppercase; color: #0a0a0c; rotate: -6deg; animation: mg-timbra .2s var(--e-fuori) both; } @keyframes mg-timbra { from { transform: scale(2.6) rotate(8deg); opacity: 0; } 60% { opacity: 1; } }
+.mg-score span { display: block; white-space: nowrap; letter-spacing: -.012em; font-size: min(42 * var(--u) / var(--righe, 1), var(--lungo) / (var(--n, 3) + .3)); } .mg-score span + span { margin-top: .04em; } .mg-meh .mg-score span + span { margin-top: .36em; }
+.mg-score:not(:empty)::before { content: ''; position: absolute; inset: 0; background: #f7f5f0; animation: mg-lastra .18s var(--e-fuori) both; } @keyframes mg-lastra { from { clip-path: polygon(0 58%, 100% 40%, 100% 44%, 0 62%); } to { clip-path: polygon(0 -20%, 100% -20%, 100% 120%, 0 120%); } }
+.mg-score:not(:empty)::after { content: ''; position: absolute; z-index: 1; left: 50%; top: 50%; }
+.mg-great .mg-score::before { background: repeating-conic-gradient(from 4deg at 50% 52%, var(--key) 0 7deg, color-mix(in srgb, var(--key) 80%, #0a0a0c) 7.3deg 14deg); }
+.mg-great .mg-score::after { width: 150vmin; height: 130vmin; margin: -65vmin 0 0 -75vmin; background: #f7f5f0; clip-path: polygon(50% 0, 56% 27%, 72% 6%, 68% 32%, 97% 20%, 76% 43%, 100% 55%, 75% 58%, 90% 84%, 64% 69%, 58% 100%, 47% 72%, 29% 95%, 32% 67%, 4% 78%, 25% 55%, 0 44%, 26% 40%, 9% 14%, 36% 31%, 38% 7%, 46% 27%); animation: mg-raggi .3s var(--e-colpo) .05s both; } @keyframes mg-raggi { from { transform: scale(.1) rotate(-30deg); } }
+.mg-good .mg-score::after { inset: 0; left: 0; top: 0; background: radial-gradient(circle, var(--key) 42%, transparent 46%) 0 0/18px 18px; -webkit-mask: linear-gradient(160deg, transparent 40%, #000); mask: linear-gradient(160deg, transparent 40%, #000); }
+.mg-meh .mg-score::before { background: linear-gradient(174deg, var(--lastra-2) 50%, var(--contro-2) calc(50% + 1px)); } .mg-meh .mg-score b { color: var(--scritta); rotate: -6deg; } .mg-meh .mg-score span:nth-child(1) { translate: -12vw 0; } .mg-meh .mg-score span:nth-child(2) { translate: 12vw 0; color: var(--su-contro); } /* metà e metà */
+.mg-bad .mg-score::before { background: #0a0a0c; } .mg-bad .mg-score b { color: var(--rosso-vivo); rotate: 4deg; -webkit-text-stroke: calc(1.6 * var(--u)) #0a0a0c; paint-order: stroke fill; }
+/* la crepa apre il nero da parte a parte, dietro alla parola */
+.mg-bad .mg-score::after { inset: 0; left: 0; top: 0; background: #f7f5f0; clip-path: polygon(0 70%, 9% 58%, 15% 64%, 27% 38%, 33% 47%, 46% 22%, 52% 36%, 63% 14%, 70% 27%, 84% 4%, 100% 10%, 100% 15%, 85% 13%, 73% 42%, 78% 60%, 69% 48%, 63% 37%, 54% 62%, 60% 84%, 50% 66%, 46% 49%, 36% 76%, 29% 62%, 17% 88%, 11% 74%, 0 84%); animation: mg-crepa .24s var(--e-fuori) .08s backwards; } @keyframes mg-crepa { from { clip-path: polygon(0 70%, 9% 58%, 15% 64%, 27% 38%, 33% 47%, 46% 22%, 52% 36%, 63% 14%, 70% 27%, 84% 4%, 100% 10%, 100% 10%, 84% 4%, 70% 27%, 70% 27%, 70% 27%, 63% 14%, 52% 36%, 52% 36%, 46% 22%, 46% 22%, 33% 47%, 27% 38%, 15% 64%, 9% 58%, 0 70%); } }
+.mg-burst { position: absolute; z-index: 9; width: 0; height: 0; pointer-events: none; } .mg-burst i { position: absolute; left: calc(-2.6 * var(--u)); top: calc(-2.6 * var(--u)); width: calc(5.2 * var(--u)); height: calc(5.2 * var(--u)); background: #0a0a0c; clip-path: polygon(0 20%, 100% 0, 38% 100%); } .mg-burst i:nth-child(3n) { background: var(--key); } .mg-good .mg-burst i:nth-child(2n) { background: var(--key); }
+
+/* ================= IL TIMBRO della puntata: inchiostro grosso, storto, battuto sulla pagina ================= */
+.pt-stamp { --tt: var(--key); --ti: var(--key-ink); position: fixed; z-index: 95; isolation: isolate; display: grid; justify-items: center; padding: 26px 40px 22px 34px; color: var(--ti); rotate: -8deg; pointer-events: none; animation: pt-batte .18s var(--e-dentro) both, pt-molla .24s var(--e-colpo) .18s, pt-via .22s var(--e-dentro) 2.06s forwards; }
+@keyframes pt-batte { from { transform: scale(3) rotate(16deg); opacity: 0; } 50% { opacity: 1; } } @keyframes pt-molla { from { transform: scale(.92); } } @keyframes pt-via { to { transform: translateY(-40px) rotate(-14deg) scale(.7); opacity: 0; } }
+.pt-stamp::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--tt); clip-path: polygon(0 9%, 3% 0, 34% 3%, 70% 0, 99% 4%, 97% 30%, 100% 62%, 98% 96%, 66% 100%, 31% 96%, 2% 100%, 3% 66%, 1% 40%); } .pt-stamp::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--ts, #0a0a0c); clip-path: polygon(0 6%, 100% 0, 98% 100%, 2% 97%); transform: translate(10px, 11px); }
+.pt-stamp b { display: flex; align-items: center; gap: .16em; font: italic 900 clamp(46px, 5vw, 76px)/.82 var(--f-titolo); font-stretch: 62%; letter-spacing: -.03em; text-transform: uppercase; }
+.pt-stamp b i { padding: .1em .22em .06em .16em; background: #0a0a0c; color: #f7f5f0; font-size: 1.5em; font-weight: 900; line-height: .78; clip-path: polygon(.1em 0, 100% 0, calc(100% - .1em) 100%, 0 100%); }
+.pt-stamp small { margin-top: 12px; max-width: 17em; font: italic 800 17px/1.05 var(--f-titolo); font-stretch: 76%; text-align: center; }
+.pt-stamp.persa { --tt: #0a0a0c; --ti: #f7f5f0; --ts: var(--rosso-vivo); } .pt-stamp.persa b i { background: var(--rosso-vivo); color: #0a0a0c; } .pt-stamp.nulla { --tt: #f7f5f0; --ti: #0a0a0c; --ts: var(--key); }
+
+/* ================= LA CASSA in volo: il paracadute, la cassa e il cartellino ================= */
+.pt-drop { position: fixed; left: 0; top: 0; z-index: 95; width: 0; height: 0; pointer-events: none; }
+.pt-drop-in { position: absolute; left: 0; top: 0; width: 168px; translate: -50% -74%; display: grid; justify-items: center; }
+.pt-drop svg { width: 168px; height: 196px; overflow: visible; transform: none; filter: drop-shadow(4px 5px 0 #0a0a0c); } .pd-k { fill: var(--key); } .pd-p { fill: #f7f5f0; } .pd-v { fill: #0a0a0c; } .pd-l { fill: none; stroke: #0a0a0c; stroke-width: 4; } .pd-lp { fill: none; stroke: #f7f5f0; stroke-width: 2.5; } .pd-chute { transform-origin: 48px 44px; }
+.pd-tag { margin-top: -10px; padding: .42em .8em .34em .7em; background: #0a0a0c; color: #f7f5f0; font: italic 900 22px/1 var(--f-titolo); font-stretch: 66%; text-transform: uppercase; white-space: nowrap; rotate: -5deg; clip-path: polygon(.3em 0, 100% 0, calc(100% - .3em) 100%, 0 100%); }
+
+/* ================= entrata: lama, ritratto, titolo, risposte; 450 ms in tutto =================
+ * --lx --ly da dove cade la lama, --fx --fy da dove entra il ritratto: di traverso a tutta altezza, dall'alto quando è una fascia */
+.tocca { --lx: calc(var(--taglio) * 1.06); --ly: -106%; --fx: -100%; --fy: 0%; } .sc-game:not(.sc-g-via) { --lx: 106%; --ly: 0%; --fx: 0%; --fy: -104%; }
+/* il mondo si riaccende solo quando la pagina è già sparita: se no per un attimo si schiarisce anche lei, e sembra un lampo */
+.tocca .sc-back { animation: sc-buio .14s linear calc(var(--in) + 120ms) backwards; } @keyframes sc-buio { from { opacity: 0; } }
+.tocca .sc-card::before, .tocca .sc-timer { animation: sc-lama .2s var(--e-fuori) var(--in) backwards; } @keyframes sc-lama { from { transform: translate(var(--lx), var(--ly)); } }
+.tocca .sc-faces { animation: sc-figura .24s var(--e-fuori) calc(var(--in) + 40ms) backwards; } @keyframes sc-figura { from { transform: translate(var(--fx), var(--fy)) skewX(9deg); } }
+.tocca .sc-faces .av { animation: sc-stampa .5s var(--e-fuori) calc(var(--in) + 50ms) backwards; } @keyframes sc-stampa { from { transform: scale(1.42) rotate(3deg); } }
+.tocca .sc-card::after { animation: sc-figura .2s var(--e-fuori) calc(var(--in) + 30ms) backwards; } .tocca .sc-head::before { animation: sc-domanda .3s var(--e-colpo) calc(var(--in) + 90ms) backwards; } @keyframes sc-domanda { from { transform: translateY(-120%) rotate(-24deg); } }
+.tocca .sc-k { animation: sc-parola .16s var(--e-fuori) calc(var(--in) + 120ms) backwards; }
+.tocca .sc-r { animation: sc-striscia .2s var(--e-colpo) calc(var(--in) + 130ms) backwards; } .tocca .sc-r:last-child { animation-delay: calc(var(--in) + 175ms); }
+@keyframes sc-striscia { from { transform: translateX(24vw) rotate(7deg) scale(1.5); opacity: 0; } }
+@keyframes sc-parola { from { transform: translateX(-30px); opacity: 0; } }
+.tocca .sc-x, .tocca .sc-skip, .mg-hint, .sc-stake, .ch-sotto, .ch-conto { animation: sc-parola .18s var(--e-fuori) calc(var(--in) + 260ms) backwards; }
+.tocca .sc-opt { animation: sc-voce .19s var(--e-fuori) calc(var(--in) + 195ms + var(--k) * 22ms) backwards; } @keyframes sc-voce { from { transform: translateX(60vw) rotate(-5deg); opacity: 0; } }
+.sc-pick .sc-opt { animation: sc-fetta .18s var(--e-fuori) calc(var(--in) + 160ms + min(var(--k) * 5ms, 120ms)) backwards; } @keyframes sc-fetta { from { clip-path: inset(0 0 100%); transform: translateY(-40%); } } .ch-nome { animation: ch-entra .2s var(--e-colpo) calc(var(--in) + 170ms) backwards; } @keyframes ch-entra { from { transform: translateX(-115%); } }
+.sc-regia .sc-opt { animation: sc-carta .24s var(--e-fuori) calc(var(--in) + 170ms + var(--k) * 26ms) backwards; } @keyframes sc-carta { from { transform: translateY(90dvh) rotateX(60deg) rotateZ(-22deg); } }
+.sc-gift .sc-opt { animation: sc-lancio .24s var(--e-colpo) calc(var(--in) + 160ms + (6 - var(--k)) * 12ms) backwards; } @keyframes sc-lancio { from { transform: translateY(-135dvh) rotate(8deg); } }
+.sc-mic svg { animation: sc-microfono .24s var(--e-colpo) calc(var(--in) + 180ms) backwards; } .sc-mic svg:nth-child(2) { animation-delay: calc(var(--in) + 215ms); } .sc-mic svg:nth-child(3) { animation-delay: calc(var(--in) + 250ms); } @keyframes sc-microfono { from { transform: translateY(80%) rotate(20deg); } }
+/* le prove: la barra trapassa lo schermo, le caselle e le porte cadono una dopo l'altra */
+.mg-bar { animation: mg-entra .24s var(--e-fuori) calc(var(--in) + 190ms) backwards; } @keyframes mg-entra { from { transform: translateX(-120vw); } } .mg-row { animation: mg-sale .22s var(--e-colpo) calc(var(--in) + 250ms) backwards; } @keyframes mg-sale { from { transform: translateY(40dvh); } }
+.mg-cell { animation: mg-casca .2s var(--e-colpo) calc(var(--in) + 170ms + var(--k, 0) * 25ms) backwards; } .mg-cell:nth-child(2) { --k: 1; } .mg-cell:nth-child(3) { --k: 2; } .mg-cell:nth-child(4) { --k: 3; } .mg-cell:nth-child(5) { --k: 4; } @keyframes mg-casca { from { transform: translateY(-70dvh) rotate(14deg); } } .mg-pad { animation: mg-sale .22s var(--e-fuori) calc(var(--in) + 250ms) backwards; }
+.mg-doors button { animation: mg-porta .24s var(--e-fuori) calc(var(--in) + 140ms + var(--k, 0) * 50ms) backwards; } .mg-doors button:nth-child(2) { --k: 1; } .mg-doors button:nth-child(3) { --k: 2; } @keyframes mg-porta { from { transform: translate(calc(var(--taglio) * 1.05), -105%); } }
+.mg-clues li { animation: mg-appunto .2s var(--e-colpo) calc(var(--in) + 270ms) backwards; } .mg-clues li:nth-child(2) { animation-delay: calc(var(--in) + 320ms); } @keyframes mg-appunto { from { transform: scale(1.7) rotate(9deg); opacity: 0; } } .mg-conto { animation: mg-appunto .2s var(--e-colpo) calc(var(--in) + 300ms) backwards; }
+
+/* ================= uscita, 260 ms: la scelta sfonda, il resto cade via ================= */
+.tocca.sc-out .sc-opt:not(.is-picked) { animation: sc-cade .22s var(--e-dentro) min(var(--k) * 8ms, 40ms) both; } @keyframes sc-cade { to { transform: translate(-3vw, 84dvh) rotate(13deg); } }
+.tocca.sc-out .is-picked { z-index: 5; animation: sc-sfonda .26s linear both; } @keyframes sc-sfonda { 0% { animation-timing-function: var(--e-fuori); } 42% { transform: translateX(-3vw) scale(1.34); animation-timing-function: var(--e-dentro); } to { transform: translateX(120vw) scale(1.5); } }
+.sc-regia.sc-out .is-picked, .sc-gift.sc-out .is-picked { animation-name: sc-gioca; } @keyframes sc-gioca { 0% { animation-timing-function: var(--e-fuori); } 42% { transform: translateY(-3dvh) scale(1.2) rotate(-2deg); animation-timing-function: var(--e-dentro); } to { transform: translateY(-130dvh) scale(1.3) rotate(-9deg); } }
+.sc-pick.sc-out .is-picked { animation-name: sc-scelto; } @keyframes sc-scelto { 0% { animation-timing-function: var(--e-fuori); } 42% { transform: scale(1.7); opacity: 1; } 70% { opacity: 1; } to { transform: scale(2.3); opacity: 0; } }
+.tocca.sc-out .sc-r { animation: sc-vola .2s var(--e-dentro) .03s both; } .tocca.sc-out :is(.sc-k, .sc-x, .sc-skip, .sc-stake, .mg-hint, .mg-conto, .ch-nome, .ch-sotto, .ch-conto, .mg-clues) { animation: sc-spegne .1s both; }
+@keyframes sc-vola { to { transform: translateY(-56dvh) rotate(-9deg); } } @keyframes sc-spegne { to { opacity: 0; } }
+.tocca.sc-out .sc-faces, .tocca.sc-out .sc-card::after { animation: sc-ritira .17s var(--e-dentro) .07s both; } @keyframes sc-ritira { to { transform: translate(var(--fx), var(--fy)) skewX(9deg); } }
+.tocca.sc-out .sc-head::before { animation: sc-cade .2s var(--e-dentro) .04s both; }
+.tocca.sc-out .sc-card::before, .tocca.sc-out .sc-timer { animation: sc-trafigge .17s var(--e-dentro) .08s both; } @keyframes sc-trafigge { to { transform: translate(calc(var(--lx) * -1), calc(var(--ly) * -1)); } }
+.tocca.sc-out .sc-back { animation: sc-spegne .07s both; }
+.tocca.sc-out :is(.mg-bar, .mg-row, .mg-seq, .mg-pad, .mg-doors) { animation: sc-cade .22s var(--e-dentro) both; }
+.tocca.sc-out .mg-score { animation: mg-strappa .24s var(--e-dentro) both; } @keyframes mg-strappa { from { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 114%); } to { clip-path: polygon(0 0, 100% 0, 100% -30%, 0 -4%); } } .sc-game.sc-out:has(.mg-score b) :is(.sc-faces, .sc-head, .mg, .mg-conto) { display: none; }
+
+/* ================= TELEFONO: il ritratto sta in cima e la lama si corica sotto di lui; si sceglie col pollice ================= */
+@keyframes sc-brucia-x { to { transform: translateX(-100%); } }
+@media (max-width: 760px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 4/5) {
+  .tocca, :root.fw-sc .sc.tocca { --u: min(2.56vw, .0118 * var(--alto)); }
+  .tocca { --giu: 40dvh; --sale: 9vw; --lar: 92vw; --lung: 60vw; --fondo: calc(60px + env(safe-area-inset-bottom));
+    --lama-v: polygon(100% calc(var(--giu) - var(--sale)), 100% calc(var(--giu) - var(--sale) + 2.4 * var(--u)), 43% calc(var(--giu) - var(--sale) * .43 + 1.6 * var(--u)), 39.5% calc(var(--giu) - var(--sale) * .39 + .5 * var(--u)), 0 calc(var(--giu) + .4 * var(--u)), 0 calc(var(--giu) - .1 * var(--u)), 39.5% calc(var(--giu) - var(--sale) * .39 - .9 * var(--u)), 43% calc(var(--giu) - var(--sale) * .43));
+    --qua-v: polygon(0 0, 100% 0, 100% calc(var(--giu) - var(--sale) + 1px), 43% calc(var(--giu) - var(--sale) * .43 + 1px), 39.5% calc(var(--giu) - var(--sale) * .39 - .9 * var(--u) + 1px), 0 calc(var(--giu) + 1px)); }
+  .tocca, .tocca.sc-game { --lx: 106%; --ly: 0%; --fx: 0%; --fy: -104%; }
+  .tocca .sc-card, .tocca.sc-game .sc-card { display: flex; flex-direction: column; align-items: stretch; padding-bottom: var(--fondo); }
+  .tocca .sc-timer i { transform: translateX(calc(var(--arso, 0) * -100%)); animation-name: sc-brucia-x, sc-rossa; } .tocca .sc-timer i::before { left: auto; right: -1px; top: 0; bottom: 0; width: calc(1.4 * var(--u)); height: auto; background: linear-gradient(-45deg, #f7f5f0 34%, transparent 35%) 0 0/100% calc(1.4 * var(--u)), linear-gradient(-135deg, #f7f5f0 34%, transparent 35%) 0 0/100% calc(1.4 * var(--u)); }
+  .sc-player .sc-back::before { transform: translateY(calc(2.4 * var(--u))); }
+  .tocca .sc-faces { --mira: .42; background: linear-gradient(99deg, var(--foglio) 0 50vw, #f7f5f0 calc(50vw + 1px)); }
+  .tocca .sc-faces .av { width: 100vw; height: calc(var(--giu) + 2px); } .tocca:not(.sc-game) .sc-faces .av :is(img, .volto) { left: 50%; top: calc(var(--giu) * var(--mira) - var(--occhi) * 156.7vw); width: 118vw; min-width: 0; height: 156.7vw; }
+  .tocca .sc-faces::after { inset: 12dvh 0 auto; height: calc(var(--giu) - 12dvh); }
+  .tocca .sc-k { align-self: flex-start; margin: calc(var(--giu) - 17 * var(--u)) 0 0 var(--bordo); font-size: 15px; } .sc-player .sc-k { font-size: 17px; }
+  .tocca .sc-t { margin: calc(.6 * var(--u)) 0 0 calc(var(--bordo) - 5px); } .tocca .sc-r { font-size: min(4.8 * var(--u), var(--lar) / (var(--n) + .7)); } .tocca .sc-r:last-child { margin-left: -.08em; font-size: min(var(--urlo, 9.4) * var(--u), var(--lar) / (var(--n) + .7)); }
+  .tocca .sc-x { align-self: flex-start; margin: calc(1.2 * var(--u)) var(--bordo) 0 calc(var(--bordo) - 4px); max-width: none; font-size: 15px; line-height: 1.38; }
+  .tocca .sc-opts { --v: min(1.2, 4 / var(--tot)); flex: 1; min-height: 0; align-self: auto; align-content: space-evenly; gap: calc(1.2 * var(--u) * var(--v)); margin: calc(1.4 * var(--u)) 0 0; }
+  .tocca .sc-opt { min-width: 86vw; min-height: max(52px, 7 * var(--u) * var(--v)); margin-left: calc(4.6vw - var(--k) * 1.2vw); padding: calc(.4 * var(--u)) 10vw calc(.4 * var(--u)) calc(8.6 * var(--u) * max(1, var(--v))); } .tocca .sc-opt:where(:nth-child(2n)) { min-width: 92vw; } .tocca .sc-opt:where(:nth-child(3n)) { min-width: 81vw; }
+  .tocca .sc-n { font-size: calc(9.6 * var(--u) * var(--v)); left: calc(1.2 * var(--u)); } .tocca .sc-l { font-size: min(4 * var(--u) * var(--v), var(--lung) / var(--n, 9)); } .tocca .sc-s { margin-top: .16em; font-size: 15px; } .tocca .sc-opt.qui .sc-s { transform: translateY(.14em); }
+  .tocca .sc-opt.qui .sc-l { transform: scale(1.06); }
+  .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opts:has(> :nth-child(6)) { --lung: 54vw; margin-bottom: 0; } .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opts:has(> :nth-child(6)) .sc-opt { margin-left: calc(4.6vw - var(--k) * 4.8vw / var(--tot)); }
+  .tocca .sc-skip { bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .sc-mentor .sc-x { position: relative; left: auto; bottom: auto; width: auto; padding: .5em 1em .55em .9em; background: #0a0a0c; clip-path: polygon(.4em 0, 100% 0, calc(100% - .5em) 100%, 0 100%); } .sc-mentor.sc-player .sc-x { background: #0a0a0c; }
+  /* chi paga: la domanda enorme riempie la lastra in cima */
+  .tocca:not(:has(.sc-faces), .sc-bets, .sc-regia) .sc-head::before { left: auto; right: -2vw; bottom: auto; top: -3dvh; font-size: 50dvh; } .tocca:not(:has(.sc-faces), .sc-bets, .sc-regia) .sc-foot::after { inset: 0 0 auto; height: calc(var(--giu) - 1px); clip-path: var(--qua); }
+  /* intervista: il cono di luce scende dall'alto, i microfoni spuntano da destra */
+  .sc-interview { --urlo: 9.4; --lung: 68vw; } .tocca.sc-interview .sc-faces { background: linear-gradient(106deg, var(--foglio) 0 52vw, #f7f5f0 calc(52vw + 1px)); clip-path: polygon(38vw 0, 78vw 0, 100% 15dvh, 100% calc(var(--giu) - var(--sale) + 1px), 43% calc(var(--giu) - var(--sale) * .43 + 1px), 39.5% calc(var(--giu) - var(--sale) * .39 - .9 * var(--u) + 1px), 0 calc(var(--giu) + 1px), 0 34dvh); }
+  .tocca.sc-interview .sc-faces .av { left: 0; width: 100vw; clip-path: none; } .sc-interview .sc-back::after { clip-path: polygon(38vw 0, 78vw 0, 104vw 100%, -30vw 100%); }
+  .sc-interview .sc-t { margin-left: calc(var(--bordo) - 5px); } .sc-interview .sc-x { margin: calc(1.2 * var(--u)) 0 0 calc(var(--bordo) - 4px); } .sc-interview .sc-opts { gap: calc(1.6 * var(--u)); }
+  .sc-interview .sc-opt, .sc-interview .sc-opt:nth-child(n) { min-width: calc(86vw - var(--k) * 3vw); margin-left: calc(4.4vw - var(--k) * .8vw); padding-left: calc(8 * var(--u)); padding-right: 6vw; } .sc-interview .sc-n { font-size: calc(8.6 * var(--u)); } .sc-interview .sc-s { margin-top: .4em; }
+  .sc-interview .sc-opt.qui::before { clip-path: polygon(calc(1.2 * var(--u)) calc(.7 * var(--u)), calc(100% - 20vw) calc(.2 * var(--u)), calc(100% - 20.4vw) 36%, calc(100% - 15vw) 46%, calc(100% - 21vw) calc(100% - .5 * var(--u)), calc(1.8 * var(--u)) calc(100% - .2 * var(--u)), calc(3.4 * var(--u)) 58%); } .sc-interview .sc-opt.qui::after { clip-path: polygon(calc(.2 * var(--u)) calc(.2 * var(--u)), calc(100% - 18.8vw) 0, calc(100% - 19.6vw) 32%, calc(100% - 13.6vw) 47%, calc(100% - 19.6vw) calc(100% - .2 * var(--u)), calc(.6 * var(--u)) 100%, calc(2.4 * var(--u)) 58%); }
+  .sc-mic { bottom: auto; height: var(--giu); } .sc-mic svg { width: calc(9.4 * var(--u)); } .sc-mic svg:nth-child(1) { left: 62vw; bottom: calc(-19 * var(--u)); } .sc-mic svg:nth-child(2) { left: 77vw; bottom: calc(-15 * var(--u)); } .sc-mic svg:nth-child(3) { left: 91vw; bottom: calc(-12.5 * var(--u)); }
+  /* scegli tra tanti: in cima il volto e il nome, sotto la parete, quattro per riga */
+  .sc-pick { --giu: 33dvh; --inc: -6deg; } .sc-pick .sc-faces { --mira: .54; } .sc-pick .sc-k { position: absolute; left: 0; top: calc(1.4 * var(--u)); margin-top: 0; } .sc-pick .sc-t { position: absolute; left: calc(var(--bordo) - 5px); right: 6px; top: calc(2 * var(--u) + 30px); margin: 0; } .sc-pick .sc-r { font-size: calc(2.7 * var(--u)); } .sc-pick .sc-r:last-child { margin: 0 0 0 -.1em; font-size: min(5 * var(--u), 52vw / (var(--n) + .7)); }
+  .sc-pick .sc-x { margin-top: calc(var(--giu) + 1 * var(--u)); padding: .4em .9em .45em; font-size: 14px; line-height: 1.32; } .sc-pick .sc-card:not(:has(.sc-x)) .sc-opts { margin-top: calc(var(--giu) + 2.2 * var(--u)); } .sc-player .ch-conto { display: none; }
+  .sc-pick .sc-opts { --v: 1; display: grid; align-self: stretch; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 24dvh); align-content: stretch; gap: 5px; margin: calc(1.4 * var(--u)) calc(var(--bordo) + 8px) 0 calc(var(--bordo) + 8px); } .sc-pick .sc-opt, .sc-pick .sc-opt:nth-child(n) { min-height: 0; }
+  .sc-pick .sc-opts:not(:has(.sc-opt:nth-child(5))) { grid-template-columns: repeat(var(--col), minmax(0, 1fr)); grid-auto-rows: minmax(0, 48dvh); } .sc-pick .sc-opts:not(:has(.sc-opt:nth-child(2))) { grid-template-columns: minmax(0, 52vw); }
+  .sc-pick .sc-opts:has(.sc-opt:nth-child(5)):not(:has(.sc-opt:nth-child(7))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sc-pick .sc-opts:not(.sc-tanti):not(:has(.sc-opt:nth-child(17))) .sc-s { bottom: 4px; padding: 0 0 11px .55em; font-size: 14px; } .sc-pick .sc-opt.qui :is(.sc-l, .sc-s) { transform: none; }
+  .sc-pick .sc-opt .av::before { height: 4px; } .sc-pick .sc-opts .sc-l { bottom: 4px; padding: .34em .1em 0 .38em; font-size: max(14px, min(1.7 * var(--u), 84cqw / (var(--n) + .7))); letter-spacing: -.02em; } .sc-pick .sc-opts:has(.sc-opt:nth-child(9)) .av :is(img, .volto) { object-position: 50% 57%; } .sc-pick .sc-tanti { grid-auto-rows: calc(9 * var(--u)); margin: calc(1 * var(--u)) calc(var(--bordo) + 2px) calc(var(--fondo) * -1); padding: 6px 6px calc(var(--fondo) + 10px); -webkit-mask: linear-gradient(#000 calc(100% - 100px), transparent calc(100% - 40px)); mask: linear-gradient(#000 calc(100% - 100px), transparent calc(100% - 40px)); }
+  .ch-nome { bottom: calc(100% - var(--giu) + 1.5 * var(--u)); } .ch-nome span { font-size: min(6.9 * var(--u), 8.8 * var(--u) / var(--righe, 1), 62vw / (var(--n) + .5)); } .ch-sotto { left: auto; right: 0; bottom: auto; top: calc(var(--giu) - var(--sale) - 3.6 * var(--u)); padding: .42em var(--bordo) .36em 1.1em; font-size: 16px; clip-path: polygon(.6em 0, 100% 0, 100% 100%, 0 100%); } .ch-conto { left: auto; right: 0; top: calc(1.4 * var(--u)); padding: .1em var(--bordo) .06em .5em; font-size: calc(3.2 * var(--u)); clip-path: polygon(.3em 0, 100% 0, 100% 100%, 0 100%); }
+  /* puntate: i biglietti in mezzo, i gettoni sotto il pollice */
+  .sc-bets { --giu: max(24dvh, 12.1 * var(--u) + 82px); --mat: calc(11.4 * var(--u)); } .sc-bets .sc-k, .sc-regia .sc-k { margin-top: calc(1.6 * var(--u)); } .sc-bets .sc-t { display: flex; align-items: flex-end; margin-left: calc(var(--bordo) - 5px); } .sc-bets .sc-r { font-size: calc(3.4 * var(--u)); } .sc-bets .sc-r:last-child { margin: 0 0 0 -.1em; font-size: min(7.4 * var(--u), 62vw / (var(--n) + .7)); }
+  .sc-bets .sc-x { width: auto; margin: calc(1 * var(--u)) calc(var(--bordo) + 8vw) 0 var(--bordo); padding: 0; font-size: 14px; }
+  .sc-bets .sc-opts { --v: min(1, 4 / var(--tot)); position: relative; inset: auto; width: 100%; align-content: space-evenly; margin-top: calc(3 * var(--u)); gap: calc(1.2 * var(--u) * var(--v)); }
+  .sc-bets .sc-opt, .sc-bets .sc-opt:nth-child(n) { width: calc(100vw - 26px); min-height: max(52px, 7.6 * var(--u) * var(--v)); margin-left: calc(16px - var(--k) * 2px); padding: calc(.3 * var(--u)) calc(var(--mat) + 6px) calc(.3 * var(--u)) calc(7 * var(--u)); } .sc-bets .sc-n { left: calc(1.4 * var(--u)); font-size: calc(7 * var(--u) * var(--v)); } .sc-bets .sc-l { font-size: min(2.9 * var(--u) * var(--v), (100vw - 46px - var(--mat) - 7 * var(--u)) * 1.7 / var(--n, 12)); } .sc-bets .sc-cost { font-size: min(6.2 * var(--u) * var(--v), 8.6 * var(--u) / (var(--n, 1.2) + .24)); }
+  .sc-bets .sc-opt.qui .sc-cost { transform: scale(1.06) rotate(-3deg); } .sc-bets .sc-opt.qui .sc-vinci { right: calc(var(--mat) + 10px); bottom: -29px; font-size: 15px; } .sc-vinci b { font-size: 1.5em; }
+  .sc-bets .sc-opt.qui { filter: drop-shadow(0 -3px 0 #0a0a0c); } .sc-bets .sc-l { padding-bottom: 3px; } /* il filo nero stacca il biglietto dalla lama, che ha la stessa tinta */
+  .sc-stake { position: relative; left: auto; bottom: auto; grid-template-columns: repeat(3, auto) 1fr; margin: calc(1 * var(--u)) var(--bordo) 0 calc(var(--bordo) - 6px); padding-bottom: calc(1.4 * var(--u)); color: #f7f5f0; } .sc-stake > span:first-child { margin: 0 0 calc(.4 * var(--u)) 6px; font-size: calc(2.2 * var(--u)); } .sc-stake button { width: calc(9.6 * var(--u)); height: calc(9.6 * var(--u)); margin-right: calc(-.9 * var(--u)); font-size: calc(4.6 * var(--u)); }
+  .sc-stake button::before, .sc-stake button::after { --g: #f7f5f0; --h: #0a0a0c; } .sc-stake button { color: #0a0a0c; } .sc-stake button[aria-pressed="true"]::before { --g: var(--key); } .sc-stake button[aria-pressed="true"]::after { background: #f7f5f0; }
+  .sc-wallet { grid-column: 4; flex-direction: column; align-items: flex-end; gap: calc(.5 * var(--u)); margin: 0 0 0 auto; font-size: max(14px, 1.8 * var(--u)); } .sc-wallet b { font-size: calc(8 * var(--u)); color: var(--key); text-shadow: none; }
+  /* regia: le carte si coricano, la scena a sinistra */
+  .sc-regia { --giu: max(28dvh, 16.4 * var(--u) + 90px); } .sc-regia .sc-t { --lar: 92vw; margin-left: calc(var(--bordo) - 5px); } .sc-regia .sc-r { font-size: min(3.8 * var(--u), var(--lar) / (var(--n) + .7)); } .sc-regia .sc-r:last-child { font-size: min(7.6 * var(--u), var(--lar) / (var(--n) + .7)); } .sc-regia .sc-x { width: auto; margin: calc(.8 * var(--u)) calc(var(--bordo) + 10vw) 0 var(--bordo); padding: 0; font-size: 14px; }
+  .sc-regia .sc-opts { position: relative; left: auto; right: auto; height: auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); align-content: stretch; gap: calc(1.7 * var(--u)); margin: calc(3 * var(--u)) var(--bordo) calc(1.4 * var(--u)); perspective: none; }
+  .sc-regia .sc-opt, .sc-regia .sc-opt:nth-child(n) { padding: calc(.8 * var(--u)) calc(1.4 * var(--u)) calc(.8 * var(--u)) calc(42% + 1.2 * var(--u)); align-content: center; transform: rotate(calc(1.5deg - var(--k) * 1.6deg)); transform-origin: 50% 50%; } .sc-regia .sc-opt.qui { transform: rotate(-2deg) scale(1.03); }
+  .rg-ic { left: calc(.8 * var(--u)); right: auto; top: calc(.8 * var(--u)); bottom: calc(.8 * var(--u)); width: 42%; height: auto; clip-path: polygon(0 1%, 100% 0, 93% 100%, 0 99%); } .sc-regia .sc-n { left: calc(1.3 * var(--u)); top: calc(1.3 * var(--u)); font-size: calc(4.4 * var(--u)); } .sc-regia .sc-l { font-size: min(4.2 * var(--u), 44vw / var(--n)); } .sc-regia .sc-s { font-size: 15px; line-height: 1.25; }
+  .sc-regia .sc-skip { left: auto; right: 0; padding: .3em calc(var(--bordo) + 2px) .24em 1.5em; clip-path: polygon(.8em 0, 100% 0, 100% 100%, 0 100%); }
+  /* dono: due casse per riga, una in cima */
+  .sc-gift { --giu: 23dvh; } .sc-gift .sc-k { margin-top: calc(var(--giu) - 12.6 * var(--u)); } .sc-gift .sc-t { margin-left: calc(var(--bordo) - 5px); } .sc-gift .sc-r { font-size: calc(3.4 * var(--u)); } .sc-gift .sc-r:last-child { margin: 0 0 0 -.1em; font-size: calc(7 * var(--u)); }
+  .sc-gift .sc-x { position: relative; left: auto; bottom: auto; width: auto; margin: calc(1.2 * var(--u)) var(--bordo) 0 calc(var(--bordo) - 4px); padding: .4em 1em .45em .9em; background: #0a0a0c; clip-path: polygon(.4em 0, 100% 0, calc(100% - .5em) 100%, 0 100%); font-size: 14px; line-height: 1.32; }
+  .sc-gift .sc-opts { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); align-self: stretch; align-content: stretch; gap: 0 8px; margin: calc(.4 * var(--u)) calc(var(--bordo) - 4px) calc(3.4 * var(--u)) var(--bordo); }
+  .sc-gift .sc-opt, .sc-gift .sc-opt:nth-child(n) { grid-column: span 2; min-height: 0; height: calc(100% + 3.2 * var(--u)); margin: 0; padding: 0 max(3.8 * var(--u), 19%) calc(1.75 * var(--u)) max(1.4 * var(--u), 8%); z-index: calc(9 - var(--k)); } .sc-gift .sc-opt:nth-child(1) { grid-column: 2 / span 2; } .sc-gift .sc-opt:nth-child(n + 2) .cs-b { display: none; } .sc-gift .qui:nth-child(n + 2) .cs-c { transform: translate(-4px, -9px) rotate(-5deg); }
+  .sc-gift .sc-wallet { left: var(--bordo); right: auto; top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); flex-direction: row; align-items: baseline; gap: .5em; font-size: 16px; } .sc-gift .sc-wallet b { font-size: 38px; }
+  .sc-gift .sc-cost { left: max(1.5 * var(--u), 8.5%); top: 30%; font-size: calc(4.8 * var(--u)); } .cs-in .cs-i { right: max(3.9 * var(--u), 21%); top: 28%; width: calc(6 * var(--u)); height: calc(6 * var(--u)); } .sc-gift .sc-l { font-size: min(2.3 * var(--u), 30vw / var(--n)); } .sc-gift .sc-s { margin-top: .05em; font-size: 14px; line-height: 1.05; }
+  /* le prove */
+  .sc-game { --fronte: 17dvh; --sale: 8vw; --urlo: 7.6; } .sc-game .sc-k { margin: calc(var(--fronte) + var(--sale) - 5 * var(--u)) 0 0 var(--bordo); } .sc-game .sc-t { display: grid; margin: calc(.5 * var(--u)) 0 0 calc(var(--bordo) - 5px); } .sc-game .sc-r { font-size: calc(3.6 * var(--u)); } .sc-game .sc-r:last-child { margin: -.02em 0 0 -.08em; }
+  .sc-game .sc-x { position: relative; right: auto; top: auto; margin: calc(1 * var(--u)) 0 0 calc(var(--bordo) - 4px); padding-right: 1.1em; clip-path: polygon(.4em 0, 100% 0, calc(100% - .5em) 100%, 0 100%); }
+  .mg { flex: 1; min-height: 0; padding: calc(3 * var(--u)) 0 0; } .mg-hint { position: relative; left: auto; bottom: auto; width: fit-content; margin: 0 var(--bordo) 0 0; font-size: 15px; }
+  .mg-bar { height: calc(10.6 * var(--u)); margin: 0 7vw; } .mg-needle { top: calc(-3.6 * var(--u)); bottom: calc(-1.4 * var(--u)); } .mg-row { flex-wrap: wrap; justify-content: space-between; gap: calc(2.6 * var(--u)) 0; padding: 0 calc(var(--bordo) + 4px); } .mg-round { font-size: calc(4 * var(--u)); } .mg-pips { gap: 2px; } .mg-pips i { width: calc(4.6 * var(--u)); height: calc(4.6 * var(--u)); } .mg-go { flex: 1 0 100%; margin: 0; padding-inline: .2em .3em; font-size: min(11.2 * var(--u), 29vw); text-align: center; } .sc-g-tempismo .mg-hint { margin-top: calc(2.4 * var(--u)); }
+  .mg-seq { height: calc(13 * var(--u)); margin: 0 calc(var(--bordo) - 4px); gap: 2px; } .mg-cell { font-size: calc(8 * var(--u)); } .mg-cell[data-f]::after { width: calc(5.8 * var(--u)); height: calc(5.8 * var(--u)); }
+  .mg-pad { grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: calc(1 * var(--u)); height: calc(22 * var(--u)); margin: 0 calc(var(--bordo) + 4px); } .mg-pad [data-a="0"] { grid-area: 2 / 1; } .mg-pad [data-a="1"] { grid-area: 1 / 2; } .mg-pad [data-a="2"] { grid-area: 2 / 3; } .mg-pad [data-a="3"] { grid-area: 2 / 2; } .mg-pad button::after { width: calc(6.4 * var(--u)); height: calc(6.4 * var(--u)); }
+  .sc-g-via { --giu: 21dvh; --ciglio: 21dvh; --taglio: 7vw; --lar: 66vw; } .tocca.sc-g-via .sc-faces { background: linear-gradient(104deg, var(--foglio) 50vw, #f7f5f0 calc(50vw + 1px)); clip-path: var(--qua); } .tocca.sc-g-via .sc-faces .av { width: 100%; height: calc(var(--giu) + 2px); } .tocca.sc-g-via .sc-card:has(> .sc-faces)::after { display: none; } .tocca.sc-g-via .sc-faces::after { height: calc(var(--giu) - 12dvh); inset: 12dvh 0 auto; }
+  .sc-g-via .sc-k { margin-top: calc(var(--giu) - 6 * var(--u)); } .sc-g-via .sc-x { padding: .5em 1.2em .55em .9em; background: #0a0a0c; color: #f7f5f0; margin-left: calc(var(--bordo) - 4px); clip-path: polygon(.4em 0, 100% 0, calc(100% - .5em) 100%, 0 100%); }
+  .sc-g-via .mg { display: flex; justify-content: flex-start; padding: calc(1.2 * var(--u)) 0 0; } .mg-clues li { background: #f7f5f0; color: #0a0a0c; } .mg-clues { width: auto; margin: 0 var(--bordo); gap: calc(.8 * var(--u)); } .sc-g-via .mg-hint { order: 1; right: auto; bottom: auto; width: auto; margin-top: calc(1.6 * var(--u)); color: #f7f5f0; text-align: left; }
+  .mg-doors { order: 2; position: relative; inset: auto; flex: 1; min-height: 0; margin: calc(1.4 * var(--u)) 0 calc(var(--fondo) * -1); } .mg-doors button { margin-right: calc(var(--taglio) * -1 + 6px); padding-bottom: calc(var(--fondo) + 1 * var(--u)); gap: 3dvh; font-size: calc(3.2 * var(--u)); } .mg-doors button:last-child { margin: 0; padding-right: 0; } .mg-doors span { font-size: calc(15 * var(--u)); translate: 1vw 0; }
+  .mg-doors button:first-child, .mg-doors button:first-child:is(.qui, :focus, .ok, .ko)::after { clip-path: polygon(0 0, 100% 0, calc(100% - var(--taglio)) 100%, 0 100%); } .mg-doors button:last-child, .mg-doors button:last-child:is(.qui, :focus, .ok, .ko)::after { clip-path: polygon(var(--taglio) 0, 100% 0, 100% 100%, 0 100%); }
+  .mg-conto { left: auto; right: var(--bordo); bottom: auto; top: calc(var(--giu) - 2.6 * var(--u)); z-index: 4; font-size: calc(13 * var(--u)); color: var(--key); text-shadow: .04em .04em 0 #0a0a0c, -.02em -.02em 0 #0a0a0c, .04em -.02em 0 #0a0a0c, -.02em .04em 0 #0a0a0c; } .mg-conto.poco { color: var(--rosso-vivo); }
+  /* il verdetto si corica sulla diagonale: solo così una parola riempie uno schermo alto. Due parole (--n1, --n2: quanto sono lunghe) salgono a gradini, una diagonale per ciascuna, e il tutto torna al centro */
+  .mg-score b, .mg-bad .mg-score b, .mg-meh .mg-score b { rotate: -62deg; } .mg-score span { font-size: min(38 * var(--u), 103vw / (.49 * var(--n, 3) + .72), 94dvh / (.89 * var(--n, 3) + .38)); } .mg-meh .mg-score::before { background: linear-gradient(118deg, var(--lastra-2) calc(50% - 2dvh), var(--contro-2) calc(50% - 2dvh + 1px)); } /* il taglio passa sopra l’accento */
+  .tocca .mg-score b:has(span + span) { --f1: calc(min(92vw, 34dvh) / (.49 * var(--n1, 3) + .72)); --f2: calc(min(95vw, 46dvh) / (.49 * var(--n2, 3) + .72)); rotate: 0deg; gap: 1.2dvh; translate: 0 calc(-.5 * ((.6655 - .4415 * var(--n1, 3)) * var(--f1) + (.4415 * var(--n2, 3) - .6655) * var(--f2))); }
+  .tocca .mg-score b:has(span + span) span { rotate: -62deg; margin: .453em 0; font-size: var(--f1); } .tocca .mg-score b:has(span + span) span + span { font-size: var(--f2); }
+  .tocca.mg-meh .mg-score b:has(span + span) { --f1: calc(min(92vw, 36dvh) / (.49 * var(--n1, 3) + .72)); --f2: var(--f1); gap: calc(.43 * var(--f1)); } .mg-meh .mg-score span:nth-child(n) { translate: none; }
+  .pt-stamp { padding: 18px 28px 15px 24px; } .pt-drop-in, .pt-drop svg { width: 128px; } .pt-drop svg { height: 150px; }
+}
+
+/* ---------- telefoni corti (o con le barre del browser aperte): il volto cede qualche riga, niente si tocca ---------- */
+@media (max-width: 760px) and (max-height: 700px) and (max-aspect-ratio: 5/4) {
+  .sc-g-tempismo { --fronte: 13dvh; } .sc-g-tempismo .mg { padding-top: calc(4 * var(--u)); } .sc-g-tempismo .mg-bar { height: calc(9 * var(--u)); } .sc-g-tempismo .mg-go { font-size: calc(9.4 * var(--u)); } .sc-g-tempismo .mg-row { row-gap: calc(1.8 * var(--u)); }
+  .sc-gift { --giu: 19dvh; } .sc-gift .sc-opts { margin-bottom: calc(3 * var(--u)); } .sc-gift .sc-cost { font-size: calc(4.2 * var(--u)); } .sc-gift .sc-l { font-size: min(2.2 * var(--u), 30vw / var(--n)); } .sc-gift .sc-s { line-height: 1; }
+  .mg-doors button { gap: 1.2dvh; } .mg-doors span { font-size: calc(12.4 * var(--u)); }
+}
+@media (max-width: 760px) and (max-height: 760px) and (max-aspect-ratio: 5/4) { .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia):has(.sc-opts > :nth-child(7)) { --giu: 22dvh; } }
+/* cortissimi (un telefono piccolo con le barre aperte): titoli e volto al minimo, le risposte tutte sopra al «lascia fare» */
+@media (max-width: 760px) and (max-height: 600px) and (max-aspect-ratio: 5/4) {
+  .tocca:where(:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia, .sc-game, .sc-interview)) { --giu: 34dvh; } .tocca:where(:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia, .sc-game)) .sc-opts { margin-top: calc(1 * var(--u)); } .tocca:where(:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia, .sc-game)) .sc-opt { min-height: 48px; padding-block: 1px; } .tocca .sc-s { margin-top: 1px; }
+  .sc-pick .sc-opts:has(.sc-opt:nth-child(17)) .sc-l { -webkit-line-clamp: 2; }
+  .sc-bets .sc-opt.qui .sc-vinci { bottom: -16px; font-size: 14px; } .sc-stake { padding-bottom: calc(.4 * var(--u)); }
+  /* le casse si schiacciano: prezzo a sinistra, nome e effetto accanto */
+  .sc-gift .sc-opt, .sc-gift .sc-opt:nth-child(n) { padding-left: calc(7.4 * var(--u)); padding-right: calc(4.4 * var(--u)); } .sc-gift .sc-cost { display: grid; gap: 3px; top: 36%; } .cs-in .cs-i { display: none; } .sc-gift .sc-l { font-size: max(12px, min(2.4 * var(--u), (50vw - 14 * var(--u)) / var(--n))); }
+  .sc-g-tempismo .mg-bar { height: calc(7.6 * var(--u)); } .sc-g-tempismo .mg-row { margin-top: calc(1 * var(--u)); } .sc-g-tempismo .mg-hint { margin-top: calc(1.8 * var(--u)); font-size: 14px; }
+  .sc-g-via { --giu: 17dvh; } .mg-doors button { gap: 1dvh; } .mg-doors span { font-size: calc(11 * var(--u)); } .sc-g-via .mg-hint { margin-top: calc(1 * var(--u)); }
+}
+@media (max-width: 340px) { .sc-pick .sc-opts:not(.sc-tanti):not(:has(.sc-opt:nth-child(17))) .sc-s { padding-left: 3px; letter-spacing: -.03em; } }
+
+/* ================= FINESTRE BASSE (i portatili, col browser che si mangia un quinto dello schermo): dove il testo non rimpicciolisce più, si stringe il resto ================= */
+@media (max-height: 700px) and (min-aspect-ratio: 5/4) {
+  .sc-interview { --urlo: 9; } .sc-interview .sc-x { margin-top: calc(1 * var(--u)); } .sc-interview .sc-opts { gap: calc(1.5 * var(--u)); margin-top: calc(2.2 * var(--u)); }
+  .sc-g-via { --ciglio: 23dvh; } .mg-conto { bottom: calc(-2.2 * var(--u)); font-size: calc(17 * var(--u)); }
+  .sc-g-via .mg-hint { right: 0; top: calc(1.6 * var(--u)); bottom: auto; width: auto; padding: .5em var(--bordo) .42em 1.1em; background: #0a0a0c; color: #f7f5f0; clip-path: polygon(.6em 0, 100% 0, 100% 100%, 0 100%); }
+}
+
+/* ================= TELEFONO CORICATO: la composizione resta quella larga; ogni voce sta su una riga sola e i testi lunghi vanno in fondo ================= */
+@media (max-height: 520px) and (min-aspect-ratio: 5/4) {
+  .tocca { --urlo: 7; } .tocca .sc-k { margin-top: calc(1.4 * var(--u)); padding: .4em 1em .34em .8em; font-size: 14px; } .sc-player .sc-who { font-size: 1.2em; } .tocca .sc-t { margin-top: 2px; } .tocca .sc-r { font-size: calc(3.6 * var(--u)); } .tocca .sc-x { font-size: 14px; line-height: 1.28; } .tocca .sc-skip { bottom: 6px; }
+  .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opts { --v: min(.94, 3.6 / var(--tot)); align-self: stretch; align-content: space-evenly; gap: 2px; margin: 3px 0 48px; }
+  .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opt { grid-auto-flow: column; align-items: center; justify-content: start; column-gap: 14px; min-height: 44px; padding-block: 0; } .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-s { margin-top: 0; font-size: 14px; line-height: 1.1; } .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opt.qui .sc-l { transform: scale(1.04); }
+  /* da cinque in su: due colonne */
+  .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opts:has(> :nth-child(5)) { --v: .8; --lung: 19.5vw; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: stretch; gap: 2px 6px; width: auto; margin: 3px 8px 48px calc(var(--da) + var(--taglio) * .62 + 1vw); } .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opts:has(> :nth-child(5)) .sc-opt { grid-auto-flow: row; justify-items: start; min-width: 0; margin: 0; padding-right: 8px; rotate: -1.4deg; } .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opts:has(> :nth-child(5)) .sc-opt .sc-s { margin-top: 1px; transform: none; }
+  .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opts:has(> :nth-child(5)) .sc-opt::before, .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opts:has(> :nth-child(5)) .sc-opt.qui::before { inset: 1px 0; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); } .tocca:not(.sc-pick, .sc-gift, .sc-bets, .sc-regia) .sc-opts:has(> :nth-child(5)) .sc-opt::after { display: none; }
+  .sc-mentor .sc-x { bottom: 0; width: calc(var(--da) - .6vw); padding: .75em 1.5em .7em var(--bordo); }
+  .sc-interview .sc-x { margin-top: 4px; } .sc-interview .sc-n { font-size: calc(7.6 * var(--u)); } .sc-interview .sc-s { padding: .3em .7em .24em; }
+  /* scegli: colonne larghe quanto un nome, e se non basta scorre la parete */
+  .sc-pick .sc-x { margin-top: 4px; } .sc-pick .sc-r:last-child { font-size: min(6.4 * var(--u), 42vw / (var(--n) + .7)); }
+  .sc-pick .sc-opts:has(.sc-opt:nth-child(2)) { grid-template-columns: repeat(var(--colb, 5), minmax(0, 1fr)); grid-auto-rows: minmax(48px, 1fr); gap: 4px; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; margin: 4px calc(var(--bordo) + 2.4vw) 0 calc(var(--da) + 6.4vw); padding: 5px 5px 56px; -webkit-mask: linear-gradient(#000 calc(100% - 56px), transparent calc(100% - 20px)); mask: linear-gradient(#000 calc(100% - 56px), transparent calc(100% - 20px)); }
+  .sc-pick .sc-opts:has(.sc-opt:nth-child(2)):not(.sc-tanti):not(:has(.sc-opt:nth-child(17))) { grid-auto-rows: minmax(68px, 1fr); }
+  /* nelle caselle basse si vedono gli occhi, non i capelli */
+  .sc-pick .sc-opts:has(.sc-opt:nth-child(2)) .av :is(img, .volto) { object-position: 50% 58%; } .sc-pick .sc-opts:not(.sc-tanti):not(:has(.sc-opt:nth-child(9))) .av :is(img, .volto) { object-position: 60% 62%; }
+  .sc-pick .sc-opts .sc-l { bottom: 5px; padding-top: .28em; -webkit-line-clamp: 2; } .sc-pick .sc-opt .av::before { height: 5px; } .sc-pick .sc-opts:not(.sc-tanti):not(:has(.sc-opt:nth-child(17))) .sc-l { bottom: 21px; padding-top: .3em; } .sc-pick .sc-opts:not(.sc-tanti):not(:has(.sc-opt:nth-child(17))) .sc-s { bottom: 5px; padding: 0 0 2px .55em; font-size: 14px; line-height: 16px; }
+  /* puntate: il portafoglio accanto ai gettoni */
+  .sc-bets .sc-x { margin-top: 5px; padding: 0; } .sc-bets .sc-opt.qui .sc-vinci { right: calc(var(--mat) + 10px); bottom: -17px; padding: .24em .8em .16em .7em; font-size: 14px; }
+  .sc-stake { bottom: 8px; grid-template-columns: repeat(3, auto) auto; } .sc-stake > span:first-child { margin: 0 0 3px 4px; font-size: 15px; } .sc-stake button { width: max(44px, min(9 * var(--u), 6.4vw)); height: max(44px, min(9 * var(--u), 6.4vw)); margin-right: -4px; font-size: min(4.4 * var(--u), 3.4vw); } .sc-stake button:nth-of-type(n) { translate: none; }
+  .sc-wallet { grid-column: 4; flex-direction: column; align-items: flex-start; gap: 3px; margin: 0 0 0 12px; font-size: 14px; } .sc-wallet b { font-size: min(7.4 * var(--u), 5.4vw); }
+  .sc-regia .sc-x { margin-top: 5px; padding: 0; } .sc-regia .sc-opt, .sc-regia .sc-opt:nth-child(n) { padding-top: calc(21 * var(--u)); } .rg-ic { height: calc(18.8 * var(--u)); } .sc-regia .sc-l { font-size: min(4 * var(--u), 20.6vw / var(--n)); } .sc-regia .sc-s { font-size: 14px; line-height: 1.16; }
+  /* dono: di chi è e quanti crediti restano, su due righe in fondo */
+  .sc-gift .sc-x { bottom: 0; right: 128px; width: auto; max-width: none; padding: .6em 1.6em .55em var(--bordo); clip-path: polygon(0 0, 100% 0, calc(100% - .8em) 100%, 0 100%); } .sc-gift .sc-r:last-child { font-size: min(7 * var(--u), 40vw / (var(--n) + .7)); }
+  .sc-gift .sc-wallet { top: calc(2.6 * var(--u)); margin: 0; } .sc-gift .sc-wallet b { font-size: calc(12 * var(--u)); }
+  .sc-gift .sc-opts { margin-bottom: calc(4.2 * var(--u) + 58px); } .sc-gift .sc-opt, .sc-gift .sc-opt:nth-child(n) { height: calc(19 * var(--u)); margin-bottom: calc(-4 * var(--u)); padding-bottom: calc(1.2 * var(--u)); } .sc-gift .sc-cost { font-size: calc(5.6 * var(--u)); } .sc-gift .sc-s { margin-top: 1px; line-height: 1; } .cs-in .cs-i { width: calc(7.6 * var(--u)); height: calc(7.6 * var(--u)); }
+  /* le prove: sotto resta libera la riga di «lascia fare» */
+  .sc-game { --fronte: 20dvh; } .sc-game .sc-r { font-size: calc(3.4 * var(--u)); } .sc-game .sc-x { left: 0; right: auto; top: auto; bottom: 35px; padding-left: var(--bordo); padding-right: 1.4em; clip-path: polygon(0 0, 100% 0, calc(100% - .6em) 100%, 0 100%); }
+  /* il titolo sta sulla fronte: gli occhi si spostano a destra e si vedono tutti e due */
+  .sc-game:not(.sc-g-via) .sc-r:first-child { color: var(--key); } .sc-game:not(.sc-g-via) .sc-r:first-child::before { background: #0a0a0c; }
+  .tocca.sc-game:not(.sc-g-via) .sc-faces { background: linear-gradient(104deg, var(--foglio) 64vw, #f7f5f0 calc(64vw + 1px)); } .tocca.sc-game:not(.sc-g-via) .sc-faces .av:not(.sc-foto) { left: 30vw; width: 70vw; clip-path: polygon(7% 0, 100% 0, 100% 100%, 0 100%); } .mg { padding: 0 0 56px; } .mg-hint { right: auto; max-width: calc(100vw - 140px); bottom: 14px; font-size: 14px; line-height: 1.2; } .mg-bar { height: calc(11 * var(--u)); }
+  .sc-g-via { --ciglio: 17dvh; } .sc-g-via .sc-r:last-child { font-size: min(6.6 * var(--u), var(--lar) / (var(--n) + .7)); } .sc-g-via .sc-x { bottom: auto; margin-top: 4px; padding: 0; max-width: calc(var(--da) - 1vw); clip-path: none; }
+  .mg-clues { margin-top: 6px; gap: 5px; } .mg-clues li { padding: .55em 1.2em .5em .95em; font-size: 14px; line-height: 1.15; } .mg-conto { left: var(--bordo); bottom: 0; font-size: calc(11 * var(--u)); }
+  .mg-doors button { padding-bottom: 58px; gap: 5dvh; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 5/4) and (max-width: 760px) { .sc-gift .sc-opts { margin-bottom: calc(4.2 * var(--u) + 72px); } .sc-gift .sc-opt, .sc-gift .sc-opt:nth-child(n) { height: calc(18.4 * var(--u)); padding-left: calc(1.1 * var(--u)); } .sc-gift .sc-s { letter-spacing: -.025em; } .sc-gift .sc-cost { left: calc(1.1 * var(--u)); top: 28%; font-size: calc(4.6 * var(--u)); } .cs-in .cs-i { top: 26%; width: calc(6 * var(--u)); height: calc(6 * var(--u)); } .sc-regia .sc-opts { left: max(26vw, 174px); } }
+
+/* ================= movimento ridotto: le forme restano, il moto no; una scheda chiusa sparisce subito, se no resta ferma sotto alla prossima ================= */
+@media (prefers-reduced-motion: reduce) { .tocca, .tocca *, .tocca *::before, .tocca *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition: none !important; } .tocca .sc-timer i, .pt-stamp { animation: none !important; } .tocca.sc-out { visibility: hidden; } }
+[data-reduced-motion] .tocca.sc-out { visibility: hidden; }
+[data-reduced-motion] :is(.tocca, .tocca *, .pt-stamp), [data-reduced-motion] .tocca *::before, [data-reduced-motion] .tocca *::after { animation: none !important; transition: none !important; }

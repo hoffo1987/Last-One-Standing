@@ -1,0 +1,132 @@
+/* ================= L'ARENA · IL MOVIMENTO =================
+ * Solo regia: impaginazione, testi e colori stanno in 30-arena.css. Ogni posa finale è quella di prima.
+ *
+ * 6 · SCELGO UN MONDO (≈ 700 ms, mentre dietro il 3D cambia mondo)
+ *     0 ms    la bandiera della voce vecchia viene strappata via verso destra (100 ms, la scritta resta scura per 70); sulla nuova
+ *             ne sbatte una da sinistra, con la sua lastra 40 ms dopo: si ferma secca sulla sua posa e si schiaccia in altezza,
+ *             mai più lunga della posa finale (a destra c'è il nome grande). L'elenco non cambia misura: solo transform.
+ *     0 ms    il nome grande arriva a strisce che si scontrano; la regia cambia con la voce scelta: 1ª, 4ª, 7ª, 10ª da
+ *             sinistra e da destra · 2ª, 5ª, 8ª dall'alto e dal basso · 3ª, 6ª, 9ª tutte da destra, in fila
+ *     200 ms  la frase (e la coda rossa) si srotolano da sinistra; 280 ms i luoghi spuntano da sotto, uno ogni 35 ms
+ *     Il blocco del nome viene riscritto a ogni scelta: non restano strati, chi sceglie di corsa vede sempre l'ultimo.
+ * 7 · LE REGOLE   difficoltà: la lama scelta prende la rincorsa dal basso e affonda in alto, le altre si chinano (340 ms);
+ *                 durata: il cursore si allarga sotto al dito e la cifra batte a ogni giorno; come vuoi giocare: una lastra
+ *                 sola che corre da una voce all'altra e sbatte (220 ms); interruttori: scatto secco, 120 ms andata e ritorno
+ * 8 · AVVIA       a riposo la lastra sotto batte come un cuore (due colpi ogni 2,6 s, l'unico moto continuo della pagina);
+ *                 col mouse sopra si carica (la lastra esce e trema, il pulsante si impenna); al tocco: fotogramma d'impatto
+ *                 nel 3D e, solo con «Spettatore», stella che scoppia dal pulsante e si richiude (340 ms), poi parte il viaggio;
+ *                 con «Giocatore» e «Regista» si apre subito una finestra: lì basta il colpo sul pulsante
+ * 9 · LA GUIDA    il cambio di capitolo è un foglio che si volta: due fogli (tinta, poi nero) si ripiegano verso sinistra
+ *                 e scoprono la pagina nuova che arriva da destra (360 ms) */
+
+/* ---------- 6 · la bandiera: strappata dalla vecchia, sbattuta sulla nuova ---------- */
+.ar-voce::before, .ar-voce::after { transform: translateX(46%) scale(0, .5) skewX(-30deg); transition: transform .1s var(--e-dentro), opacity 0s .1s; }
+.ar-voce[aria-checked="true"]::before, .ar-voce[aria-checked="true"]::after { transition: none; }
+/* la voce lasciata resta scura finché la sua bandiera non è quasi volata via (70 ms): mai scritta chiara su tinta chiara */
+.ar-voce:not([aria-checked="true"]):not(:hover) { transition: transform .26s var(--e-colpo), color 0s .07s; }
+/* la bandiera non va mai oltre la sua posa: a destra comincia il nome grande. Il colpo è in altezza (si schiaccia e torna), non in lunghezza */
+.ar-voce[aria-checked="true"] { transition: transform .16s var(--e-fuori), color .08s; animation: ar-voce-colpo .3s var(--e-fuori); }
+.ar-voce[aria-checked="true"]::before { animation: ar-bandiera .3s linear backwards; }
+.ar-voce[aria-checked="true"]::after { animation: ar-bandiera-sotto .3s .04s linear backwards; }
+@keyframes ar-bandiera { 0% { transform: translateX(-74%) scale(.36, 1.5) skewX(26deg); animation-timing-function: cubic-bezier(.2, .7, .2, 1); } 48% { transform: scale(1, .8); animation-timing-function: var(--e-colpo); } 100% { transform: none; } }
+@keyframes ar-bandiera-sotto { 0% { transform: translateX(-66%) scale(.3, 1.2); animation-timing-function: cubic-bezier(.2, .7, .2, 1); } 48% { transform: translate(.02em, .3em) rotate(.6deg) scale(1, .8); animation-timing-function: var(--e-colpo); } }
+@keyframes ar-voce-colpo { 0% { translate: -.42em 0; } 48% { translate: 0 .09em; } 100% { translate: 0 0; } }
+
+/* ---------- 6 · il nome grande: strisce che si scontrano, ogni volta da un verso diverso ---------- */
+.an-nome > span { animation: ar-da-sx .3s var(--e-colpo) backwards; }
+.an-nome > span:nth-child(2) { animation-name: ar-da-dx; animation-delay: .06s; }
+.an-nome > span:nth-child(3) { animation-delay: .12s; }
+.ar:has(.ar-voce:nth-child(3n+2)[aria-checked="true"]) .an-nome > span { animation-name: ar-da-su; }
+.ar:has(.ar-voce:nth-child(3n+2)[aria-checked="true"]) .an-nome > span:nth-child(2) { animation-name: ar-da-giu; }
+.ar:has(.ar-voce:nth-child(3n)[aria-checked="true"]) .an-nome > span { animation-name: ar-da-dx; }
+@keyframes ar-da-sx { 0% { transform: translateX(-62%) skewX(-22deg); clip-path: inset(-30% 0 -30% 100%); } 55%, 100% { clip-path: inset(-30% -30% -30% -30%); } }
+@keyframes ar-da-dx { 0% { transform: translateX(62%) skewX(22deg); clip-path: inset(-30% 100% -30% 0); } 55%, 100% { clip-path: inset(-30% -30% -30% -30%); } }
+@keyframes ar-da-su { 0% { transform: translateY(-105%) rotate(-9deg); clip-path: inset(100% -30% -30% -30%); } 55%, 100% { clip-path: inset(-30% -30% -30% -30%); } }
+@keyframes ar-da-giu { 0% { transform: translateY(105%) rotate(8deg); clip-path: inset(-30% -30% 100% -30%); } 55%, 100% { clip-path: inset(-30% -30% -30% -30%); } }
+.an-tag, .an-coda { transform-origin: 0 50%; animation: ar-srotola .22s .2s var(--e-fuori) backwards; }
+.an-coda { animation-delay: .16s; }
+@keyframes ar-srotola { from { scale: 0 1; } }
+.an-zone button { transform-origin: 50% 100%; animation: ar-punta .22s var(--e-colpo) backwards; }
+.an-zone button:nth-child(1) { animation-delay: .28s; } .an-zone button:nth-child(2) { animation-delay: .315s; } .an-zone button:nth-child(3) { animation-delay: .35s; } .an-zone button:nth-child(4) { animation-delay: .385s; } .an-zone button:nth-child(5) { animation-delay: .42s; } .an-zone button:nth-child(6) { animation-delay: .455s; } .an-zone button:nth-child(n+7) { animation-delay: .49s; }
+@keyframes ar-punta { from { scale: 1 0; translate: 0 6px; } }
+
+/* ---------- 7 · difficoltà: la scelta affonda, le altre si chinano (data-tocco lo mette 21-scelta.js al tocco) ---------- */
+#diffSeg[data-tocco] .dtop { transition: none; }
+#diffSeg[data-tocco] [aria-checked="true"] .dtop { animation: ar-affonda .34s var(--e-fuori); }
+#diffSeg[data-tocco] button:not([aria-checked="true"]) .dtop { animation: ar-china .3s var(--e-fuori); }
+#diffSeg[data-tocco] [aria-checked="true"] small { animation: ar-riga .2s .12s var(--e-fuori) backwards; }
+#diffSeg[data-tocco] [aria-checked="true"] .dmeter i.on { animation: ar-tacca .16s var(--e-colpo) backwards; } #diffSeg[data-tocco] [aria-checked="true"] .dmeter i:nth-child(1) { animation-delay: .1s; } #diffSeg[data-tocco] [aria-checked="true"] .dmeter i:nth-child(2) { animation-delay: .14s; } #diffSeg[data-tocco] [aria-checked="true"] .dmeter i:nth-child(3) { animation-delay: .18s; } #diffSeg[data-tocco] [aria-checked="true"] .dmeter i:nth-child(4) { animation-delay: .22s; }
+@keyframes ar-affonda { 0% { transform: translateY(12px) scale(1.02, .8); } 42% { transform: translateY(-19px) scale(1.14, 1.26); } 72% { transform: translateY(-5px) scale(1.1, 1.06); } 100% { transform: translateY(-7px) scale(1.1); } }
+@keyframes ar-china { 30% { transform: translateY(10px) scale(1, .9); } }
+@keyframes ar-riga { from { clip-path: inset(0 100% 0 0); translate: -12px 0; } to { clip-path: inset(0 0 0 0); } }
+@keyframes ar-tacca { from { scale: 0 1; } }
+
+/* ---------- 7 · durata: il cursore sotto al dito ---------- */
+#maxDaysOut { display: inline-block; transform-origin: 50% 90%; }
+#maxDays::-webkit-slider-thumb { transition: transform .1s var(--e-colpo); }
+#maxDays:active::-webkit-slider-thumb { transform: scale(1.3, 1.22) rotate(-6deg); }
+#maxDays::-moz-range-thumb { transition: transform .1s var(--e-colpo); }
+#maxDays:active::-moz-range-thumb { transform: scale(1.3, 1.22) rotate(-6deg); }
+
+/* ---------- 7 · come vuoi giocare: una lastra sola che corre da una voce all'altra ---------- */
+@supports selector(:has(*)) {
+  #ritmoSeg:has([aria-checked="true"]) button, #ritmoSeg:has([aria-checked="true"]) button[aria-checked="true"] { background: transparent; }
+  #ritmoSeg:has([aria-checked="true"])::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--lastra-2); clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+  #ritmoSeg:has([aria-checked="true"])::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; z-index: -1; width: calc((100% + 16px) / 3); background: var(--key); clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); transition: translate .22s var(--e-colpo); }
+  #ritmoSeg:has(button:nth-of-type(2)[aria-checked="true"])::before { translate: calc(100% - 8px) 0; }
+  #ritmoSeg:has(button:nth-of-type(3)[aria-checked="true"])::before { translate: calc(200% - 16px) 0; }
+}
+
+/* ---------- 7 · interruttori: scatto secco ---------- */
+.ar-regole .switch .sw::after { transition: transform .1s var(--e-dentro); }
+.ar-regole .switch input:checked + .sw::after { animation: ar-scatto .2s var(--e-colpo); }
+.ar-regole .switch input:checked + .sw { animation: ar-binario .2s var(--e-colpo); }
+@keyframes ar-scatto { 0% { transform: translateX(0); } 38% { transform: translateX(10px) scaleX(1.35); } 100% { transform: translateX(18px); } }
+@keyframes ar-binario { from { scale: 1.2 1.3; } }
+
+/* ---------- 8 · AVVIA ---------- */
+#btnStart:not(:disabled)::after { animation: ar-battito 2.6s var(--e-fuori) infinite; }
+#btnStart:not(:disabled) > svg { animation: ar-battito-freccia 2.6s var(--e-fuori) infinite; }
+@keyframes ar-battito { 0%, 36%, 100% { transform: translate(4px, 4px); } 7% { transform: translate(11px, 10px); } 15% { transform: translate(5px, 5px); } 22% { transform: translate(9px, 8px); } }
+@keyframes ar-battito-freccia { 0%, 36%, 100% { translate: 0 0; } 7% { translate: 5px 0; } 15% { translate: 1px 0; } 22% { translate: 4px 0; } }
+/* col mouse sopra si carica */
+#btnStart { transition: transform .2s var(--e-colpo), color .12s; }
+#btnStart:hover:not(:disabled) { transform: rotate(-2.4deg) scale(1.06); }
+#btnStart:hover:not(:disabled)::after { animation: ar-carica .42s var(--e-fuori) forwards, ar-trema .1s .42s steps(2, jump-none) infinite; }
+#btnStart:hover:not(:disabled) > svg { animation: ar-carica-freccia .42s var(--e-fuori) forwards; }
+@keyframes ar-carica { from { transform: translate(4px, 4px); } to { transform: translate(14px, 13px); } }
+@keyframes ar-trema { from { transform: translate(14px, 13px); } to { transform: translate(16px, 12px); } }
+@keyframes ar-carica-freccia { to { translate: -7px 0; scale: 1.2; } }
+#btnStart:active:not(:disabled) { transform: rotate(-1deg) scale(.9); transition-duration: .05s; }
+#btnStart:active:not(:disabled)::after { animation: none; transform: none; }
+/* al tocco: il colpo più forte della pagina (data-colpo e la stella li mette 21-scelta.js) */
+#btnStart[data-colpo] { animation: ar-via .42s var(--e-fuori); }
+#btnStart[data-colpo]::before { animation: ar-via-lampo .2s steps(2, jump-none); }
+#btnStart[data-colpo]::after, #btnStart[data-colpo]:hover::after { animation: ar-via-sotto .42s var(--e-colpo); }
+#btnStart[data-colpo] > svg { animation: ar-via-freccia .36s var(--e-fuori); }
+@keyframes ar-via { 0% { scale: .84; rotate: 2deg; } 30% { scale: 1.2; rotate: -4deg; } 100% { scale: 1; rotate: 0deg; } }
+@keyframes ar-via-lampo { from { background-color: #f7f5f0; } to { background-color: #0a0a0c; } }
+@keyframes ar-via-sotto { from { transform: translate(26px, 22px); } }
+@keyframes ar-via-freccia { 0% { translate: -10px 0; } 40% { translate: 26px 0; scale: 1.5 1; } 100% { translate: 0 0; scale: 1; } }
+.av-botto { position: fixed; z-index: 55; left: var(--x, 50vw); top: var(--y, 50vh); width: 130vmax; height: 130vmax; margin: -65vmax 0 0 -65vmax; pointer-events: none; }
+.av-botto i { position: absolute; inset: 0; background: var(--key); clip-path: polygon(50.0% 0.0%, 54.7% 29.5%, 71.7% 5.0%, 66.8% 28.9%, 89.1% 18.8%, 68.9% 40.9%, 98.7% 38.9%, 77.0% 50.0%, 98.7% 61.1%, 68.9% 59.1%, 89.1% 81.2%, 66.8% 71.1%, 71.7% 95.0%, 54.7% 70.5%, 50.0% 100.0%, 44.0% 76.3%, 28.3% 95.0%, 36.9% 66.4%, 10.9% 81.2%, 25.7% 61.7%, 1.3% 61.1%, 29.0% 50.0%, 1.3% 38.9%, 25.7% 38.3%, 10.9% 18.8%, 36.9% 33.6%, 28.3% 5.0%, 44.0% 23.7%); animation: av-botto .34s var(--e-fuori) forwards; }
+.av-botto i:nth-child(1) { background: #0a0a0c; rotate: 9deg; animation-name: av-botto-sotto; }
+.av-botto i:nth-child(3) { background: #f7f5f0; animation-name: av-botto-cuore; }
+@keyframes av-botto-sotto { 0% { scale: .03; } 34% { scale: .62; } 62% { scale: .66; } 100% { scale: 0; } }
+@keyframes av-botto { 0% { scale: .02; } 34% { scale: .5; rotate: 0deg; } 62% { scale: .54; rotate: 3deg; } 100% { scale: 0; rotate: 3deg; } }
+@keyframes av-botto-cuore { 0% { scale: .01; } 30% { scale: .26; } 50%, 100% { scale: 0; } }
+
+/* ---------- 9 · la guida: il capitolo è un foglio che si volta ---------- */
+.dx-panel { position: relative; }
+.dx-panel:not([hidden]) { animation: ar-pagina-nuova .36s var(--e-fuori); }
+.dx-panel:not([hidden])::before, .dx-panel:not([hidden])::after { content: ''; position: absolute; inset: -14px calc(var(--bordo) * -1) -14px calc(var(--bordo) * -1); z-index: 6; max-height: 150vh; pointer-events: none; transform-origin: 0 0; background: var(--key); transform: scaleX(0); animation: ar-foglio .26s cubic-bezier(.35, .05, .6, .9) backwards; }
+.dx-panel:not([hidden])::before { background: var(--contro); animation-duration: .36s; animation-timing-function: cubic-bezier(.45, .05, .6, .9); }
+@keyframes ar-pagina-nuova { from { transform: translateX(34px); } }
+@keyframes ar-foglio { from { transform: scaleX(1) skewY(0deg); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } 60% { clip-path: polygon(0 0, 100% 3%, 100% 94%, 0 100%); } to { transform: scaleX(0) skewY(-5deg); clip-path: polygon(0 0, 100% 12%, 100% 80%, 0 100%); } }
+
+/* ---------- movimento ridotto: i pezzi solo decorativi non compaiono ---------- */
+@media (prefers-reduced-motion: reduce) { .av-botto, .dx-panel::before, .dx-panel::after { display: none !important; } #btnStart::after, #btnStart > svg { animation: none !important; } .ar-voce::before, .ar-voce::after, .ar-voce:not([aria-checked="true"]):not(:hover), .ar-voce[aria-checked="true"] { transition: none; } }
+:root[data-reduced-motion] .ar-voce:not([aria-checked="true"]):not(:hover), :root[data-reduced-motion] .ar-voce[aria-checked="true"] { transition: none; }
+:root[data-reduced-motion] .av-botto { display: none !important; }
+:root[data-reduced-motion] .dx-panel::before, :root[data-reduced-motion] .dx-panel::after { display: none !important; }
+:root[data-reduced-motion] #btnStart::after, :root[data-reduced-motion] #btnStart > svg { animation: none !important; }

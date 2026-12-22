@@ -1,0 +1,32 @@
+/* ================= LE STAMPE =================
+ * Il posto del mondo 3D quando il 3D manca o è spento (src/mondo/95-stampe.js): una stampa in grigio del luogo, tinta qui.
+ * «hard-light» sulla tinta: il nero resta nero, il grigio medio diventa la tinta, il bianco resta carta. */
+#stampa { --velo: #fff; position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--key); pointer-events: none; contain: strict; }
+.st-foglio { position: absolute; left: 0; top: 0; width: 1600px; height: var(--alto, 1000px); transform-origin: 0 0; transition: transform .95s var(--e-fuori); will-change: transform; } .ferma .st-foglio { transition: none; }
+.st-lastra { position: absolute; inset: 0; background: var(--key) 0 0 / 100% 100% no-repeat; background-blend-mode: hard-light; } .st-lastra.dipinta { background-size: cover; background-position: 50%; background-blend-mode: luminosity; }
+/* sotto al foglio, il suo riflesso: il terreno continua senza una cucitura anche quando la finestra è più alta */
+.st-specchio { position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 100%; background: inherit; background-blend-mode: inherit; transform: scaleY(-1); }
+/* la notte: un velo moltiplicato, scuro ma ancora nella tinta, come i toni notturni del 3D. Le carte in scena restano chiare */
+.st-velo { position: absolute; inset: 0 0 -100%; background: var(--velo); mix-blend-mode: multiply; transition: background-color .7s; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #stampa { --velo: hsl(var(--h) 46% 60%); } } :root[data-theme="dark"] #stampa { --velo: hsl(var(--h) 46% 60%); }
+:root #stampa#stampa.giorno { --velo: #fff; } :root #stampa#stampa.buio { --velo: hsl(var(--h) 46% 46%); }
+#stampa::after { content: ''; position: absolute; inset: 0; background: #0a0a0c; opacity: 0; transition: opacity .3s; } .senza-mondo:is(.sc-on, :has(dialog[open])) #stampa::after { opacity: .62; }
+.senza-mondo .zt { transition: opacity .14s, transform .95s var(--e-fuori); }
+
+/* chi sta in scena: carte e figure ritagliate, attaccate al foglio nel punto dove le metterebbe il 3D */
+.st-sopra, .st-sopra * { box-sizing: border-box; } .st-sopra { position: absolute; inset: 0; }
+.st-carta { position: relative; aspect-ratio: 5 / 7; background: #f7f5f0; padding: 2px; animation: st-arriva .34s var(--e-colpo) backwards; animation-delay: calc(var(--k, 0) * 40ms); } .st-carta img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; background: #0a0a0c; }
+.st-carta:not(.foto) img { filter: grayscale(1) contrast(1.12); } .st-carta b { display: none; }
+.st-prima, .st-vince { position: absolute; padding: 9px; translate: -50% 0; rotate: -3deg; filter: drop-shadow(16px 12px 0 #0a0a0c); }
+.st-prima b, .st-vince b, .st-caduto b { display: block; position: absolute; left: -12px; bottom: 18px; max-width: 112%; padding: 6px 20px 4px 16px; overflow: hidden; background: #0a0a0c; color: #f7f5f0; font: italic 900 50px/.9 var(--f-titolo); font-stretch: 62%; text-transform: uppercase; white-space: nowrap; clip-path: polygon(0 0, 100% 6%, calc(100% - 12px) 100%, 6px 94%); }
+.st-figura { position: absolute; translate: -50% 0; animation: st-sale .5s var(--e-fuori) backwards; animation-delay: calc(var(--k, 0) * 90ms); } .st-figura { filter: drop-shadow(4px 0 0 #f7f5f0) drop-shadow(-4px 0 0 #f7f5f0) drop-shadow(0 -4px 0 #f7f5f0) drop-shadow(16px 5px 0 #0a0a0c) drop-shadow(12px 0 0 var(--key)); } .st-figura img { display: block; width: auto; height: 100%; }
+/* dove la figura esce dal foglio il bordo è strappato, mai un taglio dritto */
+.st-figura:not(.st-trofeo) img { filter: grayscale(1) contrast(1.25); clip-path: polygon(3.5% 0%, 97.5% 0%, 94.8% 4%, 93.8% 8%, 96.6% 12%, 93.2% 16%, 95.9% 20%, 94.8% 24%, 93% 28%, 95.6% 32%, 92.8% 36%, 95% 40%, 92.9% 44%, 93% 48%, 94.8% 52%, 97.1% 56%, 93% 60%, 93.5% 64%, 95.8% 68%, 97.6% 72%, 95.4% 76%, 94.3% 80%, 97.7% 84%, 92.2% 88%, 96.9% 92%, 93.5% 96%, 96% 95.5%, 91% 95.4%, 86% 96.3%, 81% 98.9%, 76% 95.7%, 71% 97.7%, 66% 98%, 61% 96.7%, 56% 97.5%, 51% 95.1%, 46% 95.1%, 41% 95.8%, 36% 98.2%, 31% 96.9%, 26% 96.4%, 21% 97.7%, 16% 97.1%, 11% 96.3%, 6% 98.8%, 4.9% 94%, 2.4% 90%, 4.2% 86%, 3.9% 82%, 5.9% 78%, 5.1% 74%, 2.6% 70%, 6.5% 66%, 1.7% 62%, 3.3% 58%, 5.2% 54%, 1.9% 50%, 3.7% 46%, 1.2% 42%, 4.7% 38%, 5.3% 34%, 4.2% 30%, 5.9% 26%, 2.8% 22%, 4.9% 18%, 4.3% 14%, 4.2% 10%, 3.6% 6%); }
+.st-trofeo.manca img { filter: brightness(0); }
+.st-gruppi { position: absolute; inset: 0; } .st-gruppo { --p: 38px; position: absolute; left: 0; top: 0; display: flex; align-items: center; padding-right: 9px; transition: opacity .2s, transform .95s var(--e-fuori); } .ferma .st-gruppo { transition: none; } .st-gruppo.via { opacity: 0; transition: none; }
+.st-gruppo .st-carta { flex: none; width: var(--p); margin-right: -9px; filter: drop-shadow(2.5px 2.5px 0 #0a0a0c); } .st-gruppo .st-carta:nth-child(odd) { rotate: -4deg; } .st-gruppo .st-carta:nth-child(even) { rotate: 3deg; margin-top: 6px; } .st-gruppo > i { position: relative; margin-left: 5px; padding: 4px 7px 3px; background: #0a0a0c; color: #f7f5f0; font: italic 900 16px/1 var(--f-titolo); font-stretch: 66%; }
+@media (max-width: 760px) { .st-gruppo { --p: 30px; } }
+.st-cielo { position: absolute; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 16px; } .st-cielo .st-carta { flex: none; width: var(--c, 120px); padding: calc(var(--c) * .035); filter: drop-shadow(calc(var(--c) * .06) calc(var(--c) * .055) 0 #0a0a0c); animation: st-sale .5s var(--e-fuori) backwards; animation-delay: calc(200ms + var(--k, 0) * 160ms); } .st-cielo .st-carta:nth-child(odd) { rotate: -3deg; } .st-cielo .st-carta:nth-child(even) { rotate: 2.5deg; translate: 0 calc(var(--c) * .1); }
+.st-caduto b { font-size: max(15px, calc(var(--c) * .2)); left: calc(var(--c) * -.07); bottom: calc(var(--c) * .07); padding: .16em .42em .1em .36em; } .st-caduto img { filter: grayscale(1) contrast(1.2) brightness(.86) !important; } .st-caduto::after { content: ''; position: absolute; left: -8%; right: -8%; top: 45%; height: calc(var(--c) * .075); background: hsl(356 87% 50%); rotate: -38deg; clip-path: polygon(0 40%, 100% 0, 97% 70%, 3% 100%); }
+@keyframes st-arriva { from { transform: scale(.4) rotate(14deg); opacity: 0; } } @keyframes st-sale { from { transform: translateY(16%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .st-foglio, .st-gruppo, .senza-mondo .zt { transition: none; } .st-carta, .st-figura, .st-cielo .st-carta { animation: none; } }

@@ -1,0 +1,52 @@
+/* ================= LA PRIMA APERTURA =================
+ * Vale solo per la home, dal primo istante in cui la pagina si vede fino alla classe «aperto» (05-apertura.js).
+ * Le lastre sbattono da sinistra, le voci arrivano una dopo l'altra; la finestra del mondo è coperta da una quinta nella
+ * tinta, che si apre in diagonale quando il primo fotogramma in 3D è pronto («mondo-su»), o comunque dopo sei secondi. */
+html:not([data-vista="home"]) #v-home { display: none; } /* chi arriva su un'altra sezione non vede passare la home */
+html:not(.mondo-su) #mondo { opacity: 0; } /* la tela è nera finché il primo fotogramma non è pronto */
+
+/* il sipario di chi apre il sito già dentro una sezione: la tinta a strisce che scorrono e la lastra col nome, come nei viaggi.
+ * Sta sui due pseudo-elementi di body, così si vede dal primo istante, prima di ogni script */
+html[data-vista="cast"] { --sz: 'Concorrenti'; --sz-n: 11; } html[data-vista="arena"] { --sz: 'Arena'; --sz-n: 5; } html[data-vista="diretta"] { --sz: 'Diretta'; --sz-n: 7; }
+html[data-vista="esito"] { --sz: 'Esito'; --sz-n: 5; } html[data-vista="trofei"] { --sz: 'Trofei'; --sz-n: 6; }
+html:not(.aperto):not([data-vista="home"]) body::after {
+  content: ''; position: fixed; z-index: 90; inset: 0 -30vw; pointer-events: none;
+  background: repeating-linear-gradient(108deg, hsl(var(--h) 92% 54%) 0 9vw, hsl(var(--h) 88% 47%) 9.05vw 18vw);
+}
+html:not(.aperto):not([data-vista="home"]) body::before {
+  content: var(--sz, ''); position: fixed; z-index: 91; display: grid; place-items: center; left: -8vw; right: -8vw; top: 33vh; height: 34vh; rotate: -3.4deg; pointer-events: none;
+  background: linear-gradient(#0a0a0c 0 87%, transparent 87% 91%, #f7f5f0 91%); clip-path: polygon(0 5%, 100% 0, 100% 98%, 0 100%); color: #f7f5f0;
+  font: italic 900 min(33vh, calc(168vw / var(--sz-n, 8)))/.8 'Archivo', 'Arial Narrow', 'Roboto Condensed', system-ui, sans-serif; font-stretch: 62%; letter-spacing: -.03em; text-transform: uppercase; white-space: nowrap; text-shadow: .03em .03em 0 hsl(var(--h) 92% 54%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.aperto) .hm-apre .hm-lato::before { animation: ap-lastra .52s var(--e-fuori) both; }
+  html:not(.aperto) .hm-apre .hm-lato::after { animation: ap-lastra .6s .07s var(--e-fuori) both; }
+  html:not(.aperto) .hm-logo > * { animation: ap-logo .46s .1s var(--e-colpo) both; }
+  html:not(.aperto) .hm-titolo span { animation: ap-striscia .34s .3s var(--e-fuori) both; }
+  html:not(.aperto) .hm-titolo span + span { animation-delay: .38s; }
+  html:not(.aperto) .menu .voce { animation: ap-voce .46s var(--e-fuori) both; animation-delay: calc(.24s + var(--n, 0) * .06s); }
+  html:not(.aperto) .menu .voce:nth-child(2) { --n: 1; } html:not(.aperto) .menu .voce:nth-child(3) { --n: 2; } html:not(.aperto) .menu .voce:nth-child(4) { --n: 3; }
+  html:not(.aperto) .menu .voce:nth-child(5) { --n: 4; } html:not(.aperto) .menu .voce:nth-child(6) { --n: 5; }
+  html:not(.aperto) .hm-onda { animation: ap-onda .5s .6s var(--e-fuori) both; }
+  html:not(.aperto) .hm-giu-b { animation: ap-su .3s .9s both; }
+  /* la quinta davanti al mondo */
+  html:not(.aperto) .hm-fin::after { content: ''; position: absolute; inset: 0 0 0 -30%; background: var(--key); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); animation: ap-quinta .62s 6s var(--e-dentro) forwards; }
+  html.mondo-su:not(.aperto) .hm-fin::after { animation: ap-quinta .62s .1s var(--e-dentro) forwards; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.aperto):not([data-vista="home"]) body::after { animation: sz-corre 1.1s linear infinite; }
+  html:not(.aperto):not([data-vista="home"]) body::before { animation: sz-entra .42s var(--e-fuori) backwards; }
+  html.via-sipario:not(.aperto):not([data-vista="home"]) body::after { animation: sz-apre .56s .06s var(--e-dentro) both; }
+  html.via-sipario:not(.aperto):not([data-vista="home"]) body::before { animation: sz-via .5s linear forwards; }
+}
+@keyframes sz-corre { to { transform: translateX(calc(18.05vw / .951)); } } /* un giro giusto delle strisce: larghezza / cos(18°) */
+@keyframes sz-entra { from { transform: translateX(-112vw) skewX(-12deg); } 68% { transform: translateX(1.6vw) skewX(3deg); } } /* arriva, passa un filo oltre e si ferma */
+@keyframes sz-apre { from { clip-path: polygon(0 0, 112% 0, 100% 100%, 0 100%); } to { clip-path: polygon(118% 0, 118% 0, 100% 100%, 100% 100%); } }
+@keyframes sz-via { 24% { transform: translateX(-2.4vw) skewX(4deg); animation-timing-function: var(--e-dentro); } to { transform: translateX(118vw) skewX(-12deg); } } /* prende la rincorsa, poi via */
+@keyframes ap-lastra { from { transform: translateX(-104%) skewX(-14deg); } 64% { transform: translateX(1.5%) skewX(2.5deg); } } /* la lastra sbatte e torna */
+@keyframes ap-logo { from { opacity: 0; transform: translate(-30vw, -3vh) rotate(-14deg) scale(1.4); } 30% { opacity: 1; } }
+@keyframes ap-striscia { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); transform: translateX(-60px); } }
+@keyframes ap-voce { from { transform: translateX(-62vw) rotate(-5deg); } 66% { transform: translateX(.16em) rotate(.8deg); } }
+@keyframes ap-onda { from { transform: translate(70%, 26%) rotate(-9deg); } }
+@keyframes ap-su { from { opacity: 0; } }
+@keyframes ap-quinta { 22% { clip-path: polygon(-4% 0, 100% 0, 100% 100%, 3% 100%); } to { clip-path: polygon(118% 0, 118% 0, 88% 100%, 88% 100%); } }

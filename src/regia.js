@@ -473,7 +473,7 @@
   }
 
   /* ---------- la pagina nuova entra a strati ---------- */
-  const ENTER = '.pagehead > div > p, h2, .card, .poster-card, .facts > *, .cta, .lead, .kicker, .hh-board, .broadcast, .winhero, .podium, .block, .award, .steps-hint, .arena-grid > *, .rules > *, .dock';
+  const ENTER = '.titolone, .cartello, .hm-titolo, .voce, .fetta, .mossa, h2, .lastra, .card, .facts > *, .winhero, .podium, .block, .award, .ar-voce, .tile, .molo-in';
   function enter(view, dir) {
     const sec = document.getElementById('v-' + view); if (!sec) return;
     const vh = G.innerHeight, list = [];

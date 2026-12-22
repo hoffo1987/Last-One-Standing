@@ -1,0 +1,140 @@
+/* ================= I CONCORRENTI =================
+ * A sinistra il palco in 3D con la carta gigante di chi è scelto e, sotto, la sua scheda; a destra il cast intero, una
+ * parete di volti. Niente copre mai un volto e niente si sposta passando col mouse: cambia solo chi è acceso. */
+.cs { display: grid; grid-template-columns: minmax(0, 47fr) minmax(0, 53fr); align-items: start; }
+.cs-palco { position: sticky; top: 0; display: flex; flex-direction: column; height: 100svh; }
+/* al mondo resta tutto quello che la scheda non usa: così la carta gigante si vede intera a ogni misura */
+.cs-fin { flex: 1 1 0; min-height: 0; margin: 40px 0 -22px; }
+
+/* ---------- la scheda di chi è sotto i riflettori ---------- */
+.cs-scheda { position: relative; flex: none; width: calc(100% + 1.5vw); z-index: 1; }
+.cs-scheda[hidden] { display: none; }
+.sch { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 20px; padding: 34px 6.4vw 22px var(--bordo); color: var(--scritta); }
+.sch::before, .sch::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--lastra); clip-path: polygon(0 50px, 52% 26px, 51.4% 34px, 100% 0, calc(100% - 1.5vw) 100%, 0 100%); }
+.sch::after { z-index: -2; background: var(--key); transform: translate(0, -13px); }
+.sch-foto { display: none; }
+.sch-capo { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 18px 0 2px; }
+.sch-n { display: flex; align-items: baseline; gap: 5px; font: italic 900 17px/1 var(--f-titolo); font-stretch: 72%; text-transform: uppercase; } .sch-n b { font-weight: 900; font-size: 32px; } .sch-n i { color: var(--tenue); }
+.teamchip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px 4px; background: var(--c); color: #0a0a0c; font: italic 800 14.5px/1 var(--f-titolo); font-stretch: 74%; text-transform: uppercase; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); } .teamchip i { display: none; }
+input[type="text"].sch-nome { grid-column: 1 / -1; min-height: 0; height: 1.02em; padding: 0 .06em; border: 0; background: none; font: italic 900 clamp(38px, min(6.6vw, calc(72vw / var(--n, 6))), 112px)/1 var(--f-titolo); font-stretch: 62%; letter-spacing: -.03em; text-transform: uppercase; color: var(--scritta); text-shadow: .035em .035em 0 var(--key); transform: rotate(-1.2deg); transform-origin: 0 100%; }
+input[type="text"].sch-nome:hover { background: linear-gradient(0deg, var(--key) 0 5px, transparent 5px); }
+input[type="text"].sch-nome:focus { background: var(--lastra-2); box-shadow: none; text-shadow: none; }
+.sch-corpo { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 22px; align-items: center; margin-top: 12px; }
+.sch-pf { margin: 0; font-size: 15px; font-weight: 600; } .sch-pf span + span { margin-left: 14px; } .sch-pf b { color: var(--key-scritta); } .sch-pf .pl-lo b { color: inherit; text-decoration: underline; text-decoration-style: wavy; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.gsel { position: relative; display: inline-flex; padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; } .gsel::before { display: none; }
+.gsel button { min-height: 36px; min-width: 54px; padding: 6px 14px 5px; margin-left: -7px; border: 0; background: var(--lastra-2); color: var(--tenue); font: italic 800 15px/1 var(--f-titolo); font-stretch: 74%; text-transform: uppercase; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); cursor: pointer; }
+.gsel button:first-child { margin-left: 0; } .gsel button:hover { color: var(--scritta); } .gsel button[aria-pressed="true"] { background: var(--key); color: var(--key-ink); }
+.gsel button:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
+.sch-corpo .gsel { grid-column: 2; grid-row: 1; }
+/* dieci caratteristiche: dieci lame, alte quanto valgono */
+.sch-attr { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; height: 82px; }
+.sch-attr span { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; text-align: center; }
+.sch-attr i { order: 2; display: block; height: calc(var(--v) * 4.6px); background: var(--filo); clip-path: polygon(0 5px, 100% 0, 100% 100%, 0 100%); transition: height .4s var(--e-colpo); }
+.sch-attr b { order: 1; font: italic 900 17px/1 var(--f-titolo); font-stretch: 66%; } .sch-attr em { order: 3; margin-top: 4px; font: italic 700 12px/1 var(--f-titolo); font-stretch: 66%; color: var(--tenue); }
+.sch-attr .hi i { background: var(--key); } .sch-attr .lo i { background: repeating-linear-gradient(115deg, var(--filo) 0 3px, transparent 3px 7px); box-shadow: inset 0 0 0 1px var(--filo); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { display: inline-flex; align-items: center; min-height: 30px; padding: 5px 13px 4px; border: 0; background: var(--contro); color: var(--su-contro); font: italic 700 15px/1 var(--f-titolo); font-stretch: 76%; transform: none; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.chip.addtrait { background: var(--lastra-2); color: var(--scritta); cursor: pointer; } .chip.addtrait:hover { background: var(--key); color: var(--key-ink); }
+.sch-azioni { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sch-corpo .chips { grid-column: 1 / -1; }
+.sch-giro { display: flex; margin-left: auto; } .sch-giro button { display: grid; place-items: center; width: 50px; height: 44px; margin-left: -8px; border: 0; background: var(--lastra-2); color: inherit; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); cursor: pointer; } .sch-giro button:hover { background: var(--key); color: var(--key-ink); } .sch-giro svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3; }
+
+/* ---------- il cast intero ---------- */
+.cs-lato { position: relative; isolation: isolate; min-height: 100svh; padding: calc(var(--testa) + 8px) var(--bordo) 150px 6.8vw; }
+.cs-lato::before, .cs-lato::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--lastra); clip-path: polygon(6vw 0, 100% 0, 100% 100%, 0 100%, 0 calc(100svh - 10px), 1.6vw 60svh, .7vw 59svh); }
+.cs-lato::after { z-index: -2; background: var(--key); transform: translateX(-13px); }
+.cs-testa .titolone { font-size: clamp(44px, 6.5vw, 116px); white-space: nowrap; }
+.cs-testa .help { max-width: 48em; margin: 14px 0 0; font-size: 15px; }
+.cs-arnesi { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 15px 0 16px; }
+.split { display: inline-flex; align-items: stretch; } .split select { width: 74px; min-height: 44px; margin-left: -4px; border-bottom: 0; font: italic 800 17px/1 var(--f-titolo); font-stretch: 75%; background-color: var(--key); color: var(--key-ink); background-image: linear-gradient(45deg, transparent 50%, var(--key-ink) 50%), linear-gradient(-45deg, transparent 50%, var(--key-ink) 50%); background-position: calc(100% - 17px) 52%, calc(100% - 10px) 52%; padding: 8px 28px 8px 15px; clip-path: polygon(8px 0, 100% 2px, calc(100% - 6px) 100%, 0 100%); }
+.cs-altri { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 9px; } .cs-altri .btn.sm { font-size: 14.5px; padding-inline: .8em; } .cs-altri .seg button { padding-inline: 13px; min-height: 38px; font-size: 14.5px; }
+.cs-altri .mini { display: flex; align-items: center; gap: 8px; font: italic 800 16px/1 var(--f-titolo); font-stretch: 74%; } .cs-altri .mini select { width: 60px; min-height: 40px; padding: 6px 26px 6px 12px; background-position: calc(100% - 17px) 55%, calc(100% - 10px) 55%; }
+.toolmore { display: none; }
+
+/* il colpo d'occhio: numeri grandi, uno accanto all'altro */
+.castov { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; margin: 0 0 18px; padding: 0; border: 0; background: none; box-shadow: none; }
+.castov[hidden] { display: none; }
+.ovstats { order: 1; display: grid; gap: 10px; margin: 0; padding: 0; }
+.ovnums { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px clamp(11px, 1.25vw, 22px); margin: 0; padding: 0 0 9px; background: none; clip-path: none; }
+.ovs { position: relative; display: flex; align-items: baseline; gap: 7px; min-width: 0; padding: 0; background: none; } .ovs::before { display: none; }
+.ovs b { font: italic 900 32px/.85 var(--f-titolo); font-stretch: 62%; letter-spacing: -.03em; color: var(--scritta); } .ovs > span { font: italic 700 15px/1 var(--f-titolo); font-stretch: 78%; color: var(--tenue); text-transform: none; letter-spacing: 0; writing-mode: horizontal-tb; transform: none; }
+.ovs:first-child b { font-size: 54px; color: var(--key-scritta); }
+/* i colori delle squadre: un nastro sotto il loro numero */
+.ovs > .ovteams { position: absolute; left: 1px; right: 0; bottom: -9px; display: flex; gap: 2px; height: 5px; } .ovteams i { flex: 1; min-width: 2px; background: var(--c); transform: skewX(-24deg); }
+.ovtr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; padding: 0; font-size: 14.5px; color: var(--tenue); } .ovchip { display: inline-flex; gap: 6px; align-items: center; padding: 5px 5px 4px 12px; background: var(--lastra-2); color: var(--scritta); font: italic 800 15px/1 var(--f-titolo); font-stretch: 74%; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); } .ovchip i { padding: 3px 9px 2px 7px; background: var(--key); color: var(--key-ink); }
+.ovsearch { order: 2; position: relative; display: block; max-width: none; margin: 0; padding: 0; background: none; } .ovsearch svg { position: absolute; left: 14px; top: 0; bottom: 0; z-index: 1; width: 22px; height: 22px; margin: auto 0; transform: none; fill: none; stroke: var(--scritta); stroke-width: 2.8; pointer-events: none; } .ovsearch input[type="search"] { padding-left: 50px; min-height: 50px; font: italic 700 19px/1 var(--f-titolo); font-stretch: 80%; }
+
+/* le carte */
+.castgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 18px 14px; margin: 0; padding: 0; }
+.tile { position: relative; isolation: isolate; display: grid; grid-template: "lato volto" auto "nome nome" 42px / 25px minmax(0, 1fr); gap: 0; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; clip-path: none; color: var(--scritta); transform: none; }
+.tile::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--lastra-2); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); transition: background-color .1s; }
+.tile::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--key); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); transform: none; transition: transform .22s var(--e-colpo); }
+.tile .tbase { display: contents; }
+.tile .tsq { grid-area: lato; display: block; width: auto; height: auto; padding: 7px 0 0; background: var(--c); color: #0a0a0c; font: italic 900 19px/1 var(--f-titolo); font-stretch: 66%; text-align: center; clip-path: none; transform: none; border: 0; }
+.tile .tvolto { grid-area: volto; position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.06; padding: 0; border: 0; border-radius: 0; background: none; overflow: hidden; cursor: pointer; }
+.tile .tvolto .av { position: absolute; inset: 0; width: 100%; height: 100%; --s: 118px; clip-path: none; transition: background-color .12s; } .tile .tvolto .av::before { display: none; }
+.tile .tvolto .av .ini { display: none; }
+.tile .tvolto:focus-visible { outline: none; } /* l'anello sta sopra al ritratto: 00-carta.css */
+.tile .grip { grid-area: lato; align-self: end; display: grid; place-items: center; width: 100%; height: 34px; padding: 0; margin: 0; border: 0; background: none; color: #0a0a0c; opacity: .62; cursor: grab; touch-action: none; position: static; } .tile .grip:hover { opacity: 1; } @media (pointer: coarse) { .tile .grip { position: relative; } .tile .grip::before { content: ''; position: absolute; inset: -6px -12px 0 -6px; } } .tile .grip svg { width: 15px; height: 15px; fill: currentColor; }
+.tile input[type="text"].tname { grid-area: nome; min-height: 42px; height: 42px; padding: 3px 34px 0 10px; border: 0; background: none; color: var(--scritta); font: italic 800 20px/1 var(--f-titolo); font-stretch: 66%; letter-spacing: -.005em; text-transform: uppercase; text-overflow: ellipsis; } .tile input[type="text"].tname:focus { box-shadow: inset 0 -4px 0 var(--key); }
+.tile .tmenu { grid-area: nome; justify-self: end; display: grid; place-items: center; width: 34px; height: 42px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; } .tile .tmenu svg { width: 20px; height: 20px; fill: currentColor; } .tile .tmenu:hover { color: var(--key-scritta); }
+.tile:hover::after { transform: translate(5px, 5px); }
+.tile.scelta::before { background: var(--key); } .tile.scelta :focus-visible { outline-color: var(--key-ink); } .tile.scelta::after { background: var(--contro); transform: translate(6px, 6px); }
+.tile.scelta input[type="text"].tname, .tile.scelta .tmenu { color: var(--key-ink); } .tile.scelta .tvolto .av { background: #f7f5f0; }
+.tile.nomatch { opacity: .16; } .teamblock.nomatch { display: none; }
+.tile.dragging, .tile.drag { opacity: .4; } .tile.dropbefore::after, .tile.dropafter::after { transform: translate(-7px, 0); }
+.addtile { display: grid; place-content: center; justify-items: center; gap: 8px; min-height: 176px; padding: 10px; border: 0; background: repeating-linear-gradient(115deg, var(--lastra-2) 0 9px, transparent 9px 18px); color: var(--scritta); font: italic 800 17px/1.05 var(--f-titolo); font-stretch: 72%; text-transform: uppercase; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); cursor: pointer; transition: none; } .addtile .plus { font: italic 900 74px/.6 var(--f-titolo); color: var(--key-scritta); background: none; width: auto; height: auto; } .addtile:hover { background: var(--key); color: var(--key-ink); } .addtile:hover .plus { color: inherit; } .addtile:focus-visible { outline-offset: -5px; outline-color: var(--scritta); }
+/* il menu di una carta */
+.tpop { position: absolute; right: 0; top: calc(100% - 2px); z-index: 20; display: grid; min-width: 214px; padding: 8px 0; border: 0; background: var(--contro); box-shadow: none; clip-path: polygon(0 0, 100% 0, 100% 97%, 4% 100%); } .tpop[hidden] { display: none; }
+.tpop button { min-height: 40px; padding: 8px 18px; border: 0; background: none; color: var(--su-contro); font: italic 800 16.5px/1 var(--f-titolo); font-stretch: 74%; text-align: left; cursor: pointer; } .tpop button:is(:hover, :focus-visible) { background: var(--key); color: var(--key-ink); outline: none; } .tpop button.danger { color: var(--key-contro); } .tpop button.danger:is(:hover, :focus-visible) { color: var(--key-ink); } .tpop button:disabled { opacity: .4; }
+/* per squadra */
+.teamwrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; } .teamblock.card { padding: 0; border: 0; background: none; box-shadow: none; clip-path: none; }
+.teamblock h3 { position: relative; display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 8px 14px 7px 18px; background: var(--c); color: #0a0a0c; font-size: 27px; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 6px 100%); } .teamblock h3 > i { display: none; } .tbfaces { display: none; } .teamblock h3 > b, .tbcount .fcount { white-space: nowrap; } .tbcount { display: flex; align-items: baseline; gap: 14px; margin-left: auto; } .tbcount .fcount { background: none; padding: 0; color: inherit; font: italic 700 15px/1 var(--f-titolo); font-stretch: 80%; text-transform: none; } .tbcount .fcount b { color: inherit; }
+.teamadd { flex: none; display: grid; place-items: center; width: 40px; height: 34px; border: 0; background: #0a0a0c; color: #f7f5f0; font: 900 24px/1 var(--f-titolo); clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); cursor: pointer; } .teamadd:hover { background: #f7f5f0; color: #0a0a0c; }
+@media (min-width: 761px) and (max-width: 999px) { .tbcount { flex-direction: column; align-items: flex-end; gap: 1px; } }
+/* vuoto */
+.castempty.card { display: grid; justify-items: start; gap: 16px; padding: 30px 0; border: 0; background: none; box-shadow: none; text-align: left; } .castempty h2 { font-size: clamp(38px, 5vw, 78px); } .castempty p { margin: 0; font-size: 17px; max-width: 34em; } .ce-art { display: none; }
+.castempty .row { gap: 14px; }
+.noresult { padding: 14px 18px; background: var(--lastra-2); }
+.cs-legami { margin-top: 40px; padding: 20px 26px 22px; } .cs-legami::before { background: var(--lastra-2); } .cs-legami[open] > :not(summary) { margin-top: 12px; } .cs-legami label { display: grid; gap: 5px; flex: 1 1 150px; } .cs-legami select { background-color: var(--lastra); }
+
+/* ================= medio e telefono ================= */
+@media (min-width: 761px) and (max-width: 1180px) { .sch-corpo { gap: 10px 14px; } .sch-pf { display: none; } .sch-corpo .gsel { grid-column: 1 / -1; grid-row: auto; } }
+@media (min-width: 761px) and (max-width: 1040px) { .sch { padding-bottom: 40px; } }
+@media (min-width: 761px) and (max-height: 760px) { .cs-fin { margin-top: 30px; } .sch-attr { height: 66px; } .sch-attr i { height: calc(var(--v) * 3px); } .sch-corpo { gap: 8px 18px; margin-top: 8px; } }
+/* portatili: gli attrezzi stanno su due righe e i volti cominciano subito */
+@media (min-width: 1041px) and (max-width: 1400px), (min-width: 1041px) and (max-height: 800px) {
+  .cs-testa .titolone { font-size: clamp(44px, 5.3vw, 78px); } .cs-testa .help { margin-top: 9px; }
+  .cs-arnesi { gap: 9px; margin: 12px 0 13px; } .cs-arnesi .btn { min-height: 40px; padding: 8px .78em; font-size: 16px; } .split select { width: 64px; min-height: 40px; padding: 6px 25px 6px 12px; font-size: 16px; }
+  .cs-altri { gap: 7px; } .cs-altri .btn.sm { min-height: 36px; padding: 7px .6em; font-size: 14px; } .cs-altri .seg button { min-height: 36px; padding-inline: 10px; font-size: 14px; } .cs-altri .mini { gap: 6px; font-size: 15px; } .cs-altri .mini select { width: 54px; min-height: 36px; }
+  .castov { gap: 9px; margin-bottom: 15px; } .ovs:first-child b { font-size: 46px; } .ovs b { font-size: 29px; } .ovsearch input[type="search"] { min-height: 44px; font-size: 17.5px; }
+}
+@media (min-width: 1041px) and (max-height: 740px) { .cs-lato { padding-top: calc(var(--testa) - 8px); } .ovtr { display: none; } }
+@media (min-width: 1041px) and (max-width: 1330px) { .cs-lato { padding-left: 6vw; } .cs-altri { gap: 5px; } .cs-altri .btn.sm { padding-inline: .48em; font-size: 13.5px; } .cs-altri .seg button { padding-inline: 8px; font-size: 13.5px; } .cs-altri .mini { gap: 5px; font-size: 14px; } .cs-altri .mini select { width: 48px; padding-inline: 9px 21px; background-position: calc(100% - 14px) 55%, calc(100% - 7px) 55%; } }
+/* tavoletta: gli attrezzi secondari si aprono con «Altro», come sul telefono */
+@media (min-width: 761px) and (max-width: 1180px) { .toolmore { display: inline-flex; } .cs-altri:not(.open) { display: none; } .cs-altri { width: 100%; } }
+/* la colonna è stretta: le frecce salgono accanto al numero, così i comandi stanno su una riga */
+@media (min-width: 761px) and (max-width: 1040px) { .sch-giro { position: absolute; right: 6.4vw; top: 42px; } }
+/* telefono sdraiato: della scheda restano nome, caratteristiche e azioni; il resto sta in «Modifica» */
+@media (min-width: 761px) and (max-width: 999px) and (max-height: 520px) {
+  .cs-fin { margin: 46px 0 -30px; } .sch { padding: 28px 5vw 70px var(--bordo); } .sch::before, .sch::after { clip-path: polygon(0 29px, 52% 15px, 51.4% 21px, 100% 0, calc(100% - 1.5vw) 100%, 0 100%); } .sch-capo { position: absolute; right: 7vw; top: 31px; margin: 0; } .sch-n b { font-size: 22px; } input[type="text"].sch-nome { font-size: min(40px, calc(56vw / var(--n, 6))); }
+  .sch-corpo { gap: 7px 14px; margin-top: 5px; } .sch-corpo :is(.gsel, .chips), .sch-giro { display: none; } .sch-attr { height: 56px; } .sch-attr i { height: calc(var(--v) * 2.4px); } .sch-attr b { font-size: 15px; } .sch-azioni { gap: 7px; } .sch-azioni .btn { min-height: 40px; }
+  .molo-cast .molo-in, .molo-in { padding-block: 8px 9px; } .teamblock h3 { gap: 10px; font-size: 23px; }
+}
+@media (max-width: 760px) {
+  .cs { grid-template-columns: minmax(0, 1fr); }
+  .cs-palco { position: relative; display: block; height: auto; padding-top: 47svh; }
+  .cs-fin { position: absolute; inset: 56px 0 auto; height: calc(47svh - 56px); margin: 0; }
+  .cs-scheda { width: 100%; }
+  .sch { padding: 30px 16px 26px; } .sch::before, .sch::after { clip-path: polygon(0 34px, 56% 17px, 55% 23px, 100% 0, 100% 100%, 0 100%); } .sch::after { transform: translate(0, -11px); }
+  .sch-capo { margin-top: 16px; } input[type="text"].sch-nome { font-size: clamp(42px, min(17vw, calc(150vw / var(--n, 6))), 92px); }
+  .sch-corpo { grid-template-columns: minmax(0, 1fr); } .sch-corpo .gsel { grid-column: 1; grid-row: auto; justify-self: start; } .gsel button, .chip.addtrait, .teamadd { min-height: 40px; } .sch-attr { gap: 3px; height: 92px; } .sch-azioni .btn { padding-inline: 1em; }
+  .cs-lato { padding: 34px 14px 190px; } .cs-lato::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } .cs-lato::after { display: none; }
+  .cs-testa { margin-top: 6px; }
+  .toolmore { display: inline-flex; } .cs-altri:not(.open) { display: none; } .cs-altri { width: 100%; }
+  .castgrid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 10px; } .tile { grid-template: "lato volto" auto "nome nome" 40px / 22px minmax(0, 1fr); }
+  .tile input[type="text"].tname { font-size: 17px; padding: 3px 32px 0 8px; } .tpop { min-width: 200px; } .tile:nth-child(3n+1) .tpop { right: auto; left: 0; }
+  .ovnums { gap: 14px 20px; } .addtile { min-height: 150px; font-size: 15px; }
+  .teamblock h3 { flex-wrap: wrap; font-size: 23px; } .tbcount { margin-left: 0; order: 3; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .tile::after, .tile .tvolto .av img, .sch-attr i { transition: none; } }

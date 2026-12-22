@@ -19,6 +19,10 @@
   const SPEED = { lenta: 7000, normale: 3800, veloce: 1700 };
   const G3 = (g, m, f, n) => (g === 'F' ? f : g === 'N' ? n : m);
   const COUNTS = L.countTemplates();
+  // il ponte con il mondo 3D (src/mondo/90-ponte.js): la pagina dice che cosa succede, il ponte lo mette in scena.
+  // Senza WebGL il ponte non c'è o tace, e la pagina funziona lo stesso.
+  const PONTE = window.LOS_PONTE || {};
+  const ponte = (che, ...dati) => { if (typeof PONTE[che] === 'function') try { return PONTE[che](...dati); } catch (e) { console.error('Ponte 3D, ' + che + ':', e); } };
 
   /* ---------------- icone ---------------- */
   const sv = (p, extra) => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' + (extra || '') + '>' + p + '</svg>';
@@ -71,7 +75,7 @@
     const info = (it) => (DL.itemInfo ? DL.itemInfo(theme.id, it.t, it.n, soft) : { p: {}, d: '', td: '' });
     const capN = t && t.attr ? 8 + Math.floor(((t.attr.for != null ? t.attr.for : 5) - 5) / 2) : 0;
     const load = items.reduce((s2, it) => s2 + (info(it).p.posti || 0), 0);
-    const head = capN ? '<div class="bagload' + (load >= capN ? ' full' : '') + '"><span>Peso <b>' + load + '</b> su ' + capN + ' posti · ' + items.length + ' oggetti su 8</span><i><b style="width:' + Math.min(100, Math.round((load / capN) * 100)) + '%"></b></i><small>La capienza dipende dalla Forza. Se non c’è posto, l’oggetto meno utile resta a terra.</small></div>' : '';
+    const head = capN ? '<div class="bagload' + (load >= capN ? ' full' : '') + '" style="--cap:' + capN + ';--load:' + load + '"><span>Peso <b>' + load + '</b> su ' + capN + ' posti · ' + items.length + ' oggetti su 8</span><i><b style="width:' + Math.min(100, Math.round((load / capN) * 100)) + '%"></b></i><small>La capienza dipende dalla Forza. Se non c’è posto, l’oggetto meno utile resta a terra.</small></div>' : '';
     if (!items.length) return head + '<p class="help">Zaino vuoto.</p>';
     const order = ITM.order || [];
     return head + '<div class="bag">' + items.slice().sort((a, b) => order.indexOf(a.t) - order.indexOf(b.t)).map((it) => {
@@ -168,7 +172,7 @@
     const got = []; SIM.tributes.forEach((x) => (x.promises || []).forEach((q) => { if (q.to === t.id && q.ph <= i) got.push([x, q]); }));
     if (!made.length && !got.length) return '';
     const row = (who, q, dir) => { const s2 = st(q, dir ? t : who, dir ? who : t); return '<div class="prom s-' + s2.replace(' ', '') + '"><span class="pk">' + esc(K[q.k] || q.k) + '</span><span>' + (dir ? 'a ' : 'da ') + '<b>' + esc(who.name) + '</b> · ' + esc(whenLabel(resultTheme(SIM), q.ph, q.d).toLowerCase()) + '</span><span class="ps2">' + s2 + '</span></div>'; };
-    return '<div><div class="sub" style="margin-bottom:8px">Promesse</div><div class="proms">' + made.map((q) => row(BY[q.to] || { name: '?' }, q, true)).join('') + got.map(([x, q]) => row(x, q, false)).join('') + '</div></div>';
+    return '<div class="pf-promesse"><div class="sub">Promesse</div><div class="proms">' + made.map((q) => row(BY[q.to] || { name: '?' }, q, true)).join('') + got.map(([x, q]) => row(x, q, false)).join('') + '</div></div>';
   }
   function nowHTML(t, snap, i, theme) {
     const m = (snap.mind || {})[t.id]; const v = (snap.vit || {})[t.id]; const st = snap.st[t.id] || [];
@@ -186,10 +190,13 @@
     const g = m ? (MND.goals || {})[m.g] : null;
     const pic = zone && typeof window !== 'undefined' && window.LOS_ATLAS ? window.LOS_ATLAS.pic(theme.id, 'luoghi', zone, theme.hue, { index: zi }) : '';
     const since = m && m.since != null && m.since < i && SIM.phases[m.since] ? calOf(theme).of(SIM.phases[m.since].day || 1).replace(/^del /, 'dal ') : '';
+    // --n: quanto è lunga la parola più lunga (o metà della frase), per dare al nome la misura che riempie la riga
+    const lung = (x) => ' style="--n:' + Math.max(Math.ceil(x.length / 2), ...x.split(' ').map((w) => w.length)) + '"';
+    const contro = m && m.tg && typeof avHTML === 'function' && BY[m.tg] ? avHTML(BY[m.tg], { btn: true }) : '';
     return '<div class="nowcard">' +
-      '<div class="now-place">' + (pic ? '<div class="now-pic">' + pic + '</div>' : '') + '<div class="now-where"><span class="pf-kick">Adesso si trova</span><b>' + esc(place || 'In gara') + '</b><p class="nowlead">' + esc(lead) + '</p>' + (near ? '<p class="now-near">' + esc(near) + '</p>' : '') + '</div></div>' +
-      (m && g ? '<div class="goal' + (g.secret ? ' secret' : '') + '"><span class="glbl">Obiettivo</span><b>' + esc(goalLabel(m)) + '</b>' + (g.secret ? '<span class="gsec" title="Gli altri concorrenti non lo sanno">segreto</span>' : '') + (since ? '<span class="gsince">' + esc(since) + '</span>' : '') + '</div>' : '') +
-      (m && m.th ? '<blockquote class="thought"><span class="pf-kick">Cosa pensa</span>' + linkify(m.th) + '</blockquote>' : '') + '</div>';
+      '<div class="now-place' + (pic ? '' : ' senza') + '">' + (pic ? '<div class="now-pic">' + pic + '</div>' : '') + '<div class="now-where"><span class="pf-kick">Adesso si trova</span><b' + lung(place || 'In gara') + '>' + esc(place || 'In gara') + '</b><p class="nowlead">' + esc(lead) + '</p>' + (near ? '<p class="now-near">' + esc(near) + '</p>' : '') + '</div></div>' +
+      (m && g ? '<div class="goal' + (g.secret ? ' secret' : '') + (contro ? ' contro' : '') + '"><span class="glbl">Obiettivo</span><b' + lung(goalLabel(m)) + '>' + esc(goalLabel(m)) + '</b>' + (g.secret ? '<span class="gsec" title="Gli altri concorrenti non lo sanno">segreto</span>' : '') + (since ? '<span class="gsince">' + esc(since) + '</span>' : '') + contro + '</div>' : '') +
+      (m && m.th ? '<blockquote class="thought"><span class="pf-kick">Cosa pensa</span><p>' + linkify(m.th) + '</p></blockquote>' : '') + '</div>';
   }
   // «a il Fiume» → «al Fiume» per i testi composti qui
   function fixA(s) { return s.replace(/^A (il|lo|la|i|gli|le|l') ?/, (m, a) => ({ il: 'Al ', lo: 'Allo ', la: 'Alla ', i: 'Ai ', gli: 'Agli ', le: 'Alle ', "l'": "All'" }[a])); }
@@ -205,20 +212,20 @@
       const info = LB[lbl] || { n: L2[lbl] || lbl, c: 'none', d: '' };
       const bk = back ? (LB[back] || {}).n || back : '';
       const asym = (lbl === 'cotta' && back !== 'cotta' && back !== 'amore') ? 'Non ricambiat' + G3(t.gender, 'o', 'a', 'ə') : '';
-      return '<div class="person c-' + esc(info.c) + '">' + avHTML(BY[id], { btn: true }) + '<div class="pbody"><div class="ptop"><b>' + esc(nmOf(id)) + '</b><span class="plbl" title="' + esc(info.d) + '">' + esc(info.n) + '</span>' + (asym ? '<span class="asym">' + asym + '</span>' : '') + '</div>' +
-        '<span class="affbar" title="Affetto ' + a + '"><b style="left:' + pct + '%"></b></span>' + dimsHTML(dims) +
+      return '<div class="person c-' + esc(info.c) + '" style="--f:' + Math.abs(a) / 100 + '">' + avHTML(BY[id], { btn: true }) + '<div class="pbody"><div class="ptop"><b>' + esc(nmOf(id)) + '</b><span class="plbl" style="--l:' + Math.max(...info.n.split(' ').map((w) => w.length)) + '" title="' + esc(info.d) + '">' + esc(info.n) + '</span>' + (asym ? '<span class="asym">' + asym + '</span>' : '') + '</div>' +
+        '<span class="affbar' + (a < 0 ? ' neg' : '') + '" style="--a:' + a + '" title="Affetto ' + a + '"><i></i><b style="left:' + pct + '%"></b></span><em class="affn">' + (a > 0 ? '+' : a < 0 ? '−' : '') + Math.abs(a) + '</em>' + dimsHTML(dims) +
         '<span class="back">Per ' + esc(nmOf(id)) + ': <b>' + esc(bk || 'indifferenza') + '</b></span>' +
         (mem.length ? '<ul class="pmem">' + mem.filter((m) => MM[m.k]).map((m) => '<li>«' + fill(MM[m.k] || '', [t.id, id, m.x]) + '» <span>' + esc(whenLabel(resultTheme(SIM), m.ph, SIM.phases[m.ph] ? SIM.phases[m.ph].day || 1 : 1)) + '</span></li>').join('') + '</ul>' : '') + '</div></div>';
     }).join('');
-    return '<div><div class="sub" style="margin-bottom:6px">Cosa prova per gli altri</div><p class="help people-legend"><i class="pl-bar" aria-hidden="true"></i>La barra va dall’ostilità (rosso) all’affetto (verde); il segno mostra dove si trova adesso. Sotto, cosa prova l’altra persona in risposta.</p><div class="people">' + rows + '</div></div>';
+    return '<div class="pf-cuore"><div class="sub">Cosa prova per gli altri</div><p class="help people-legend"><i class="pl-bar" aria-hidden="true"></i>La barra va dall’ostilità, in rosso a sinistra, all’affetto, a destra; il segno mostra dove si trova adesso. Sotto, cosa prova l’altra persona in risposta.</p><div class="people">' + rows + '</div></div>';
   }
   function diaryHTML(t, i) {
     const all = (t.diary || []).filter((d) => d.ph <= i);
-    if (!all.length) return '<div><div class="sub" style="margin-bottom:6px">Diario segreto</div><p class="help">Ancora nessuna pagina.</p></div>';
+    if (!all.length) return '<div class="pf-diario"><div class="sub">Diario segreto</div><p class="help">Ancora nessuna pagina.</p></div>';
     const K = { segreto: 'Segreto', pensiero: 'Pensiero', fatto: 'Fuori onda', mossa: 'Mossa' };
     const days = {}; all.forEach((d) => (days[d.d] = days[d.d] || []).push(d));
     const ds = Object.keys(days).map(Number).sort((a, b) => b - a);
-    return '<div><div class="sub" style="margin-bottom:6px">Diario segreto · ' + plural(all.length, 'pagina', 'pagine') + '</div><p class="help" style="margin-bottom:8px">Quello che la diretta non mostra: pensieri, segreti e fatti fuori onda.</p><div class="diary">' +
+    return '<div class="pf-diario"><div class="sub">Diario segreto <small>' + plural(all.length, 'pagina', 'pagine') + '</small></div><p class="help">Quello che la diretta non mostra: pensieri, segreti e fatti fuori onda.</p><div class="diary">' +
       ds.map((d) => '<div class="dday"><span class="dd">' + esc(whenLabel(resultTheme(SIM), null, d || 1)) + '</span><div>' + days[d].slice().reverse().map((x) => '<p class="dk-' + esc(x.k) + '"><span class="dk">' + (K[x.k] || '') + '</span>' + linkify(x.h) + '</p>').join('') + '</div></div>').join('') + '</div></div>';
   }
   const arenaOf = (id) => ECO.arenas[id] || {};
@@ -510,11 +517,14 @@
     const p = String(name || '?').trim().split(/\s+/).filter(Boolean);
     return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : (p[0] || '')[1] || '')).toUpperCase();
   }
+  // chi non ha una foto ha un volto disegnato, sempre lo stesso: quello che ha anche la sua pedina nel mondo 3D
+  function voltoDi(t) { const K = window.LOS_LOOK, F = K && K.fx && K.fx.volti; return F && K.pickFor ? K.pickFor(F, t.gender || 'M', t.id) : null; }
   function avHTML(t, opt) {
     opt = opt || {};
-    const sil = !t.img && ART.assets.sagome && ART.assets.sagome.length ? silIndex(t.id) : -1;
-    const inner = t.img ? '<img src="' + esc(t.img) + '" alt="">' : sil >= 0 ? '<i class="sil sil-' + sil + '" aria-hidden="true"></i><span class="ini">' + esc(initials(t.name)) + '</span>' : esc(initials(t.name));
-    const cls = 'av' + (opt.dead ? ' dead' : '') + (sil >= 0 ? ' has-sil' : '');
+    const volto = t.img ? null : voltoDi(t), sil = !t.img && !volto && ART.assets.sagome && ART.assets.sagome.length ? silIndex(t.id) : -1;
+    const ini = '<span class="ini">' + esc(initials(t.name)) + '</span>';
+    const inner = t.img ? '<img src="' + esc(t.img) + '" alt="">' : volto ? '<img class="volto" src="' + esc(volto) + '" alt="" decoding="sync">' + ini : sil >= 0 ? '<i class="sil sil-' + sil + '" aria-hidden="true"></i>' + ini : esc(initials(t.name));
+    const cls = 'av' + (opt.dead ? ' dead' : '') + (sil >= 0 ? ' has-sil' : volto ? ' has-volto' : '');
     // data-g e data-k: genere e chiave stabile, per scegliere volti e fasce di riserva coerenti (look.js)
     const st = 'style="--c:' + esc(t.color || teamColor(t.team || 1)) + '" data-g="' + esc(t.gender || 'M') + '" data-k="' + esc(t.id) + '"';
     if (opt.btn) return '<button type="button" class="' + cls + '" ' + st + ' data-prof="' + esc(t.id) + '" title="' + esc(t.name) + '" aria-label="Scheda di ' + esc(t.name) + '">' + inner + '</button>';
@@ -522,13 +532,14 @@
   }
   function silIndex(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % ART.assets.sagome.length; }
   // solo i nomi diventano pulsanti: gli altri grassetti (oggetti nel diario, numeri) restano grassetti
-  const linkify = (html) => String(html).replace(/<b class="nm" data-id="([^"]*)"([^>]*)>([\s\S]*?)<\/b>/g, '<button type="button" class="nm" data-prof="$1"$2>$3</button>');
+  // i nomi diventano pulsanti; la punteggiatura che li segue resta attaccata (un pulsante, da solo, va a capo per conto suo)
+  const linkify = (html) => String(html).replace(/<b class="nm" data-id="([^"]*)"([^>]*)>([\s\S]*?)<\/b>([.,;:!?»)…]*)/g, (m, id, att, nome, punto) => { const b = '<button type="button" class="nm" data-prof="' + id + '"' + att + '>' + nome + '</button>'; return punto ? '<span class="nb">' + b + punto + '</span>' : b; });
   let toastTimer;
   // un messaggio breve, con un'azione facoltativa (per esempio «Annulla»)
   function toast(msg, action) {
     const el = $('#toast'); el.textContent = msg; el.classList.toggle('withact', !!action);
     if (action) { const b = document.createElement('button'); b.type = 'button'; b.className = 'tact'; b.textContent = action.label; b.addEventListener('click', () => { el.hidden = true; action.fn(); }); el.appendChild(b); }
-    el.hidden = false; if (!AN.reduced) el.animate([{ opacity: 0, transform: 'translate(-50%, 12px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 220, easing: 'ease-out' });
+    el.hidden = false; if (!AN.reduced) el.animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: 220, easing: 'cubic-bezier(.16,1,.3,1)' });
     clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), action ? 6000 : 3400);
   }
   function copyText(text, okMsg) {
@@ -544,26 +555,35 @@
   const nTeams = () => new Set(S.cast.map((t) => t.team)).size;
   const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p);
   // tinta e attributo dell'arena (data-arena; data-theme resta per chiaro/scuro). Segue l'arena della partita aperta, anche nei replay.
-  // l'atmosfera dipinta: dietro tutto il sito c'è il banner dell'arena attiva (in home la panoramica),
-  // sfocato e velato; cambia con una dissolvenza tra due livelli
-  let atmoSrc = '', atmoFlip = 0;
-  function setAtmo(src) {
-    if (!src || src === atmoSrc) return;
-    const layers = document.querySelectorAll('#atmo .atmo-l'); if (layers.length < 2) return;
-    atmoSrc = src; atmoFlip = 1 - atmoFlip;
-    const on = layers[atmoFlip], off = layers[1 - atmoFlip];
-    on.style.backgroundImage = 'url("' + src.replace(/"/g, '%22') + '")';
-    on.classList.add('on'); off.classList.remove('on');
-  }
-  const arenaArt = (id) => (ART.assets.arene && ART.assets.arene[id]) || (ART.sceneDataUri ? ART.sceneDataUri(id) : '');
-  function setHue(id) { const t = THEMES[id]; if (t) { document.documentElement.style.setProperty('--h', t.hue); document.documentElement.dataset.arena = t.id; setAtmo(arenaArt(t.id)); AN.seal(t.id); } }
+  function setHue(id) { const t = THEMES[id]; if (t) { document.documentElement.style.setProperty('--h', t.hue); document.documentElement.dataset.arena = t.id; AN.seal(t.id); } }
 
   /* ---------------- tema chiaro/scuro ---------------- */
   function applyUi() { if (S.ui) document.documentElement.dataset.theme = S.ui; else delete document.documentElement.dataset.theme; }
   $('#themeBtn').addEventListener('click', () => {
-    const cur = S.ui || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    S.ui = cur === 'dark' ? 'light' : 'dark'; applyUi(); save();
+    const cur = S.ui || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), html = document.documentElement;
+    S.ui = cur === 'dark' ? 'light' : 'dark'; save();
+    // giorno e notte si danno il cambio con un taglio in diagonale (disegno in 02-effetti.css); dove non si può, cambiano e basta
+    if (!document.startViewTransition || AN.reduced || document.hidden || html.classList.contains('cambia-tema')) { applyUi(); return; }
+    html.classList.add('cambia-tema'); const lama = document.createElement('i'); lama.className = 'tm-lama'; lama.setAttribute('aria-hidden', 'true');
+    if (window.LOS_LOOK) window.LOS_LOOK.sfx.play('cut', { at: 40 });
+    const via = () => { lama.remove(); html.classList.remove('cambia-tema'); };
+    try { document.startViewTransition(() => { document.body.append(lama); applyUi(); }).finished.then(via, via); } catch (e) { via(); applyUi(); }
   });
+
+  /* ---------------- grafica 3D ---------------- */
+  const MONDO3 = window.LOS_MONDO, GRAFICHE = ['piena', 'leggera', 'spenta'];
+  const mondoAssente = () => document.documentElement.classList.contains('senza-mondo') && MONDO3.scelta() !== 'spenta';
+  function syncMondo() {
+    const b = $('#mondoBtn'); if (!MONDO3 || !MONDO3.scegli) { b.hidden = true; return; }
+    const g = MONDO3.scelta(), no = mondoAssente();
+    b.dataset.v = no ? 'spenta' : g; b.title = 'Grafica 3D: ' + (no ? (MONDO3.lento ? 'spenta, qui andava a scatti' : 'non disponibile su questo dispositivo') : g); b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(!no && g !== 'spenta'));
+  }
+  $('#mondoBtn').addEventListener('click', () => {
+    const g = MONDO3.lento ? 'leggera' : GRAFICHE[(GRAFICHE.indexOf(MONDO3.scelta()) + 1) % GRAFICHE.length]; MONDO3.scegli(g); syncMondo();
+    toast(mondoAssente() ? 'La grafica 3D non è disponibile su questo dispositivo.' : 'Grafica 3D ' + g + '.');
+  });
+  ['los:mondo', 'los:grafica'].forEach((n) => document.addEventListener(n, syncMondo)); syncMondo();
+  document.addEventListener('los:grafica', (e) => { if (e.detail && e.detail.lento) toast('Il 3D andava a scatti: al suo posto ora ci sono le stampe. Si riaccende dal cubo in alto.'); });
 
   /* ---------------- navigazione ---------------- */
   const VIEWS = ['home', 'cast', 'arena', 'diretta', 'esito', 'trofei'];
@@ -589,30 +609,38 @@
     VIEWS.forEach((x) => ($('#v-' + x).hidden = x !== v));
     const order = ['cast', 'arena', 'diretta', 'esito'];
     const reached = { cast: S.cast.length > 1, arena: !!SIM, diretta: !!SIM && S.run && (S.run.seen || 0) >= SIM.phases.length - 1, esito: false };
-    $$('.steps a').forEach((a) => {
+    document.documentElement.dataset.vista = v;
+    segnaDiscesa();
+    $$('.passi a').forEach((a) => {
       a.dataset.tab === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
       a.classList.toggle('done', !!reached[a.dataset.tab] && order.indexOf(a.dataset.tab) < order.indexOf(v));
     });
     $('#liveDot').hidden = !SIM;
     if (v !== 'diretta') stopPlay();
     if (v !== 'home') stopHomeLoop();
-    if (v === 'home' && ART.assets.logo) { document.documentElement.style.setProperty('--h', 162); delete document.documentElement.dataset.arena; setAtmo(ART.assets.panoramica || arenaArt(S.settings.theme)); }
+    if (v === 'home' && ART.assets.logo) { document.documentElement.style.setProperty('--h', 162); delete document.documentElement.dataset.arena; }
     else setHue((v === 'diretta' || v === 'esito') && SIM ? SIM.theme : S.settings.theme);
+    ponte('vista', v, { arena: (v === 'diretta' || v === 'esito') && SIM ? SIM.theme : S.settings.theme, vuota: (v === 'diretta' || v === 'esito') && !SIM });
     if (v === 'home') renderHome();
     if (v === 'cast') { renderCast(); if (changed) playEntrance('castenter'); }
     if (v === 'arena') renderArena();
     if (v === 'diretta') renderLive(true);
     if (v === 'esito') renderResults();
     if (v === 'trofei') renderBacheca();
-    if (changed) { window.scrollTo({ top: 0, behavior: 'auto' }); const sec = $('#v-' + v); sec.classList.remove('view-enter'); void sec.offsetWidth; sec.classList.add('view-enter'); const title = $('h1, h2', sec) || sec; title.tabIndex = -1; title.focus({ preventScroll: true }); }
+    if (changed) { window.scrollTo({ top: 0, behavior: 'auto' }); $('.dr-testo').scrollTop = 0; const sec = $('#v-' + v); sec.classList.remove('view-enter'); void sec.offsetWidth; sec.classList.add('view-enter'); const title = $('h1, h2', sec) || sec; title.tabIndex = -1; title.focus({ preventScroll: true }); }
   }
   // cambiare sezione è uno stacco: tre lastre in diagonale coprono la pagina nei colori dell'arena di arrivo,
   // il contenuto cambia mentre è coperto, poi le lastre escono dall'altra parte
   const VIEW_LABEL = { home: 'Last One Standing', cast: 'Concorrenti', arena: 'Arena', diretta: 'Diretta', esito: 'Esito', trofei: 'Trofei' };
+  let trattieni = false;
   window.addEventListener('hashchange', () => {
     let v = (location.hash || '').slice(1); if (!VIEWS.includes(v)) v = 'home';
-    if (v === curView) { route(); return; }
+    // «indietro» del browser con una scelta aperta: si resta in partita finché non si è scelto
+    if (PT && PT.aperto() && curView === 'diretta' && v !== 'diretta') { trattieni = true; location.hash = '#diretta'; return; }
+    // tornare indietro prima che la pagina sia cambiata: il viaggio si ferma lì
+    if (v === curView) { if (trattieni) { trattieni = false; return; } if (AN.wipe.ferma) AN.wipe.ferma(); route(); return; }
     const t = THEMES[(v === 'diretta' || v === 'esito') && SIM ? SIM.theme : S.settings.theme];
+    if (window.LOS_PALCO) window.LOS_PALCO.via(); // un cartellone aperto non segue chi cambia sezione
     AN.wipe(route, { label: VIEW_LABEL[v] || '', hue: v === 'home' ? 162 : t ? t.hue : null, arena: v === 'home' || !t ? null : t.id, arenaName: v === 'home' || !t ? '' : t.name });
   });
   document.addEventListener('click', (e) => {
@@ -620,7 +648,9 @@
     const p = e.target.closest('[data-prof]'); if (p && SIM) { e.preventDefault(); openProfile(p.dataset.prof); return; }
     const c = e.target.closest('[data-close]'); if (c) c.closest('dialog').close();
   });
-  $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
+  // una finestra è grande quanto lo schermo: «fuori» è solo il mondo che resta a sinistra del taglio, letto dalla forma della lastra
+  const fuori = (d, e) => { const p = getComputedStyle(d, '::before').clipPath.match(/^polygon\((-?[\d.]+)px\D.*,\s*(-?[\d.]+)px 100%\)$/); return !!p && e.clientX < +p[1] + (p[2] - p[1]) * e.clientY / window.innerHeight; };
+  $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d && !d.querySelector('.fin-figura') && fuori(d, e)) d.close(); }));
 
   /* =============== HOME =============== */
   let homeTimer = null, demo = null, demoI = 0, demoPending = false;
@@ -628,39 +658,66 @@
     if (typeof studio !== 'undefined' && studio) studio.renderSeasons();
     $('#facts').innerHTML = [[COUNTS.written != null ? COUNTS.written : COUNTS.events, 'eventi scritti a mano, più ' + COUNTS.adultEvents + ' per adulti' + (COUNTS.combined ? ' e ' + COUNTS.combined + ' combinati dai luoghi' : '')], [COUNTS.disasters, 'disastri, più ' + COUNTS.adultDisasters + ' per adulti'], [D.themes.length, 'arene da esplorare'], [D.traits.length + ' · ' + D.attrs.length, 'tratti e caratteristiche che cambiano la storia']]
       .map(([n, l]) => '<div class="fact"><b>' + n + '</b><span>' + l + '</span></div>').join('');
-    $('#arenaStrip').innerHTML = D.themes.map((t) => posterHTML(t, false, 'a')).join('');
-    const r = $('#resume');
-    if (SIM) {
-      const th = THEMES[SIM.theme]; const done = (S.run.seen || 0) >= SIM.phases.length - 1;
-      r.hidden = false; r.className = 'resume card';
-      r.innerHTML = '<div class="rtext"><div class="eyebrow">' + (done ? 'Ultima partita' : 'Partita in corso') + '</div><b>' + esc(th.name) + '</b><div class="muted">' + SIM.tributes.length + ' concorrenti · fase ' + ((S.run.phase || 0) + 1) + (S.settings.hideFuture && !done ? '' : ' di ' + SIM.phases.length) + '</div></div>' +
-        '<a class="btn primary" href="#diretta">' + (done ? 'Rivedi la diretta' : 'Riprendi la diretta') + '</a>' + (done ? '<a class="btn" href="#esito">Vedi l\'esito</a>' : '');
-    } else r.hidden = true;
+    $('#arenaStrip').innerHTML = D.themes.map(fettaHTML).join('');
+    // la voce «Riprendi» c'è solo se una partita c'è
+    const r = $('#homeRiprendi'), done = !!SIM && (S.run.seen || 0) >= SIM.phases.length - 1;
+    r.hidden = !SIM; r.href = done ? '#esito' : '#diretta';
+    if (SIM) { r.querySelector('b').textContent = done ? 'Rivedi l\'esito' : 'Riprendi'; r.querySelector('small').innerHTML = esc(THEMES[SIM.theme].name) + '<span>, ' + SIM.tributes.length + ' concorrenti' + (done ? '' : ', fase ' + ((S.run.phase || 0) + 1) + (S.settings.hideFuture ? '' : ' di ' + SIM.phases.length)) + '</span>'; }
+    $$('#menuHome .voce:not([hidden]) > i:first-child').forEach((x, k) => { x.textContent = k + 1; });
+    if (!$('#menuHome .voce.scelta:not([hidden])')) scegliVoce(SIM && !done ? r : $('#quickPlay'), true);
     startHomeLoop();
     renderStories();
     $$('#facts .fact b').forEach((b) => { const n = parseInt(b.textContent, 10); if (!isNaN(n) && /^\d+$/.test(b.textContent)) AN.countTo(b, n, { from: 0, dur: 1400 }); });
-    AN.field($('.homehero'), 'brand', { cls: 'fx-hero' });
-    AN.parallax($('.homehero'), $('#heroScenes'));
-    AN.tilt($('#arenaStrip'), '.poster-card');
-    AN.reveal($$('#v-home .how, #v-home .story, #v-home .pillar, #v-home .poster-card, #v-home .stories-head'));
   }
-  function posterHTML(t, selectable, tag) {
-    const inner = '<span class="pscene" aria-hidden="true">' + ART.scene(t.id) + '</span><span class="pcheck" aria-hidden="true">✓</span><span class="picon" aria-hidden="true">' + ART.icon(t.id, 18) + '</span>' +
-      (t.soft ? '<span class="psoft">Senza morti</span>' : '') + '<b>' + esc(t.name) + '</b><small>' + esc(t.tag) + '</small>';
-    if (tag === 'a') return '<a class="poster-card" href="#arena" data-theme="' + t.id + '" style="--ph:' + t.hue + '">' + inner + '</a>';
-    return '<button type="button" class="poster-card" role="radio" aria-checked="' + !!selectable + '" data-theme="' + t.id + '" style="--ph:' + t.hue + '">' + inner + '</button>';
+  // il menu della home: una voce è sempre scelta; cambiarla sposta anche l'inquadratura dell'isola
+  function scegliVoce(v, zitta) {
+    if (!v || v.classList.contains('scelta')) return;
+    $$('#menuHome .voce').forEach((x) => x.classList.toggle('scelta', x === v));
+    if (!zitta) { const K = window.LOS_LOOK; if (K && K.sfx) K.sfx.play('move', { userOnly: true }); }
+    ponte('menu', v.dataset.posa, zitta);
+  }
+  $('#menuHome').addEventListener('pointerover', (e) => { const v = e.target.closest('.voce'); if (v && e.pointerType !== 'touch') scegliVoce(v); });
+  $('#menuHome').addEventListener('focusin', (e) => scegliVoce(e.target.closest('.voce')));
+  $('#menuHome').addEventListener('keydown', (e) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    const l = $$('#menuHome .voce:not([hidden])'), i = l.indexOf(document.activeElement); if (i < 0) return;
+    e.preventDefault(); l[e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : (i + (e.key === 'ArrowUp' ? -1 : 1) + l.length) % l.length].focus();
+  });
+  $('#homeFesta').addEventListener('click', () => $('#btnFesta').click());
+  // in cima alla home comanda il menu: la testata compare quando si scende
+  let ultimaY = 0;
+  // «scesa»: sotto l'apertura della home. «giu»: si sta leggendo verso il basso, e sul telefono i ritagli in alto si tolgono di mezzo
+  function segnaDiscesa() {
+    const c = document.documentElement.classList, y = window.scrollY; c.toggle('scesa', curView !== 'home' || y > window.innerHeight * 0.55);
+    if (Math.abs(y - ultimaY) > 6 || y < 80) { c.toggle('giu', y > ultimaY && y > 80 && y + window.innerHeight < document.documentElement.scrollHeight - 60); ultimaY = y; }
+  }
+  window.addEventListener('scroll', segnaDiscesa, { passive: true });
+  // telefono sdraiato: nella diretta scorre la colonna del racconto, non la pagina; anche lì la testata si toglie di mezzo
+  const sdraiato = matchMedia('(min-width: 640px) and (max-width: 999px) and (max-height: 520px)'); let ultimoT = 0;
+  document.addEventListener('scroll', (e) => {
+    const s = e.target; if (!sdraiato.matches || !s.matches || !s.matches('.dr-testo, .sbody')) return;
+    if (Math.abs(s.scrollTop - ultimoT) > 6 || s.scrollTop < 40) { document.documentElement.classList.toggle('giu', s.scrollTop > ultimoT && s.scrollTop > 40); ultimoT = s.scrollTop; }
+  }, { passive: true, capture: true });
+  $('#homeGiu').addEventListener('click', (e) => { e.preventDefault(); $('.hm-corpo').scrollIntoView({ behavior: AN.reduced ? 'auto' : 'smooth' }); });
+  // le arene: fette di locandina nella home, voci di un menu nella pagina dell'arena
+  function fettaHTML(t, i) {
+    return '<a class="fetta" href="#arena" data-theme="' + t.id + '" style="--ph:' + t.hue + ';--i:' + i + '"><span class="fetta-img" aria-hidden="true">' + ART.scene(t.id) + '</span><span class="fetta-t"><i>' + (i + 1) + '</i><b>' + esc(t.name.split(' — ')[0]) + '</b><small>' + esc(t.tag) + '</small></span></a>';
+  }
+  function arenaVoceHTML(t, i) {
+    const on = S.settings.theme === t.id;
+    return '<button type="button" class="ar-voce' + (t.name.split(' — ')[0].length > 17 ? ' lunga' : '') + '" role="radio" aria-checked="' + on + '" data-theme="' + t.id + '" style="--ph:' + t.hue + ';--i:' + i + '"><i>' + (i + 1) + '</i><b>' + esc(t.name.split(' — ')[0]) + '</b>' + (t.soft ? '<em>senza morti</em>' : '') + '</button>';
   }
   $('#arenaStrip').addEventListener('click', (e) => { const a = e.target.closest('[data-theme]'); if (a) { S.settings.theme = a.dataset.theme; save(); } });
   function startHomeLoop() {
     stopHomeLoop();
     if (!demo) {
-      // la partita dimostrativa si calcola quando il browser è libero, per non rallentare il primo caricamento
+      // la partita dimostrativa si calcola fuori dal filo principale, dove intanto gira l'apertura
       if (demoPending) return;
       demoPending = true;
+      const arriva = (r) => { demoPending = false; demo = r || null; if (demo && curView === 'home') { startHomeLoop(); renderStories(); } };
       (window.requestIdleCallback || ((f) => setTimeout(f, 120)))(() => {
-        demoPending = false;
-        try { demo = L.simulate({ cast: L.randomCast(24, 'vetrina', 2), theme: S.settings.theme, seed: 'vetrina', difficulty: 'alta', teamsAllied: true }); } catch (e) { demo = null; }
-        if (demo && curView === 'home') startHomeLoop();
+        const cfg = { cast: L.randomCast(24, 'vetrina', 2), theme: S.settings.theme, seed: 'vetrina', difficulty: 'alta', teamsAllied: true };
+        Promise.resolve().then(() => (RUNNER ? RUNNER.simulate(cfg) : L.simulate(cfg))).then(arriva, () => arriva(null));
       }, { timeout: 700 });
       return;
     }
@@ -675,6 +732,7 @@
       $('#hbDay').textContent = (KIND[p.kind] === 'Apertura' ? 'Apertura' : 'Giorno ' + p.day);
       $('#hbTally').innerHTML = '<i class="d"></i>'.repeat(deadSoFar.size) + '<i></i>'.repeat(total - deadSoFar.size);
       $('#hbLine').innerHTML = e.html.replace(/<b class="nm"[^>]*>/g, '<b>');
+      ponte('lumi', total - deadSoFar.size, total);
       demoI++;
     };
     draw();
@@ -700,35 +758,52 @@
     if (hi[1] - lo[1] <= 2) return { txt: '<span class="pl-eq">Equilibrat' + G3(t.gender, 'o', 'a', 'ə') + ' in tutto</span>', avg };
     return { txt: '<span class="pl-hi">Forte in <b>' + esc(hi[0].name) + '</b></span>' + (lo[1] <= 4 ? '<span class="pl-lo">Debole in <b>' + esc(lo[0].name) + '</b></span>' : ''), avg };
   }
-  function attrStrip(t) {
-    return '<span class="astrip" aria-hidden="true">' + D.attrs.map((a) => { const v = t.attr[a.id] != null ? t.attr[a.id] : 5; return '<i class="' + (v >= 8 ? 'hi' : v <= 3 ? 'lo' : '') + '" style="--v:' + v + '" title="' + esc(a.name) + ' ' + v + '"></i>'; }).join('') + '</span>';
-  }
+  const generi = (t) => '<div class="gsel" role="group" aria-label="Genere" style="--gi:' + ({ M: 0, F: 1, N: 2 }[t.gender] || 0) + '">' + ['M', 'F', 'N'].map((g) => '<button type="button" data-act="g" data-v="' + g + '" aria-pressed="' + (t.gender === g) + '">' + G3(g, 'Lui', 'Lei', 'Neutro') + '</button>').join('') + '</div>';
+  const FRECCIA = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (d < 0 ? 'M15.5 5 8.5 12l7 7' : 'M8.5 5 15.5 12l-7 7') + '"/></svg>';
+  // una carta del cast: il volto intero, senza niente sopra; sotto, il nome da riscrivere e il menu
   function tileHTML(t, i, showOrder) {
-    const traits = t.traits.map((id) => '<span class="chip" title="' + esc(TRAITS[id].desc) + '">' + esc(TRAITS[id].name) + '</span>').join('') +
-      (t.traits.length < 3 ? '<button type="button" class="chip addtrait" data-act="edit">+ ' + (t.traits.length ? 'tratto' : 'Aggiungi un tratto') + '</button>' : '');
-    const pf = profileLine(t);
-    const gi = { M: 0, F: 1, N: 2 }[t.gender] || 0;
-    return '<article class="tile" data-id="' + esc(t.id) + '" style="--ti:' + Math.min(i, 30) + ';--c:' + esc(t.color || teamColor(t.team)) + '">' +
-      '<button class="grip" type="button" aria-label="Trascina per riordinare" title="Trascina per riordinare">' + GRIP + '</button>' +
-      '<div class="thead">' +
-        '<button class="avbtn" type="button" data-act="photo" aria-label="' + (t.img ? 'Cambia la foto di ' : 'Cerca o carica una foto per ') + esc(t.name || 'questo concorrente') + '">' + avHTML(t) + '<span class="cam">' + IC.cam + '</span></button>' +
-        '<div class="tid"><input class="tname" type="text" id="name-' + esc(t.id) + '" data-f="name" value="' + esc(t.name) + '" placeholder="Nome" aria-label="Nome" maxlength="40" autocomplete="off">' +
-        '<div class="tsub"><span class="teamchip"><i></i>Squadra ' + t.team + '</span></div></div>' +
-      '</div>' +
-      '<div class="tprofile">' + attrStrip(t) + '<span class="tpl">' + pf.txt + '</span></div>' +
-      '<div class="chips">' + traits + '</div>' +
-      '<div class="tfoot">' +
-        '<div class="gsel" role="group" aria-label="Genere" style="--gi:' + gi + '">' + ['M', 'F', 'N'].map((g) => '<button type="button" data-act="g" data-v="' + g + '" aria-pressed="' + (t.gender === g) + '">' + G3(g, 'Lui', 'Lei', 'Neutro') + '</button>').join('') + '</div>' +
-        '<button class="btn sm tedit" type="button" data-act="edit"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>Modifica</button>' +
-        '<button class="tmenu" type="button" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Altre azioni per ' + esc(t.name || 'questo concorrente') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>' +
+    const on = t.id === castSel, chi = esc(t.name || 'questo concorrente');
+    return '<article class="tile' + (on ? ' scelta' : '') + '" data-id="' + esc(t.id) + '" style="--ti:' + Math.min(i, 30) + ';--c:' + esc(t.color || teamColor(t.team)) + '">' +
+      '<button class="avbtn tvolto" type="button" data-act="sel" aria-pressed="' + on + '" aria-label="Metti sotto i riflettori ' + chi + '">' + avHTML(t) + '</button>' +
+      '<span class="tsq" title="Squadra ' + t.team + '"><span class="sr-only">Squadra </span>' + t.team + '</span>' +
+      '<div class="tbase">' +
+        '<button class="grip" type="button" aria-label="Trascina per riordinare" title="Trascina per riordinare">' + GRIP + '</button>' +
+        '<input class="tname" type="text" id="name-' + esc(t.id) + '" data-f="name" value="' + esc(t.name) + '" placeholder="Nome" aria-label="Nome" maxlength="40" autocomplete="off" spellcheck="false">' +
+        '<button class="tmenu" type="button" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Azioni per ' + chi + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>' +
       '</div>' +
       '<div class="tpop" role="menu" hidden>' +
-        (showOrder ? '<button type="button" role="menuitem" data-act="up"' + (i === 0 ? ' disabled' : '') + '>↑ Sposta prima</button><button type="button" role="menuitem" data-act="down"' + (i === S.cast.length - 1 ? ' disabled' : '') + '>↓ Sposta dopo</button>' : '') +
+        '<button type="button" role="menuitem" data-act="edit">Modifica</button><button type="button" role="menuitem" data-act="photo">' + (t.img ? 'Cambia foto' : 'Scegli una foto') + '</button>' +
+        (showOrder ? '<button type="button" role="menuitem" data-act="up"' + (i === 0 ? ' disabled' : '') + '>Sposta prima</button><button type="button" role="menuitem" data-act="down"' + (i === S.cast.length - 1 ? ' disabled' : '') + '>Sposta dopo</button>' : '') +
         '<button type="button" role="menuitem" data-act="dup">Duplica</button>' +
         '<button type="button" role="menuitem" data-act="rand">Caratteristiche casuali</button>' +
         '<button type="button" role="menuitem" data-act="del" class="danger">Elimina</button>' +
       '</div>' +
     '</article>';
+  }
+  /* chi è sotto i riflettori: nel mondo 3D c'è la sua carta grande, qui la sua scheda */
+  let castSel = null;
+  function schedaHTML(t) {
+    const i = S.cast.indexOf(t), pf = profileLine(t), v = (a) => (t.attr[a.id] != null ? t.attr[a.id] : 5);
+    return '<div class="sch" data-scheda="' + esc(t.id) + '" style="--c:' + esc(t.color || teamColor(t.team)) + '">' +
+      '<div class="sch-foto" aria-hidden="true">' + avHTML(t) + '</div>' +
+      '<div class="sch-capo"><span class="sch-n"><b>' + (i + 1) + '</b><i>di ' + S.cast.length + '</i></span><span class="teamchip"><i></i>Squadra ' + t.team + '</span></div>' +
+      '<input class="tname sch-nome" type="text" data-f="name" value="' + esc(t.name) + '" placeholder="Nome" aria-label="Nome di chi è sotto i riflettori" maxlength="40" autocomplete="off" spellcheck="false" style="--n:' + Math.max(5, t.name.length) + '">' +
+      '<div class="sch-corpo">' + generi(t) + '<p class="sch-pf tpl">' + pf.txt + '</p>' +
+        '<div class="sch-attr" role="img" aria-label="Caratteristiche: ' + esc(D.attrs.map((a) => a.name + ' ' + v(a)).join(', ')) + '">' + D.attrs.map((a) => '<span class="' + (v(a) >= 8 ? 'hi' : v(a) <= 3 ? 'lo' : 'me') + '" style="--v:' + v(a) + '" title="' + esc(a.name) + ' ' + v(a) + '"><em>' + ATTR_SHORT[a.id] + '</em><i></i><b>' + v(a) + '</b></span>').join('') + '</div>' +
+        '<div class="chips">' + t.traits.map((id) => '<span class="chip" title="' + esc(TRAITS[id].desc) + '">' + esc(TRAITS[id].name) + '</span>').join('') + (t.traits.length < 3 ? '<button type="button" class="chip addtrait" data-act="edit">+ ' + (t.traits.length ? 'tratto' : 'Aggiungi un tratto') + '</button>' : '') + '</div>' +
+        '<div class="sch-azioni"><button class="btn primary" type="button" data-act="edit">Modifica</button><button class="btn" type="button" data-act="photo">Foto</button><button class="btn" type="button" data-act="rand">A caso</button>' +
+          '<span class="sch-giro"><button type="button" data-giro="-1" aria-label="Concorrente precedente">' + FRECCIA(-1) + '</button><button type="button" data-giro="1" aria-label="Concorrente successivo">' + FRECCIA(1) + '</button></span></div>' +
+      '</div></div>';
+  }
+  function renderScheda() { const t = S.cast.find((x) => x.id === castSel), box = $('#castScheda'); box.hidden = !t; if (t) patchHTML(box, schedaHTML(t)); else box.innerHTML = ''; }
+  // la scelta resta valida anche quando il cast cambia; dopo un'eliminazione passa a chi viene dopo
+  function tieniScelta(posto) { if (!S.cast.some((t) => t.id === castSel)) castSel = S.cast.length ? S.cast[Math.min(posto || 0, S.cast.length - 1)].id : null; }
+  function scegliConc(id) {
+    if (id === castSel || !S.cast.some((t) => t.id === id)) return;
+    const era = castSel; castSel = id;
+    [era, id].forEach((x) => { const el = x && $('#castList .tile[data-id="' + CSS.escape(x) + '"]'); if (el) { el.classList.toggle('scelta', x === id); $('.tvolto', el).setAttribute('aria-pressed', String(x === id)); } });
+    renderScheda(); const box = $('#castScheda'); box.classList.remove('cambia'); void box.offsetWidth; box.classList.add('cambia');
+    ponte('scelto', id);
   }
   // aggiorna il DOM sul posto: le schede già presenti restano gli stessi nodi
   // (niente foto ricaricate, niente animazioni ripartite), cambiano solo i pezzi diversi
@@ -756,7 +831,7 @@
   function patchHTML(el, html) {
     const tmp = document.createElement(el.tagName); tmp.innerHTML = html; morphKids(el, tmp);
   }
-  // animazioni della griglia: chi si sposta scivola, chi arriva entra, chi esce svanisce
+  // animazioni della griglia: chi si sposta scivola, chi arriva si stampa (.fresh), chi esce viene strappato via (.via)
   function castRects() { const m = new Map(); $$('#castList .tile').forEach((el) => m.set(el.dataset.id, el.getBoundingClientRect())); return m; }
   function castFlip(before, fresh) {
     if (AN.reduced || !before) return;
@@ -765,10 +840,7 @@
       if (a) {
         const dx = a.left - b.left, dy = a.top - b.top;
         if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      } else if (!fresh || fresh.has(el.dataset.id)) {
-        el.animate([{ opacity: 0, transform: 'scale(.86) translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.25)' });
-        el.classList.add('fresh'); setTimeout(() => el.classList.remove('fresh'), 1400);
-      }
+      } else if (!fresh || fresh.has(el.dataset.id)) { el.classList.add('fresh'); setTimeout(() => el.classList.remove('fresh'), 1400); }
     });
   }
   function rerender(fresh) { const before = castRects(); renderCast(); castFlip(before, fresh); }
@@ -785,20 +857,20 @@
   function castLeave(id, done) {
     const el = $('#castList .tile[data-id="' + CSS.escape(id) + '"]');
     if (!el || AN.reduced) return done();
-    el.style.pointerEvents = 'none';
-    el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.85) rotate(-2deg)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).onfinish = done;
+    el.style.pointerEvents = 'none'; el.classList.add('via');
+    setTimeout(done, 210);
   }
   function renderCast() {
     if (typeof studio !== 'undefined' && studio) studio.renderRelations();
     $$('#viewSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === S.settings.view));
     $('#teamSize').value = String(S.settings.teamSize || 2);
     const add = '<button class="addtile" type="button" id="addOne"><span class="plus" aria-hidden="true">+</span><span>Aggiungi concorrente</span></button>';
-    closeMenus();
+    closeMenus(); tieniScelta();
     if (!S.cast.length) {
       $('#castOverview').hidden = true;
       $('#castList').innerHTML = '<div class="castempty card"><div class="ce-art" aria-hidden="true">' + (ART.assets.sagome || []).slice(0, 3).map((u, k) => '<i class="sil sil-' + k + '"></i>').join('') + '</div><h2>Ancora nessun concorrente</h2><p>Genera un cast casuale, incolla un elenco di nomi oppure aggiungili uno alla volta.</p>' +
         '<div class="row center"><button class="btn primary lg" type="button" data-empty="gen">Genera ' + $('#presetSize').value + ' concorrenti</button><button class="btn lg" type="button" data-empty="bulk">Incolla un elenco</button><button class="btn lg" type="button" data-empty="add">Aggiungi a mano</button></div></div>';
-      updateCounts(); return;
+      updateCounts(); renderScheda(); ponte('cast', S.cast, null); return;
     }
     if (S.settings.view === 'team') {
       const teams = {};
@@ -812,7 +884,7 @@
     } else {
       patchHTML($('#castList'), '<div class="castgrid">' + S.cast.map((t, i) => tileHTML(t, i, true)).join('') + add + '</div>');
     }
-    updateCounts(); renderOverview(); applySearch();
+    updateCounts(); renderOverview(); applySearch(); renderScheda(); ponte('cast', S.cast, castSel);
   }
   let castQuery = '';
   // la panoramica del cast: numeri, generi, squadre, tratti, ricerca
@@ -832,7 +904,7 @@
         stat(n, n === 1 ? 'Concorrente' : 'Concorrenti') +
         stat(teams.length, teams.length === 1 ? 'Squadra' : 'Squadre', '<span class="ovteams" aria-hidden="true">' + teams.slice(0, 16).map((k) => '<i style="--c:' + teamColor(k) + '"></i>').join('') + '</span>') +
         stat(g.M, 'Lui') + stat(g.F, 'Lei') + (g.N ? stat(g.N, g.N === 1 ? 'Neutro' : 'Neutri') : '') +
-        stat(avg.toFixed(1).replace('.', ','), 'Media caratteristiche') +
+        stat(avg.toFixed(1).replace('.', ','), 'Media') +
         (photos ? stat(photos, 'Con foto') : '') +
       '</div>' +
       '<div class="ovtr">' + (topT.length ? '<span>Tratti più diffusi</span>' + topT.map(([x, c]) => '<span class="ovchip">' + esc(TRAITS[x].name) + '<i>' + c + '</i></span>').join('') : '<span>Nessun tratto assegnato: aprite <b>Modifica</b> per dare un carattere ai concorrenti.</span>') + '</div>';
@@ -856,7 +928,7 @@
     const n = S.cast.length;
     $('#tabCount').textContent = n || '';
     $('#castSummary').innerHTML = '<b id="dockN">' + n + '</b> ' + (n === 1 ? 'concorrente' : 'concorrenti') + ' · ' + plural(nTeams(), 'squadra', 'squadre');
-    if (lastCount != null && lastCount !== n && curView === 'cast') { AN.countTo($('#dockN'), n, { from: lastCount, dur: 500 }); const d = $('.dockin'); if (d && !AN.reduced) d.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.015)' }, { transform: 'scale(1)' }], { duration: 300 }); }
+    if (lastCount != null && lastCount !== n && curView === 'cast') { AN.countTo($('#dockN'), n, { from: lastCount, dur: 500 }); const d = $('#v-cast .molo-in'); if (d && !AN.reduced) d.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.015)' }, { transform: 'scale(1)' }], { duration: 300 }); }
     lastCount = n;
     const names = S.cast.map((t) => t.name.trim().toLowerCase()).filter(Boolean);
     const dup = names.filter((x, i) => names.indexOf(x) !== i);
@@ -867,26 +939,28 @@
     if (empty) msgs.push(plural(empty, 'concorrente non ha', 'concorrenti non hanno') + ' un nome: verrà usato un nome provvisorio.');
     $('#castNotice').hidden = !msgs.length; $('#castNotice').textContent = msgs.join(' ');
   }
-  const findT = (el) => { const c = el.closest('.tile'); return c ? S.cast.find((t) => t.id === c.dataset.id) : null; };
+  const findT = (el) => { const c = el.closest('.tile, [data-scheda]'); return c ? S.cast.find((t) => t.id === (c.dataset.scheda || c.dataset.id)) : null; };
   function refreshTile(id) {
     const i = S.cast.findIndex((t) => t.id === id);
     const el = $('.tile[data-id="' + CSS.escape(id) + '"]');
     if (i < 0 || !el) return renderCast();
     const tmp = document.createElement('div'); tmp.innerHTML = tileHTML(S.cast[i], i, S.settings.view !== 'team');
     morph(el, tmp.firstChild);
-    renderOverview(); applySearch();
+    renderOverview(); applySearch(); if (id === castSel) renderScheda(); ponte('cast', S.cast, castSel);
   }
   function newName(g) { const used = new Set(S.cast.map((t) => t.name)); return D.names[g].find((x) => !used.has(x)) || 'Concorrente ' + (S.cast.length + 1); }
+  let apriT = 0; // la scheda del concorrente nuovo si apre dopo che la sua carta si è stampata
   function addTribute(open, team) {
     const g = S.cast.length % 2 ? 'M' : 'F';
     const ts = +S.settings.teamSize || 1;
     const t = sanitizeTribute({ name: newName(g), gender: g, team: team || Math.floor(S.cast.length / ts) + 1, traits: [], attr: {} });
     D.attrs.forEach((a) => (t.attr[a.id] = 3 + Math.floor(Math.random() * 6)));
     if (team) { const last = S.cast.map((x) => x.team).lastIndexOf(team); S.cast.splice(last + 1, 0, t); } else S.cast.push(t);
-    rerender(new Set([t.id]));
+    castSel = t.id; rerender(new Set([t.id]));
     save();
     const el = $('.tile[data-id="' + CSS.escape(t.id) + '"]'); if (el) el.scrollIntoView({ block: 'nearest', behavior: AN.reduced ? 'auto' : 'smooth' });
-    if (open) openEditor(t.id);
+    clearTimeout(apriT);
+    if (open) apriT = setTimeout(() => { if (!$('#v-cast').hidden && S.cast.includes(t)) openEditor(t.id); }, AN.reduced ? 0 : 380);
     else { const inp = $('#name-' + CSS.escape(t.id)); if (inp) { inp.focus({ preventScroll: true }); inp.select(); } }
   }
   // menu delle azioni di ogni scheda
@@ -895,18 +969,23 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const open = $('#castList .tpop:not([hidden])'); if (open) { closeMenus(); const b = open.parentElement.querySelector('.tmenu'); if (b) b.focus(); } } });
   let undoCast = null;
   $('#btnAdd').addEventListener('click', () => addTribute(true));
-  $('#castList').addEventListener('click', (e) => {
+  const castClick = (e) => {
     const em = e.target.closest('[data-empty]');
     if (em) { if (em.dataset.empty === 'gen') $('#btnRandom').click(); else if (em.dataset.empty === 'bulk') $('#btnBulk').click(); else addTribute(true); return; }
     if (e.target.closest('#addOne')) return addTribute(false);
     const ta = e.target.closest('.teamadd'); if (ta) return addTribute(false, +ta.dataset.team);
+    const giro = e.target.closest('[data-giro]');
+    if (giro) { const k = S.cast.findIndex((t) => t.id === castSel); if (k >= 0) scegliConc(S.cast[(k + (+giro.dataset.giro) + S.cast.length) % S.cast.length].id); return; }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const t = findT(b); if (!t) return;
     const i = S.cast.indexOf(t);
     const tile = b.closest('.tile');
     switch (b.dataset.act) {
-      case 'edit': return openEditor(t.id);
-      case 'photo': return openPhoto(t.id);
+      case 'sel': return scegliConc(t.id);
+      case 'edit': case 'photo': {
+        if (b.closest('.tpop')) { closeMenus(); const m = tile.querySelector('.tmenu'); if (m) m.focus(); } // il fuoco tornerà sul menu, non su una voce nascosta
+        return b.dataset.act === 'edit' ? openEditor(t.id) : openPhoto(t.id);
+      }
       case 'menu': {
         const m = tile.querySelector('.tpop'); const open = m.hidden;
         closeMenus(m); m.hidden = !open; b.setAttribute('aria-expanded', String(open)); tile.classList.toggle('menuopen', open);
@@ -918,14 +997,13 @@
         t.gender = b.dataset.v; const gs = b.closest('.gsel');
         gs.style.setProperty('--gi', { M: 0, F: 1, N: 2 }[t.gender]);
         $$('button', gs).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        const pl = tile.querySelector('.tpl'); if (pl) pl.innerHTML = profileLine(t).txt;
-        renderOverview(); break;
+        refreshTile(t.id); break;
       }
       case 'up': if (i > 0) { [S.cast[i - 1], S.cast[i]] = [S.cast[i], S.cast[i - 1]]; rerender(); $('.tile[data-id="' + CSS.escape(t.id) + '"] .tmenu')?.focus(); } break;
       case 'down': if (i < S.cast.length - 1) { [S.cast[i + 1], S.cast[i]] = [S.cast[i], S.cast[i + 1]]; rerender(); $('.tile[data-id="' + CSS.escape(t.id) + '"] .tmenu')?.focus(); } break;
       case 'dup': {
         const c = sanitizeTribute(JSON.parse(JSON.stringify(Object.assign({}, t, { id: undefined, name: (t.name + ' bis').slice(0, 40) }))));
-        S.cast.splice(i + 1, 0, c); rerender(new Set([c.id])); toast(t.name + ' duplicat' + G3(t.gender, 'o', 'a', 'ə') + '.');
+        S.cast.splice(i + 1, 0, c); castSel = c.id; rerender(new Set([c.id])); toast(t.name + ' duplicat' + G3(t.gender, 'o', 'a', 'ə') + '.');
         break;
       }
       case 'rand': {
@@ -936,23 +1014,32 @@
       }
       case 'del': {
         undoCast = { t, i }; closeMenus();
-        castLeave(t.id, () => { S.cast = S.cast.filter((x) => x !== t); rerender(); save(); });
+        castLeave(t.id, () => { S.cast = S.cast.filter((x) => x !== t); tieniScelta(i); rerender(); save(); });
         toast(t.name + ' eliminat' + G3(t.gender, 'o', 'a', 'ə') + '.', { label: 'Annulla', fn: () => { if (!undoCast) return; S.cast.splice(Math.min(undoCast.i, S.cast.length), 0, undoCast.t); const id = undoCast.t.id; undoCast = null; rerender(new Set([id])); save(); } });
         return;
       }
       default: return;
     }
     save();
-  });
-  $('#castList').addEventListener('input', (e) => {
+  };
+  const castInput = (e) => {
     if (e.target.dataset.f !== 'name') return;
     const t = findT(e.target); if (!t) return;
     t.name = e.target.value.slice(0, 40);
-    const av = e.target.closest('.tile').querySelector('.avbtn .av');
-    if (av && !t.img) { const ini = av.querySelector('.ini'); if (ini) ini.textContent = initials(t.name); else av.textContent = initials(t.name); }
+    // lo stesso nome sta sulla carta e sulla scheda: si riscrive in tutti e due i posti
+    const posti = [$('#castList .tile[data-id="' + CSS.escape(t.id) + '"]'), $('#castScheda [data-scheda="' + CSS.escape(t.id) + '"]')].filter(Boolean);
+    posti.forEach((p) => {
+      const inp = $('[data-f="name"]', p), av = $('.av', p); if (inp !== e.target) inp.value = t.name; if (inp.classList.contains('sch-nome')) inp.style.setProperty('--n', Math.max(5, t.name.length));
+      if (av && !t.img) { const ini = av.querySelector('.ini'); if (ini) ini.textContent = initials(t.name); else av.textContent = initials(t.name); }
+    });
     save();
+  };
+  ['#castList', '#castScheda'].forEach((q) => {
+    $(q).addEventListener('click', castClick); $(q).addEventListener('input', castInput);
+    $(q).addEventListener('change', (e) => { if (e.target.dataset.f === 'name') { updateCounts(); renderOverview(); ponte('cast', S.cast, castSel); } });
+    // scrivere un nome mette quella persona sotto i riflettori
+    $(q).addEventListener('focusin', (e) => { if (e.target.dataset.f === 'name') { const t = findT(e.target); if (t) scegliConc(t.id); } });
   });
-  $('#castList').addEventListener('change', (e) => { if (e.target.dataset.f === 'name') { updateCounts(); renderOverview(); } });
   // trascinamento
   let dragId = null;
   $('#castList').addEventListener('pointerdown', (e) => { const g = e.target.closest('.grip'); if (g) g.closest('.tile').draggable = true; });
@@ -1004,21 +1091,21 @@
     const t = photoT(); if (!f || !t) return;
     if (!/^image\//.test(f.type)) return toast('Il file scelto non è un\'immagine.');
     const rd = new FileReader();
-    rd.onload = () => PH.loadImage(rd.result).then((img) => { setPhoto(t, PH.crop(img, 160)); photoDone(t, 'caricata'); }, () => toast('Non riesco a leggere questa immagine.'));
+    rd.onload = () => PH.loadImage(rd.result).then((img) => { setPhoto(t, PH.crop(img, 320)); photoDone(t, 'caricata'); }, () => toast('Non riesco a leggere questa immagine.'));
     rd.readAsDataURL(f);
   }
   async function applyPhotoSrc(src, el, alts) {
     const t = photoT(); if (!t) return;
     if (el) { el.classList.add('loading'); el.setAttribute('aria-busy', 'true'); }
     $('#phMsg').textContent = 'Scarico la foto…';
-    try { setPhoto(t, await PH.toDataURL(src, 160, alts)); photoDone(t, 'applicata'); }
+    try { setPhoto(t, await PH.toDataURL(src, 320, alts)); photoDone(t, 'applicata'); }
     catch (e) { $('#phMsg').textContent = 'Questa immagine non si lascia scaricare: scegline un’altra.'; if (el) el.classList.add('failed'); }
     finally { if (el) { el.classList.remove('loading'); el.removeAttribute('aria-busy'); } }
   }
   function renderPhotoHead() {
     const t = photoT(); if (!t) return;
-    $('#h-photo').textContent = 'Foto di ' + (t.name || 'questo concorrente');
-    $('#phHead').innerHTML = avHTML(t) + '<div><b>' + esc(t.name || 'Senza nome') + '</b><span class="help">' + (t.img ? 'Scegli una nuova foto per sostituire quella attuale.' : 'Cerca una foto e toccala: viene scaricata, ritagliata e applicata.') + '</span></div>' + (t.img ? '<button class="btn sm ghost" type="button" id="phRemove">Togli la foto</button>' : '');
+    $('#h-photo').innerHTML = '<span>Foto di</span> <span>' + esc(t.name || 'questo concorrente') + '</span>';
+    $('#phHead').innerHTML = avHTML(t) + '<div class="ph-did"><b>' + esc(t.name || 'Senza nome') + '</b><span class="help">' + (t.img ? 'Scegli una nuova foto per sostituire quella attuale.' : 'Cerca una foto e toccala: viene scaricata, ritagliata e applicata.') + '</span>' + (t.img ? '<button class="btn sm ghost" type="button" id="phRemove">Togli la foto</button>' : '') + '</div>';
   }
   function renderPhotoSrc() {
     if (!photoSources().includes(photo.src)) photo.src = 'anime';
@@ -1069,9 +1156,10 @@
       $('#phMsg').textContent = 'Ricerca non riuscita.'; $('#phMore').hidden = true;
     } finally { if (ctl === photo.ctl) { grid.removeAttribute('aria-busy'); $('#phMore').disabled = false; } }
   }
+  let photoDa = null; // chi ha aperto la finestra delle foto: alla chiusura il fuoco torna a lui
   async function openPhoto(id) {
     const t = S.cast.find((x) => x.id === id); if (!t) return;
-    photoTarget = id;
+    photoTarget = id; photoDa = document.activeElement;
     if (!PH) { $('#avatarFile').click(); return; }
     renderPhotoHead(); renderPhotoSrc();
     PH.webStatus().then((st) => { if (st === photo.web) return; photo.web = st; renderPhotoSrc(); });
@@ -1085,6 +1173,8 @@
   }
   if (PH) {
     $('#phForm').addEventListener('submit', (e) => { e.preventDefault(); runPhotoSearch(false); });
+    // Esc chiude subito: il browser prima svuoterebbe il campo, che però contiene il nome messo da noi
+    $('#phQuery').addEventListener('keydown', (e) => { const t = S.cast.find((x) => x.id === photoTarget); if (e.key === 'Escape' && t && $('#phQuery').value === (t.name || '').trim()) { e.preventDefault(); $('#photoDlg').close(); } });
     $('#phQuery').addEventListener('input', () => {
       clearTimeout(photo.timer); const v = $('#phQuery').value.trim();
       if (v.length >= 3 && !PH.isURL(v) && v !== photo.q) photo.timer = setTimeout(() => runPhotoSearch(false), 700);
@@ -1112,7 +1202,7 @@
     drop.addEventListener('drop', (e) => { drop.classList.remove('drop'); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { e.preventDefault(); applyPhotoFile(f); } });
     $('#photoDlg').addEventListener('close', () => {
       if (photo.ctl) photo.ctl.abort(); clearTimeout(photo.timer); $('#photoDlg').classList.remove('drop');
-      const back = $('#editDlg').open ? $('#editDlg .avbtn') : photoTarget && $('.tile[data-id="' + CSS.escape(photoTarget) + '"] .avbtn'); if (back) back.focus();
+      const back = $('#editDlg').open ? $('#editDlg .avbtn') : photoDa && photoDa !== document.body && photoDa.isConnected && photoDa.checkVisibility() ? photoDa : photoTarget && $('.tile[data-id="' + CSS.escape(photoTarget) + '"] .avbtn'); if (back) back.focus();
     });
   }
   $('#avatarFile').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; applyPhotoFile(f); });
@@ -1151,40 +1241,51 @@
     ['Combattente', { for: 9, agi: 8, cor: 8, res: 7 }], ['Stratega', { int: 9, furt: 7, car: 6, sop: 6 }], ['Sopravvissuto', { sop: 9, res: 8, fort: 6, agi: 6 }],
     ['Ombra', { furt: 9, agi: 8, int: 6 }], ['Leader', { car: 9, cor: 7, emp: 7, int: 6 }], ['Cuore d\'oro', { emp: 9, car: 7, res: 6 }], ['Fortunato', { fort: 10, agi: 6 }],
   ];
-  // il radar delle dieci caratteristiche
-  function radarPts(t, R) { const n = D.attrs.length; return D.attrs.map((a, k) => { const ang = -Math.PI / 2 + (2 * Math.PI * k) / n, v = (t.attr[a.id] || 5) / 10; return [110 + Math.cos(ang) * R * v, 110 + Math.sin(ang) * R * v]; }); }
+  // il radar delle dieci caratteristiche: non un poligono ma uno scoppio, una punta per ciascuna (i colori stanno in 72-concorrente.css)
+  const RAD = { x: 224, y: 200, r: 160 }, radAng = (k) => -Math.PI / 2 + (2 * Math.PI * k) / D.attrs.length;
+  const radStr = (pts) => pts.map((p) => p.map((x) => x.toFixed(1)).join(',')).join(' ');
+  const livello = (v) => (v >= 8 ? 'hi' : v <= 3 ? 'lo' : '');
+  function radarPts(t) { return D.attrs.map((a, k) => { const v = (RAD.r * (t.attr[a.id] || 5)) / 10; return [RAD.x + Math.cos(radAng(k)) * v, RAD.y + Math.sin(radAng(k)) * v]; }); }
+  // tra una punta e l'altra il bordo rientra, e tanto di più quanto è bassa la più bassa delle due
+  function radarStar(p) { const d = (z) => Math.hypot(z[0] - RAD.x, z[1] - RAD.y); return radStr(p.flatMap((a, k) => { const v = 0.64 * Math.min(d(a), d(p[(k + 1) % p.length])); return [a, [RAD.x + Math.cos(radAng(k + 0.5)) * v, RAD.y + Math.sin(radAng(k + 0.5)) * v]]; })); }
   function radarHTML(t) {
-    const n = D.attrs.length, R = 84;
-    const ring = (f) => D.attrs.map((a, k) => { const ang = -Math.PI / 2 + (2 * Math.PI * k) / n; return (110 + Math.cos(ang) * R * f).toFixed(1) + ',' + (110 + Math.sin(ang) * R * f).toFixed(1); }).join(' ');
-    const axes = D.attrs.map((a, k) => { const ang = -Math.PI / 2 + (2 * Math.PI * k) / n, x = 110 + Math.cos(ang) * (R + 15), y = 110 + Math.sin(ang) * (R + 15); return '<line x1="110" y1="110" x2="' + (110 + Math.cos(ang) * R).toFixed(1) + '" y2="' + (110 + Math.sin(ang) * R).toFixed(1) + '"/><text x="' + x.toFixed(1) + '" y="' + (y + 3).toFixed(1) + '">' + ATTR_SHORT[a.id] + '</text>'; }).join('');
-    return '<svg class="radar" viewBox="0 0 220 220" role="img" aria-label="Profilo delle caratteristiche"><g class="rg">' + [0.25, 0.5, 0.75, 1].map((f) => '<polygon points="' + ring(f) + '"/>').join('') + axes + '</g><polygon class="rv" id="radarPoly" points="' + radarPts(t, R).map((p) => p.map((x) => x.toFixed(1)).join(',')).join(' ') + '"/>' + radarPts(t, R).map((p, k) => '<circle class="rp" data-k="' + D.attrs[k].id + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3"/>').join('') + '</svg>';
+    const p = radarPts(t), giro = (f) => radStr(D.attrs.map((a, k) => [RAD.x + Math.cos(radAng(k)) * RAD.r * f, RAD.y + Math.sin(radAng(k)) * RAD.r * f]));
+    const assi = D.attrs.map((a, k) => '<line x1="' + RAD.x + '" y1="' + RAD.y + '" x2="' + (RAD.x + Math.cos(radAng(k)) * RAD.r).toFixed(1) + '" y2="' + (RAD.y + Math.sin(radAng(k)) * RAD.r).toFixed(1) + '"/>').join('');
+    const nomi = D.attrs.map((a, k) => { const s = Math.sin(radAng(k)), w = a.name.length * 4.4 + 11; return '<g class="rl ' + livello(t.attr[a.id]) + '" data-k="' + a.id + '" transform="translate(' + Math.min(442 - w, Math.max(6 + w, RAD.x + Math.cos(radAng(k)) * (RAD.r + 17))).toFixed(1) + ' ' + (RAD.y + s * RAD.r + (s < 0 ? -21 : 21)).toFixed(1) + ') rotate(-3)"><path d="M' + (5 - w) + ' -13H' + (w + 5) + 'L' + (w - 5) + ' 13H' + (-w - 5) + 'Z"/><text y="6">' + esc(a.name) + '</text></g>'; }).join('');
+    return '<svg class="radar" viewBox="0 0 448 400" role="img" aria-label="Profilo delle caratteristiche"><g class="rg">' + [1, 0.8, 0.5, 0.3].map((f) => '<polygon points="' + giro(f) + '"/>').join('') + assi + '</g><polygon class="rv" id="radarPoly" points="' + radarStar(p) + '"/>' + p.map((q, k) => '<circle class="rp" data-k="' + D.attrs[k].id + '" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="4"/>').join('') + nomi + '</svg>';
   }
   function updateRadar(t) {
-    const pts = radarPts(t, 84), poly = $('#radarPoly'); if (!poly) return;
-    poly.setAttribute('points', pts.map((p) => p.map((x) => x.toFixed(1)).join(',')).join(' '));
+    const pts = radarPts(t), poly = $('#radarPoly'); if (!poly) return;
+    poly.setAttribute('points', radarStar(pts));
     $$('#editBody .rp').forEach((c, k) => { c.setAttribute('cx', pts[k][0].toFixed(1)); c.setAttribute('cy', pts[k][1].toFixed(1)); });
+    $$('#editBody .rl').forEach((g) => g.setAttribute('class', 'rl ' + livello(t.attr[g.dataset.k])));
     const pl = $('#editProfile'); if (pl) pl.innerHTML = profileLine(t).txt;
   }
   function renderEditor() {
     const t = S.cast.find((x) => x.id === editId); if (!t) return $('#editDlg').close();
-    const sum = D.attrs.reduce((s2, a) => s2 + t.attr[a.id], 0);
+    const sum = D.attrs.reduce((s2, a) => s2 + t.attr[a.id], 0), nome = t.name || 'Senza nome';
+    $('#editBody').style.setProperty('--c', t.color || teamColor(t.team));
     $('#editBody').innerHTML =
-      '<div class="dh"><h2 id="h-edit">' + esc(t.name || 'Senza nome') + '</h2><button class="iconbtn" data-close type="button" aria-label="Chiudi">✕</button></div>' +
+      // la seconda striscia del titolo È il campo del nome: sotto c'è il testo che le dà la misura, sopra si scrive
+      '<div class="dh"><h2 class="cartello" id="h-edit"><span>Modifica</span> <label class="field ed-nome" for="e-name" style="--n:' + nome.length + '"><span>Nome<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.4-6L16 3.4l4.6 4.6L9 19.6z"/></svg></span><b id="edNome" aria-hidden="true">' + esc(nome) + '</b><input type="text" id="e-name" value="' + esc(t.name) + '" placeholder="Senza nome" maxlength="40" autocomplete="off" spellcheck="false"></label></h2><button class="fin-x" type="button" data-close autofocus aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>' +
+      // a sinistra del taglio: il ritratto, grande quanto lo spazio che resta
+      '<aside class="fin-figura ed-figura" style="--c:' + esc(t.color || teamColor(t.team)) + '"><button class="avbtn" type="button" data-e="photo" aria-label="' + (t.img ? 'Cambia foto' : 'Carica una foto') + '">' + avHTML(t) + '<span class="cam">' + IC.cam + '</span></button>' +
+        '<div class="ed-did"><span class="edmeta"><i></i><span id="edSquadra">Squadra ' + t.team + '</span></span><span class="edprof" id="editProfile">' + profileLine(t).txt + '</span>' +
+          '<div class="row">' + (t.img ? '<button class="btn sm" type="button" data-e="photo">Cambia foto</button><button class="btn sm ghost" type="button" data-e="rmphoto">Togli la foto</button>' : '<button class="btn sm" type="button" data-e="photo">Carica una foto</button>') + '</div><small class="help">La foto resta solo in questo browser.</small></div></aside>' +
+      // le frecce stanno fuori dal ritratto, che è ritagliato: sul telefono scendono sotto il pollice
+      (S.cast.length > 1 ? '<div class="fin-gira"><button type="button" data-e="gira" data-v="-1" aria-label="Concorrente precedente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><span><b>' + (S.cast.indexOf(t) + 1) + '</b> di ' + S.cast.length + '</span><button type="button" data-e="gira" data-v="1" aria-label="Concorrente successivo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div>' : '') +
       '<div class="db">' +
-        '<div class="profhead edhead" style="--c:' + esc(t.color) + '"><button class="avbtn" type="button" data-e="photo" aria-label="Carica una foto">' + avHTML(t) + '<span class="cam">' + IC.cam + '</span></button>' +
-          '<div class="ps"><span class="edmeta"><i style="background:' + esc(t.color || teamColor(t.team)) + '"></i>Squadra ' + t.team + '</span><span class="edprof" id="editProfile">' + profileLine(t).txt + '</span><div class="row">' + (t.img ? '<button class="btn sm" type="button" data-e="rmphoto">Togli la foto</button><button class="btn sm" type="button" data-e="photo">Cambia foto</button>' : '<button class="btn sm" type="button" data-e="photo">Carica una foto</button>') + '</div><small class="help">La foto resta solo in questo browser.</small></div></div>' +
-        '<label class="field" for="e-name"><span>Nome</span><input type="text" id="e-name" value="' + esc(t.name) + '" maxlength="40" autocomplete="off"></label>' +
-        '<div class="row" style="gap:16px;align-items:flex-end">' +
-          '<div class="field"><span>Genere (per le frasi)</span><div class="seg" role="group" aria-label="Genere">' + ['M', 'F', 'N'].map((g) => '<button type="button" data-e="g" data-v="' + g + '" aria-pressed="' + (t.gender === g) + '">' + G3(g, 'Lui', 'Lei', 'Neutro') + '</button>').join('') + '</div></div>' +
-          '<label class="field" for="e-team" style="width:110px"><span>Squadra</span><input type="number" id="e-team" min="1" max="99" value="' + t.team + '"></label>' +
-        '</div>' +
-        '<div class="field"><span class="fhead">Tratti <em class="fcount">' + t.traits.length + ' su 3</em></span><div class="traitpick">' + D.traits.map((x) => { const on = t.traits.includes(x.id), cl = !on && clashOf(t, x.id); const off = !on && (t.traits.length >= 3 || cl); return '<button type="button" data-e="trait" data-v="' + x.id + '" aria-pressed="' + on + '"' + (off ? ' disabled' : '') + ' title="' + esc(cl ? 'In contrasto con ' + TRAITS[cl].name : x.desc) + '"' + (cl ? ' class="clash"' : '') + '>' + esc(x.name) + '</button>'; }).join('') + '</div><p class="help traitdesc" id="traitDesc">' + (t.traits.length ? t.traits.map((x) => '<b>' + esc(TRAITS[x].name) + '</b>: ' + esc(TRAITS[x].desc)).join(' ') : 'Passa sopra un tratto per leggerne l\'effetto. Alcuni tratti si escludono a vicenda.') + '</p></div>' +
-        '<div class="field"><span class="fhead">Caratteristiche <em class="fcount">Totale <b id="attrSum">' + sum + '</b></em><em class="fcount">Media <b id="attrAvg">' + (sum / D.attrs.length).toFixed(1).replace('.', ',') + '</b></em></span>' +
-          '<div class="edstats">' + radarHTML(t) + '<div class="presets"><span class="help">Profili pronti</span>' + PRESETS.map(([n], k) => '<button class="btn sm" type="button" data-e="preset" data-v="' + k + '">' + esc(n) + '</button>').join('') + '<button class="btn sm" type="button" data-e="avg">Tutti a 5</button><button class="btn sm" type="button" data-e="rattr">Casuali</button></div></div>' +
-          '<div class="attrgrid">' + D.attrs.map((a) => '<label for="ea-' + a.id + '" title="' + esc((D.attrDesc || {})[a.id] || '') + '">' + a.name + '</label><input type="range" min="1" max="10" id="ea-' + a.id + '" data-k="' + a.id + '" value="' + t.attr[a.id] + '" style="--v:' + t.attr[a.id] + '"><output class="' + (t.attr[a.id] >= 8 ? 'hi' : t.attr[a.id] <= 3 ? 'lo' : '') + '">' + t.attr[a.id] + '</output>').join('') + '</div>' +
-          '<p class="help" id="attrHelp">' + esc((D.attrDesc || {}).for || '') + '</p></div>' +
-        '<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:14px"><button class="btn danger ghost" type="button" data-e="del">Elimina concorrente</button><button class="btn primary" type="button" data-close>Fatto</button></div>' +
-        '<div class="confirm" id="delConfirm" hidden>Eliminare ' + esc(t.name || 'questo concorrente') + '? <button class="btn danger sm" type="button" data-e="delyes">Elimina</button></div>' +
+        '<section class="ed-chi"><div class="field ed-genere"><span>Genere (per le frasi)</span><div class="seg" role="group" aria-label="Genere">' + ['M', 'F', 'N'].map((g) => '<button type="button" data-e="g" data-v="' + g + '" aria-pressed="' + (t.gender === g) + '">' + G3(g, 'Lui', 'Lei', 'Neutro') + '</button>').join('') + '</div></div>' +
+          '<div class="field ed-squadra"><label for="e-team">Squadra</label><div class="ed-num"><button type="button" data-sq="-1" aria-label="Squadra precedente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg></button><input type="number" id="e-team" min="1" max="99" value="' + t.team + '"><button type="button" data-sq="1" aria-label="Squadra successiva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button></div></div></section>' +
+        '<section class="ed-tratti"><h3 class="fhead">Tratti <em class="fcount"><b>' + t.traits.length + '</b> su 3</em></h3><div class="traitpick">' + D.traits.map((x) => { const on = t.traits.includes(x.id), cl = !on && clashOf(t, x.id); const off = !on && (t.traits.length >= 3 || cl); return '<button type="button" data-e="trait" data-v="' + x.id + '" aria-pressed="' + on + '"' + (off ? ' disabled' : '') + ' title="' + esc(cl ? 'In contrasto con ' + TRAITS[cl].name : x.desc) + '"' + (cl ? ' class="clash"' : '') + '>' + esc(x.name) + '</button>'; }).join('') + '</div><p class="traitdesc" id="traitDesc">' + (t.traits.length ? t.traits.map((x) => '<b>' + esc(TRAITS[x].name) + '</b>: ' + esc(TRAITS[x].desc)).join(' ') : 'Passa sopra un tratto per leggerne l\'effetto. Alcuni tratti si escludono a vicenda.') + '</p></section>' +
+        '<section class="ed-numeri"><h3 class="fhead">Caratteristiche</h3>' +
+          '<div class="presets" role="group" aria-label="Profili pronti"><span class="et">Profili pronti</span>' + PRESETS.map(([n], k) => '<button class="btn sm" type="button" data-e="preset" data-v="' + k + '">' + esc(n) + '</button>').join('') + '<button class="btn sm" type="button" data-e="avg">Tutti a 5</button><button class="btn sm" type="button" data-e="rattr">Casuali</button></div>' +
+          '<div class="edstats">' + radarHTML(t) + '<p class="ed-conti"><em class="fcount">Totale <b id="attrSum">' + sum + '</b></em> <em class="fcount">Media <b id="attrAvg">' + (sum / D.attrs.length).toFixed(1).replace('.', ',') + '</b></em></p></div>' +
+          '<div class="attrgrid">' + D.attrs.map((a) => '<div class="attr"><label for="ea-' + a.id + '" title="' + esc((D.attrDesc || {})[a.id] || '') + '">' + a.name + '</label><input type="range" min="1" max="10" id="ea-' + a.id + '" data-k="' + a.id + '" value="' + t.attr[a.id] + '" style="--v:' + t.attr[a.id] + '"><output class="' + (t.attr[a.id] >= 8 ? 'hi' : t.attr[a.id] <= 3 ? 'lo' : '') + '">' + t.attr[a.id] + '</output></div>').join('') + '</div>' +
+          '<p class="help" id="attrHelp">' + esc((D.attrDesc || {}).for || '') + '</p></section>' +
+        '<div class="ed-fondo"><button class="btn danger ghost" type="button" data-e="del">Elimina concorrente</button><button class="btn primary lg" type="button" data-close>Fatto</button></div>' +
+        // la conferma prende il posto di «Fatto»: le due cose non stanno mai una accanto all'altra
+        '<div class="confirm" id="delConfirm" role="group" aria-label="Conferma eliminazione" hidden><b style="--n:' + (10 + (t.name || 'questo concorrente').length) + '">Eliminare ' + esc(t.name || 'questo concorrente') + '?</b> <button class="btn" type="button" data-e="delno">No, resta</button> <button class="btn danger" type="button" data-e="delyes">Elimina</button></div>' +
       '</div>';
   }
   let prevAttr = {};
@@ -1200,16 +1301,18 @@
       case 'rattr': D.attrs.forEach((a) => (t.attr[a.id] = 1 + Math.floor(Math.random() * 10))); break;
       case 'avg': D.attrs.forEach((a) => (t.attr[a.id] = 5)); break;
       case 'preset': { const pr = PRESETS[+b.dataset.v][1]; D.attrs.forEach((a) => (t.attr[a.id] = pr[a.id] || 4)); break; }
-      case 'del': $('#delConfirm').hidden = false; return;
-      case 'delyes': { const i0 = S.cast.indexOf(t); S.cast = S.cast.filter((x) => x.id !== t.id); save(); $('#editDlg').close(); renderCast(); toast(t.name + ' eliminat' + G3(t.gender, 'o', 'a', 'ə') + '.', { label: 'Annulla', fn: () => { S.cast.splice(Math.min(i0, S.cast.length), 0, t); rerender(new Set([t.id])); save(); } }); return; }
+      case 'del': $('#delConfirm').hidden = false; $('#delConfirm').scrollIntoView({ block: 'nearest' }); $('#delConfirm [data-e="delno"]').focus({ preventScroll: true }); return;
+      case 'delno': $('#delConfirm').hidden = true; $('#editBody [data-e="del"]').focus({ preventScroll: true }); return;
+      case 'gira': { const n = S.cast[(S.cast.indexOf(t) + +b.dataset.v + S.cast.length) % S.cast.length]; lasciaEditor(); editId = n.id; editTeam0 = n.team; renderEditor(); voltaPagina($('#editDlg'), +b.dataset.v); $('#editBody [data-e="gira"][data-v="' + b.dataset.v + '"]').focus(); return; }
+      case 'delyes': { const i0 = S.cast.indexOf(t); S.cast = S.cast.filter((x) => x.id !== t.id); tieniScelta(i0); save(); $('#editDlg').close(); renderCast(); toast(t.name + ' eliminat' + G3(t.gender, 'o', 'a', 'ə') + '.', { label: 'Annulla', fn: () => { S.cast.splice(Math.min(i0, S.cast.length), 0, t); rerender(new Set([t.id])); save(); } }); return; }
       default: return;
     }
     // i valori cambiano con un'animazione del radar, invece di saltare
-    const old = /preset|avg|rattr/.test(b.dataset.e) ? radarPts(Object.assign({}, t, { attr: Object.assign({}, prevAttr) }), 84) : null;
+    const old = /preset|avg|rattr/.test(b.dataset.e) ? radarPts(Object.assign({}, t, { attr: Object.assign({}, prevAttr) })) : null;
     save(); renderEditor();
     if (old && !AN.reduced) {
-      const to = radarPts(t, 84), poly = $('#radarPoly'), dots = $$('#editBody .rp'), t0 = performance.now();
-      const step = (now) => { const k = Math.min(1, (now - t0) / 420), e2 = 1 - Math.pow(1 - k, 3); const pts = to.map((p, j) => [old[j][0] + (p[0] - old[j][0]) * e2, old[j][1] + (p[1] - old[j][1]) * e2]); if (poly) poly.setAttribute('points', pts.map((p) => p.map((x) => x.toFixed(1)).join(',')).join(' ')); dots.forEach((c, j) => { c.setAttribute('cx', pts[j][0].toFixed(1)); c.setAttribute('cy', pts[j][1].toFixed(1)); }); if (k < 1) requestAnimationFrame(step); };
+      const to = radarPts(t), poly = $('#radarPoly'), dots = $$('#editBody .rp'), t0 = performance.now();
+      const step = (now) => { const k = Math.min(1, (now - t0) / 420), e2 = 1 - Math.pow(1 - k, 3); const pts = to.map((p, j) => [old[j][0] + (p[0] - old[j][0]) * e2, old[j][1] + (p[1] - old[j][1]) * e2]); if (poly) poly.setAttribute('points', radarStar(pts)); dots.forEach((c, j) => { c.setAttribute('cx', pts[j][0].toFixed(1)); c.setAttribute('cy', pts[j][1].toFixed(1)); }); if (k < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
       $$('#editBody .attrgrid output').forEach((o, k) => o.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 300, delay: k * 18 }));
     }
@@ -1217,13 +1320,13 @@
   });
   $('#editDlg').addEventListener('input', (e) => {
     const t = S.cast.find((x) => x.id === editId); if (!t) return;
-    if (e.target.id === 'e-name') { t.name = e.target.value.slice(0, 40); $('#h-edit').textContent = t.name || 'Senza nome'; }
-    else if (e.target.id === 'e-team') { const v = Math.round(+e.target.value); if (v >= 1 && v <= 99) { t.team = v; t.color = teamColor(v); const av = $('#editBody .profhead .av'); if (av) av.style.setProperty('--c', t.color); } }
+    if (e.target.id === 'e-name') { t.name = e.target.value.slice(0, 40); $('#edNome').textContent = t.name || 'Senza nome'; $('#edNome').parentElement.style.setProperty('--n', (t.name || 'Senza nome').length); }
+    else if (e.target.id === 'e-team') { const v = Math.round(+e.target.value); if (v >= 1 && v <= 99) { t.team = v; t.color = teamColor(v); $('#edSquadra').textContent = 'Squadra ' + v; $('#editBody').style.setProperty('--c', t.color); $('#editBody .fin-figura').style.setProperty('--c', t.color); const av = $('#editBody .fin-figura .av'); if (av) av.style.setProperty('--c', t.color); } }
     else if (e.target.dataset.k) {
       const v = +e.target.value, o = e.target.nextElementSibling; t.attr[e.target.dataset.k] = v; o.textContent = v; o.className = v >= 8 ? 'hi' : v <= 3 ? 'lo' : '';
       e.target.style.setProperty('--v', v);
       const sm = D.attrs.reduce((s2, a) => s2 + t.attr[a.id], 0); $('#attrSum').textContent = sm; $('#attrAvg').textContent = (sm / D.attrs.length).toFixed(1).replace('.', ',');
-      updateRadar(t); const dot = $('#editBody .rp[data-k="' + e.target.dataset.k + '"]'); if (dot && !AN.reduced) dot.animate([{ r: 3 }, { r: 6 }, { r: 3 }], { duration: 260 });
+      updateRadar(t); const dot = $('#editBody .rp[data-k="' + e.target.dataset.k + '"]'); if (dot && !AN.reduced) dot.animate([{ r: 4 }, { r: 15 }, { r: 4 }], { duration: 260 });
       $('#attrHelp').textContent = (D.attrDesc || {})[e.target.dataset.k] || '';
     }
     save();
@@ -1234,7 +1337,9 @@
   });
   $('#editDlg').addEventListener('focusin', (e) => { const b = e.target.closest('[data-e="trait"]'); if (b) { const x = TRAITS[b.dataset.v]; $('#traitDesc').innerHTML = '<b>' + esc(x.name) + '</b>: ' + esc(x.desc); } });
   let editTeam0 = null;
-  $('#editDlg').addEventListener('close', () => {
+  // dentro una finestra si passa al concorrente accanto senza chiuderla: la pagina gira (la grafica sta in 72-concorrente.css)
+  function voltaPagina(d, verso) { d.scrollTop = 0; d.classList.remove('entra', 'gira'); if (AN.reduced) return; d.style.setProperty('--verso', verso); void d.offsetWidth; d.classList.add('gira'); clearTimeout(voltaPagina.t); voltaPagina.t = setTimeout(() => d.classList.remove('gira'), 620); }
+  function lasciaEditor() {
     if (curView !== 'cast') return;
     const t = S.cast.find((x) => x.id === editId);
     const tile = t && $('.tile[data-id="' + CSS.escape(t.id) + '"]');
@@ -1243,7 +1348,8 @@
     else if (S.settings.view === 'team' && t.team !== editTeam0) rerender(new Set([t.id]));
     else { refreshTile(t.id); updateCounts(); }
     const el = t && $('.tile[data-id="' + CSS.escape(t.id) + '"]'); if (el && !AN.reduced) { el.classList.add('fresh'); setTimeout(() => el.classList.remove('fresh'), 1200); }
-  });
+  }
+  $('#editDlg').addEventListener('close', lasciaEditor);
 
   // elenco incollato
   $('#btnBulk').addEventListener('click', () => { $('#bulkMsg').textContent = ''; $('#bulkDlg').showModal(); $('#bulkText').focus(); });
@@ -1306,9 +1412,11 @@
   });
 
   /* ---------------- archivio dei risultati ---------------- */
+  // la tinta, il timbro e il colore del testo di un'arena addosso a un pezzo solo (71-strumenti.js prepara --sig-… e --ink-…)
+  const vesteArena = (id) => '--h:' + THEMES[id].hue + ';--sig:var(--sig-' + THEMES[id].id + ');--key-ink:var(--ink-' + THEMES[id].id + ',#0a0a0c)';
   async function renderArchive() {
     const entries = await REPLAY.list();
-    $('#archiveList').innerHTML = entries.length ? entries.map((e) => '<article class="archive-entry" data-replay="' + esc(e.id) + '">' +
+    $('#archiveList').innerHTML = entries.length ? entries.map((e) => '<article class="archive-entry" data-replay="' + esc(e.id) + '" style="' + vesteArena(e.theme) + '">' +
       '<label class="archive-select"><input type="checkbox" data-compare value="' + esc(e.id) + '"> Confronta</label>' +
       '<label>Nome della partita<input data-title maxlength="100" value="' + esc(e.title || THEMES[e.theme].name + ' · ' + e.seed) + '"></label>' +
       '<p class="help">' + esc(new Date(e.createdAt).toLocaleString('it-IT')) + ' · ' + e.count + ' concorrenti · ' + plural(e.days, 'giorno', 'giorni') + ' · ' + esc(THEMES[e.theme].name) + (e.adult ? ' · 18+' : '') + '</p>' +
@@ -1376,11 +1484,17 @@
       const entries = await Promise.all(ids.map((id) => REPLAY.entry(id)));
       if (entries.some((e) => !e)) throw new Error('Una delle partite non è disponibile.');
       if (entries.some((e) => e.result.adult) && !S.settings.adult) throw new Error('Attiva i contenuti 18+ prima di confrontare questi replay.');
-      const headers = entries.map((e) => '<th scope="col">' + esc(e.title || e.result.seed) + '</th>').join('');
-      const rows = [['Arena', (r) => THEMES[r.theme].name], ['Seme', (r) => r.seed], ['Concorrenti', (r) => r.tributes.length], ['Durata', (r) => plural(r.days, 'giorno', 'giorni')],
-        ['Vittoria', (r) => r.winners.map((id) => r.tributes.find((t) => t.id === id).name).join(', ')], ['Eliminazioni attribuite', (r) => r.stats.killDeaths], ['Eliminazioni dell’arena', (r) => r.stats.envDeaths], ['Eventi', (r) => r.stats.events]];
-      $('#archiveComparison').innerHTML = '<div class="tablewrap" tabindex="0" role="region" aria-label="Confronto delle partite"><table><caption>Confronto delle partite selezionate</caption><thead><tr><th scope="col">Dato</th>' + headers + '</tr></thead><tbody>' +
-        rows.map(([label, get]) => '<tr><th scope="row">' + label + '</th>' + entries.map((e) => '<td>' + esc(get(e.result)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+      const lato = (fn) => entries.map(fn), veste = lato((e) => vesteArena(e.result.theme));
+      const headers = lato((e, i) => '<th scope="col" style="' + veste[i] + '"><i aria-hidden="true">' + 'AB'[i] + '</i>' + esc(e.title || e.result.seed) + '</th>');
+      // [voce, valore, unità]: i numeri si affrontano, il resto si legge e basta
+      const rows = [['Arena', (r) => THEMES[r.theme].name], ['Vittoria', (r) => r.winners.map((id) => r.tributes.find((t) => t.id === id).name).join(', ')],
+        ['Concorrenti', (r) => r.tributes.length], ['Durata', (r) => r.days, (n) => n === 1 ? 'giorno' : 'giorni'], ['Eliminazioni attribuite', (r) => r.stats.killDeaths], ['Eliminazioni dell’arena', (r) => r.stats.envDeaths], ['Eventi', (r) => r.stats.events], ['Seme', (r) => r.seed]];
+      $('#archiveComparison').innerHTML = '<div class="tablewrap" tabindex="0" role="region" aria-label="Confronto delle partite"><table class="scontro"><caption>Confronto delle partite selezionate</caption><thead><tr>' + headers[0] + '<th scope="col">Dato</th>' + headers[1] + '</tr></thead><tbody>' +
+        rows.map(([label, get, unit]) => {
+          const v = lato((e) => get(e.result)), num = typeof v[0] === 'number', max = num ? Math.max(1, ...v) : 1;
+          const celle = v.map((x, i) => '<td' + (num && x > v[1 - i] ? ' class="piu"' : '') + ' style="' + veste[i] + (num ? ';--v:' + (x / max).toFixed(3) : '') + '">' + (num ? '<b>' + x + '</b>' + (unit ? ' <small>' + unit(x) + '</small>' : '') : esc(x)) + '</td>');
+          return '<tr class="' + (num ? 'cf-num' : 'cf-' + label.toLowerCase()) + '">' + celle[0] + '<th scope="row">' + label + '</th>' + celle[1] + '</tr>';
+        }).join('') + '</tbody></table></div>';
       $('#archiveMsg').textContent = 'Confronto aggiornato.';
     } catch (e) { $('#archiveMsg').textContent = e.message; }
   });
@@ -1388,9 +1502,9 @@
   /* =============== ARENA =============== */
   function renderArena() {
     $('#arenaSub').textContent = 'Ogni arena ha luoghi, armi, pericoli e disastri propri. In tutto ' + (COUNTS.written != null ? COUNTS.written : COUNTS.events) + ' eventi scritti a mano' + (COUNTS.combined ? ' (più ' + COUNTS.combined + ' combinati dai luoghi del mondo)' : '') + ' e ' + COUNTS.disasters + ' disastri, più quelli che scrivi tu.';
-    $('#themeList').innerHTML = D.themes.map((t) => posterHTML(t, S.settings.theme === t.id)).join('');
+    $('#themeList').innerHTML = D.themes.map(arenaVoceHTML).join('');
     radioFocus($('#themeList'));
-    AN.tilt($('#themeList'), '.poster-card');
+    zonaScelta = null; renderArenaNome();
     renderDifficulty();
     $('#maxDays').value = S.settings.maxDays; $('#maxDaysOut').textContent = S.settings.maxDays; rangeFill($('#maxDays'));
     $('#seed').value = S.settings.seed;
@@ -1400,6 +1514,21 @@
     renderPreview(); renderCustomForm(); renderCustomList(); renderStartSum();
     requestAnimationFrame(() => centerPoster($('#themeList [aria-checked="true"]'), false));
   }
+  // il nome dell'arena sopra al mondo 3D, con le sue zone: sceglierne una ci porta la camera
+  function renderArenaNome() {
+    const t = THEMES[S.settings.theme], box = $('#arenaNome'), pezzi = t.name.split(' — '), parole = pezzi[0].split(' ');
+    const zone = window.LOS_GEOGRAPHY.describe(t, arenaOf(t.id));
+    box.style.setProperty('--n', Math.max(...parole.map((p) => p.length))); box.style.setProperty('--righe', parole.length);
+    box.innerHTML = '<h2 class="an-nome" aria-label="' + esc(t.name) + '">' + parole.map((p) => '<span>' + esc(p) + '</span>').join(' ') + '</h2>' + (pezzi[1] ? '<span class="an-coda" aria-hidden="true">' + esc(pezzi[1]) + '</span>' : '') +
+      '<p class="an-tag">' + esc(t.tag) + '</p>' +
+      '<div class="an-zone" role="group" aria-label="Le zone: sceglierne una la inquadra">' + zone.map((z, i) => '<button type="button" data-zona="' + i + '" aria-pressed="false"><i>' + (i + 1) + '</i>' + esc(capFirst(stripArt(z.name))) + '</button>').join('') + '</div>';
+  }
+  let zonaScelta = null;
+  function scegliZona(i) { zonaScelta = i; $$('#arenaNome [data-zona]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.zona === i))); $$('#arenaPreview .zc').forEach((c, k) => c.classList.toggle('mirata', k === i)); ponte('zona', i); }
+  $('#arenaNome').addEventListener('click', (e) => { const b = e.target.closest('[data-zona]'); if (b) scegliZona(zonaScelta === +b.dataset.zona ? null : +b.dataset.zona); });
+  // la zona scelta resta scelta anche quando la pagina si riscrive da capo o il 3D si riaccende
+  function rifaiArena() { const z = zonaScelta; renderArena(); if (z != null) scegliZona(z); }
+  document.addEventListener('los:mondo', (e) => { if (e.detail && e.detail.attivo && curView === 'arena' && zonaScelta != null) scegliZona(zonaScelta); });
   // la guida dell'arena: intestazione illustrata e cinque capitoli (mappa, clima, minacce, zaino, anteprima)
   const ATL = window.LOS_ATLAS;
   let dxCh = 'mappa', sampleN = 0, dzOpen = null, dzAll = false, dzQuery = '', invSel = 'arma';
@@ -1481,7 +1610,7 @@
 
   /* ----- Clima: ogni meteo con i suoi effetti veri ----- */
   function fxChips(fx, m) {
-    const out = [], add = (txt, tone) => out.push('<li class="fx ' + tone + '">' + (tone === 'good' ? '↑' : tone === 'bad' ? '↓' : '•') + ' ' + txt + '</li>');
+    const out = [], add = (txt, tone) => out.push('<li class="fx ' + tone + '">' + (tone === 'good' ? '+' : tone === 'bad' ? '−' : '•') + ' ' + txt + '</li>');
     const f = fx || {};
     if (f.forage) f.forage > 1 ? add('Più cibo da trovare', 'good') : add('Cibo più scarso', 'bad');
     if (f.food) f.food > 1 ? add('La fame cresce in fretta', 'bad') : add('La fame si sente meno', 'good');
@@ -1490,7 +1619,7 @@
     if (f.lethal) f.lethal > 1 ? add('Scontri più letali', 'bad') : add('Scontri meno letali', 'good');
     if (f.stl) f.stl > 1 ? add('Agguati più facili', 'neutral') : add('Difficile nascondersi', 'neutral');
     if (f.beast) f.beast > 1 ? add('Pericoli più attivi', 'bad') : add('Pericoli più tranquilli', 'good');
-    if (f.trap) add('Trappole più efficaci', 'neutral');
+    if (f.trap) add(f.trap > 1 ? 'Trappole più efficaci' : 'Trappole meno efficaci', 'neutral');
     if (f.fame) f.fame > 1 ? add('Più attenzione del pubblico', 'good') : add('Il pubblico guarda altrove', 'neutral');
     if (f.storm) add('Tempesta nelle zone aperte', 'bad');
     // un indicatore che non cala da solo, con il meteo favorevole sale solo più piano
@@ -1567,7 +1696,10 @@
       const cast = (S.cast.length >= 4 ? S.cast.slice(0, 8) : L.randomCast(8, 'anteprima', 2));
       const r = L.simulate({ cast, theme: t.id, seed: 'anteprima-' + t.id + (sampleN ? '-' + sampleN : ''), difficulty: 'normale', teamsAllied: false });
       const all = r.phases.flatMap((p) => p.events).filter((e) => !e.note);
-      evs = [all.find((e) => e.cat === 'kill' || e.cat === 'death'), all.find((e) => e.cat === 'ally'), all.find((e) => e.cat === 'item' || e.cat === 'none')].filter(Boolean).map((e) => evHTML(e, r.tributes, t, false, true));
+      // un'uscita di scena, un'alleanza, un oggetto; se uno manca il posto lo prende il primo fatto che resta
+      const scelti = [], uno = () => true;
+      for (const f of [(e) => e.cat === 'kill' || e.cat === 'death', (e) => e.cat === 'ally', (e) => e.cat === 'item' || e.cat === 'none', uno, uno, uno]) { const e = scelti.length < 3 && all.find((x) => !scelti.includes(x) && f(x)); if (e) scelti.push(e); }
+      evs = all.filter((e) => scelti.includes(e)).map((e) => evHTML(e, r.tributes, t, false, true));
     } catch (e) { evs = []; }
     return chHead('Un assaggio', S.cast.length >= 4 ? 'Tre momenti da una partita breve con i primi concorrenti del tuo cast.' : 'Tre momenti da una partita breve con concorrenti casuali.') +
       '<div class="tv"><div class="tv-top"><span class="onair"><span class="rec"></span>In diretta</span><span class="tv-arena">' + ART.icon(t.id, 14) + ' ' + esc(t.name) + '</span></div>' +
@@ -1594,7 +1726,7 @@
       const card = $('#dzWrap .dzc.open'); if (card) { if (!AN.reduced) card.querySelector('.dzc-more').animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out' }); card.scrollIntoView({ block: 'nearest', behavior: AN.reduced ? 'auto' : 'smooth' }); }
       return;
     }
-    if (e.target.closest('[data-dz-all]')) { dzAll = true; refreshThreats(); return; }
+    if (e.target.closest('[data-dz-all]')) { const n = $$('#dzWrap .dzc-btn').length; dzAll = true; refreshThreats(); const b = $$('#dzWrap .dzc-btn')[n]; if (b) b.focus({ preventScroll: true }); return; }
     const sl = e.target.closest('[data-inv]');
     if (sl) {
       invSel = sl.dataset.inv; $$('#arenaPreview [data-inv]').forEach((b) => b.setAttribute('aria-pressed', b === sl));
@@ -1623,20 +1755,14 @@
     S.settings.theme = b.dataset.theme; save(); setHue(S.settings.theme);
     $$('#themeList [data-theme]').forEach((x) => x.setAttribute('aria-checked', x === b));
     radioFocus($('#themeList'));
-    renderDifficulty(); renderPreview(); renderStartSum(); renderCustomForm(); renderCustomList(); renderAdult();
-    centerPoster(b, true);
-    if (!AN.reduced) b.animate([{ scale: '1' }, { scale: '.96' }, { scale: '1.02' }, { scale: '1' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1.3)' });
+    zonaScelta = null; renderArenaNome(); renderDifficulty(); renderPreview(); renderStartSum(); renderCustomForm(); renderCustomList(); renderAdult();
+    centerPoster(b, true); ponte('arena', S.settings.theme);
   });
   // sul telefono le locandine scorrono in orizzontale: la scelta resta al centro
   function centerPoster(el, smooth) {
     const box = $('#themeList'); if (!el || box.scrollWidth <= box.clientWidth + 2) return;
     box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: smooth && !AN.reduced ? 'smooth' : 'auto' });
   }
-  $('.apick-nav').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-dir]'); if (!b) return;
-    const box = $('#themeList'), card = box.querySelector('.poster-card');
-    box.scrollBy({ left: +b.dataset.dir * (card ? card.offsetWidth + 12 : box.clientWidth * 0.8), behavior: AN.reduced ? 'auto' : 'smooth' });
-  });
   $('#diffSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.settings.difficulty = b.dataset.v; save(); $$('#diffSeg button').forEach((x) => x.setAttribute('aria-checked', x === b)); radioFocus($('#diffSeg')); renderStartSum(); });
   $('#maxDays').addEventListener('input', (e) => { S.settings.maxDays = +e.target.value; $('#maxDaysOut').textContent = e.target.value; rangeFill(e.target); save(); renderStartSum(); });
   function rangeFill(r) { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); }
@@ -1656,9 +1782,9 @@
   }
   $('#adult').addEventListener('change', (e) => {
     if (e.target.checked) { e.target.checked = false; $('#adultConfirm').hidden = false; $('#adultYes').focus(); return; }
-    S.settings.adult = false; save(); renderArena();
+    S.settings.adult = false; save(); rifaiArena();
   });
-  $('#adultYes').addEventListener('click', () => { S.settings.adult = true; save(); renderArena(); toast('Contenuti 18+ attivi per le prossime partite.'); });
+  $('#adultYes').addEventListener('click', () => { S.settings.adult = true; save(); rifaiArena(); toast('Contenuti 18+ attivi per le prossime partite.'); });
   $('#adultNo').addEventListener('click', () => { $('#adultConfirm').hidden = true; });
   $('#teamWin').addEventListener('change', (e) => { S.settings.teamWin = e.target.checked; save(); if (e.target.checked && nTeams() < 2) toast('Con una sola squadra la vittoria di squadra finisce subito: dividi il cast in più squadre.'); });
 
@@ -1745,6 +1871,7 @@
     const run = S.run, stored = persistRun(run, SIM);
     if (typeof studio !== 'undefined' && studio) studio.recordResult(cfg, SIM, run.replayId, stored);
     save();
+    runSim.nuova = SIM; // la scena apre con l'arrivo dei concorrenti
     if (location.hash === '#diretta') route(); else location.hash = '#diretta';
     return true;
   }
@@ -1796,7 +1923,9 @@
     const echo = ((e.echo || []).length ? '<ul class="echo">' + e.echo.map((x) => '<li class="' + (x.cls || '') + '">' + fix(x.html) + '</li>').join('') + '</ul>' : '') +
       (e.reason ? '<details class="event-reason"><summary>Il contesto</summary><p>' + esc(e.reason) + '</p></details>' : '');
     const pin = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5C3.5 9.5 8 14.5 8 14.5S12.5 9.5 12.5 6A4.5 4.5 0 0 0 8 1.5zm0 6.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4z"/></svg>';
-    const place=e.place?(e.place.zone!=null?'<span class="event-place">'+pin+esc(capFirst(stripArt(theme.lex.luogo[e.place.zone]||'Zona')))+'</span>':'<span class="event-place">'+pin+'Zone diverse</span>'):'';
+    // il luogo è un comando: riporta la camera su quel fatto (o, senza 3D, apre la sua zona sulla mappa)
+    const zona=e.place&&e.place.zone!=null?pin+esc(capFirst(stripArt(theme.lex.luogo[e.place.zone]||'Zona'))):'';
+    const place=e.place?(!zona?'<span class="event-place">'+pin+'Zone diverse</span>':plain||tributes?'<span class="event-place">'+zona+'</span>':'<button type="button" class="event-place" data-guarda="'+e.place.seq+'" title="Rivedi nell\'arena">'+zona+'</button>'):'';
     return '<div class="ev c-' + cat + (!tributes && (S.followed || []).some((id) => e.ids.includes(id)) ? ' followed' : '') + (e.deaths.length ? ' lethal' : '') + (e.dono ? ' ev-dono' : '') + (e.mentor ? ' ev-mentor ' + (e.obeys ? 'ev-ok' : 'ev-ko') : '') + (anim ? ' in fx-' + cat + (e.sponsor ? ' fx-sponsor' : '') : '') + '"'+(e.place?' data-map-step="'+e.place.seq+'"':'')+' style="--cc:var(--c-' + cat + ');--d:' + (delay || 0) + 'ms">' + avs + '<div class="evbody">' + (chip || place ? '<div class="ev-meta">' + chip + place + '</div>' : '') + (why ? '<span class="why' + (e.test ? (e.test.pass ? ' ok' : ' ko') : '') + '">' + why + '</span>' : '') + '<p>' + fix(e.html) + '</p>' + echo + '</div><span class="ev-mark" aria-hidden="true">' + (IC[cat] || '') + '</span></div>';
   }
   function timelineHTML(P, i, seenAt, hideFuture) {
@@ -1835,6 +1964,7 @@
     ['echo', 'place', 'why', 'faces'].forEach((k) => body.classList.toggle('no-' + k, !r[k]));
   }
   function renderLive(fromRoute) {
+    if (!fromRoute) { clearTimeout(letturaT); scorreAlle = 0; } // si cambia fase: la pagina torna in cima da sola, e quello scorrimento non è lettura
     $('#liveEmpty').hidden = !!SIM; $('#liveBody').hidden = !SIM;
     if (!SIM) return;
     const theme = resultTheme(SIM), soft = !!theme.soft;
@@ -1846,21 +1976,20 @@
     let visibleEvents = followedEvents.filter((e) => e.note || !evFilter || evMatch(e, evFilter));
     if (R0.order === 'gravi') visibleEvents = visibleEvents.map((e, k) => [e, k]).sort((a, b) => (Number(!!b[0].note) - Number(!!a[0].note)) || (b[0].deaths.length - a[0].deaths.length) || (Number(b[0].cat === 'betray') - Number(a[0].cat === 'betray')) || (a[1] - b[1])).map((x) => x[0]);
     const forward = !fromRoute && i === lastRendered + 1;
-    lastRendered = i;
+    if (i !== lastRendered) { mostraMomento(null); if (window.LOS_PALCO) window.LOS_PALCO.via(); } // didascalia e cartellone della fase di prima se ne vanno con lei, anche se la partita va da sola
+    lastRendered = i; const debutto = i === 0 && runSim.nuova === SIM; // la partita comincia adesso: i conti partono da tutti
 
     $('#bcArena').innerHTML = ART.icon(theme.id, 14) + ' ' + esc(theme.name) + (SIM.adult ? ' <span class="bc-18">18+</span>' : '');
-    const bcs = $('#bcScene'); if (bcs.dataset.t !== theme.id) { bcs.innerHTML = ART.scene(theme.id); bcs.dataset.t = theme.id; }
     const prevAlive = i > 0 ? P[i - 1].snap.alive.length : total;
-    AN.field(bcs, theme.id, { intensity: AN.intensityFor(ph.kind, ph.snap.alive.length / total) });
-    AN.phaseFx($('.broadcast'), ph.kind, theme.id, forward, { deaths: ph.kind === 'fallen' ? ph.deaths.length : 0 });
-    if (forward) {
-      // i cartelli: il calendario che gira quando cambia il giorno, la fascia del disastro, i volti dello scontro finale
+    const mondo3 = document.documentElement.classList.contains('col-mondo'), PL = window.LOS_PALCO; let cartello = 0;
+    if (forward && PL && !AN.reduced && curView === 'diretta') { // l'ospite di una festa può essere altrove mentre la partita va avanti
+      // i cartelloni: il calendario che gira quando cambia il giorno, la fascia del disastro, i volti dello scontro finale
       const prev = i > 0 ? P[i - 1] : null, cal = calOf(theme);
       if (ph.kind === 'finale' && P.findIndex((x) => x.kind === 'finale') === i) {
         const left = (prev ? prev.snap.alive : ph.snap.alive).slice(0, 6);
-        AN.card($('.broadcast'), '<div class="stc-in"><span class="stc-k">Scontro finale</span><div class="stc-faces">' + left.map((id) => avHTML(BY[id])).join('') + '</div></div>', 'stc-fin', 1800);
-      } else if (ph.kind === 'dis') AN.card($('.broadcast'), '<div class="stc-in"><span class="stc-k">Disastro</span><b class="stc-t">' + esc(ph.title) + '</b></div>', 'stc-dis', 1600);
-      else if (prev && ph.day !== prev.day && ph.kind !== 'fallen') AN.card($('.broadcast'), '<div class="stc-in stc-cal"><span class="stc-k">' + esc(cal.unit) + '</span><span class="stc-num"><b class="o">' + prev.day + '</b><b class="n">' + ph.day + '</b></span>' + (ph.meteo && ph.meteo.n ? '<span class="stc-sub">' + esc(ph.meteo.n) + '</span>' : '') + '</div>', 'stc-day', 1600);
+        const vv = document.createElement('div'); vv.innerHTML = left.map((id) => avHTML(BY[id])).join(''); cartello = 1500; PL.finBoard([...vv.children]);
+      } else if (ph.kind === 'dis') { cartello = 1350; PL.disBoard(ph.title); }
+      else if (prev && ph.day !== prev.day && ph.kind !== 'fallen') { cartello = 1150; PL.dayBoard(cal.unit, prev.day, ph.day, (ph.meteo && ph.meteo.n) || ''); }
     }
     const hideTotal = S.settings.hideFuture && S.run.seen < P.length - 1;
     const info = phaseInfo(P, i, theme, hideTotal), maxD = runMaxDays();
@@ -1868,16 +1997,19 @@
     $('#bcLimit').hidden = !maxD;
     if (maxD) $('#bcLimit').textContent = 'Limite: ' + maxD + ' ' + calOf(theme).units;
     $('#bcKind').textContent = info.kicker;
-    $('#phTitle').textContent = info.title; if (forward) AN.kinetic($('#phTitle'), ph.kind === 'dis' ? 'shake' : ph.kind === 'n' ? 'fade' : 'drop');
+    const dopo = Math.max(0, cartello - 300); // titolo e righe entrano mentre il cartellone se ne va
+    $('#phTitle').removeAttribute('aria-label'); $('#phTitle').textContent = info.title; $('#phTitle').style.setProperty('--dopo', dopo + 'ms'); if (forward) AN.kinetic($('#phTitle'), ph.kind === 'dis' ? 'shake' : ph.kind === 'n' ? 'fade' : 'drop');
     $('#phIntro').textContent = ph.intro || '';
-    if (forward) AN.countTo($('#aliveBig'), ph.snap.alive.length, { from: prevAlive, dur: 1100 }); else $('#aliveBig').textContent = ph.snap.alive.length; $('#aliveTot').textContent = '/' + total;
+    AN.countTo($('#aliveBig'), ph.snap.alive.length, { from: forward && !mondo3 ? prevAlive : ph.snap.alive.length, dur: 1100 }); // anche fermo: un conto ancora in corso si interrompe
+    $('#aliveTot').textContent = '/' + total;
     $('#aliveLbl').textContent = soft ? 'ancora in gioco' : 'superstiti';
     const deadNow = SIM.tributes.filter((t) => !t.alive && t.deathPhase <= i).sort((a, b) => a.order - b.order);
     const newly = new Set(ph.kind === 'fallen' ? [] : ph.events.flatMap((e) => e.deaths));
-    $('#tally').innerHTML = deadNow.map((t) => '<i class="d' + (newly.has(t.id) && forward ? ' new' : '') + '" title="' + esc(t.name) + '"></i>').join('') + '<i></i>'.repeat(total - deadNow.length);
+    $('#tally').innerHTML = deadNow.map((t) => '<i class="d' + (newly.has(t.id) && (forward || debutto) ? ' new' : '') + '" title="' + esc(t.name) + '"></i>').join('') + '<i></i>'.repeat(total - deadNow.length);
 
-    $('#timeline').innerHTML = timelineHTML(P, i, S.run.seen, S.settings.hideFuture);
-    const cur = $('#timeline .tph.cur'); if (cur) { const tl = $('#timeline'); tl.scrollLeft = Math.max(0, cur.offsetLeft - tl.clientWidth / 2); }
+    const tl = $('#timeline'), eraQui = tl.contains(document.activeElement);
+    tl.innerHTML = timelineHTML(P, i, S.run.seen, S.settings.hideFuture);
+    const cur = $('.tph.cur', tl); if (cur) { if (eraQui) cur.focus({ preventScroll: true }); tl.scrollLeft = Math.max(0, cur.offsetLeft - tl.clientWidth / 2); }
 
     // contenuto
     if (ph.kind === 'fallen') {
@@ -1886,7 +2018,7 @@
     } else {
       const why = ph.kind === 'finale' && P.findIndex((x) => x.kind === 'finale') === i ? '<div class="ev note finale-why"><p><b>Perché lo scontro finale.</b> ' + esc(finaleReason(P, theme)) + '</p></div>' : '';
       const empty = evFilter ? '<div class="ev-empty"><p>Nessun evento di questo tipo in questa fase.</p><button type="button" class="btn sm" data-evf="">Mostra tutti</button></div>' : '<p class="help">Nessun evento per i concorrenti seguiti in questa fase. Puoi seguirne uno dalla sua scheda o disattivare il filtro nelle opzioni.</p>';
-      $('#phBody').innerHTML = why + (visibleEvents.filter((e) => !e.note).length || !evFilter ? visibleEvents.map((e, k) => evHTML(e, null, theme, forward, false, Math.min(k * 90, 1800))).join('') : '') + (!visibleEvents.filter((e) => !e.note).length && (evFilter || S.settings.followOnly) ? empty : '');
+      $('#phBody').innerHTML = why + (visibleEvents.filter((e) => !e.note).length || !evFilter ? visibleEvents.map((e, k) => evHTML(e, null, theme, forward, false, dopo + Math.min(k * 90, 1800))).join('') : '') + (!visibleEvents.filter((e) => !e.note).length && (evFilter || S.settings.followOnly) ? empty : '');
       if (R0.context) $$('#phBody .event-reason').forEach((d) => (d.open = true));
     }
     renderSide(i);
@@ -1898,9 +2030,9 @@
       const cards = $$('#phBody .ev');
       visibleEvents.forEach((e, k) => {
         const c = cards[k]; if (!c) return;
-        const at = Math.min(k * 90, 1800) + 260;
+        const at = dopo + Math.min(k * 90, 1800) + 260;
         setTimeout(() => {
-          if (!c.isConnected) return;
+          if (!c.isConnected || curView !== 'diretta') return;
           if (e.test) { const w = c.querySelector('.why'); AN.dice(w, e.test.roll, e.test.dc, e.test.pass); }
           if (e.cat === 'love') AN.domBurst(c, 'hearts', 7);
           else if (e.cat === 'heal') AN.domBurst(c, 'heal', 5);
@@ -1911,6 +2043,10 @@
       });
     }
 
+    // la fase va in scena nel mondo 3D (dopo l'eventuale cartello a tutto schermo)
+    lettura = null; const nuova = debutto; runSim.nuova = null; contoIn = null;
+    const inScena = (forward || nuova) && mondo3 && !AN.reduced && ph.kind !== 'fallen' && prevAlive > ph.snap.alive.length; if (inScena) preparaConto(i, prevAlive);
+    if (!ponte('fase', SIM, i, { avanti: forward, nuova, ritardo: cartello, tempo: playing ? Math.max(500, phaseReadDelay(ph, S.settings.speed, S.settings.adaptivePlay) - cartello) : 0, morbida: soft }) && inScena) chiudiConto();
     const last = i === P.length - 1;
     $('#prevBtn').disabled = i === 0;
     $('#nextLbl').textContent = last ? 'Esito' : 'Avanti';
@@ -1921,6 +2057,68 @@
     publishState();
     save();
   }
+  /* il numero dei superstiti scende con le morti che si vedono: parte da quanti erano, cala a ogni pedina che cade; se la scena
+     salta (si legge, si va avanti, si torna indietro) arriva subito al valore giusto */
+  let contoIn = null;
+  function preparaConto(i, da) {
+    contoIn = { i, da, via: new Set(), chi: new Set(SIM.phases[i].events.flatMap((e) => e.deaths)) }; $('#aliveBig').textContent = da;
+    $$('#tally .new').forEach((b) => (b.className = 'attesa'));
+  }
+  function calaConto(id) {
+    const c = contoIn; if (!c || !c.chi.has(id) || c.via.has(id)) return; c.via.add(id); const n = c.da - c.via.size, box = $('.dr-conto');
+    $('#aliveBig').textContent = n; const b = $('#tally .attesa'); if (b) b.className = 'd new'; box.classList.remove('colpo'); void box.offsetWidth; box.classList.add('colpo'); if (c.via.size >= c.chi.size) chiudiConto();
+  }
+  function chiudiConto() { if (!contoIn || !SIM) return; const c = contoIn; contoIn = null; $('#aliveBig').textContent = SIM.phases[c.i].snap.alive.length; $$('#tally .attesa').forEach((b) => (b.className = 'd new')); }
+  document.addEventListener('los:caduto', (e) => { if (contoIn && e.detail.fase === contoIn.i) calaConto(e.detail.id); });
+  document.addEventListener('los:stato', (e) => { if (contoIn && e.detail.fase === contoIn.i) chiudiConto(); });
+  /* il testo e la scena si parlano: la camera mostra un fatto e la sua riga si accende; chi scorre il racconto porta la camera
+     sul fatto che sta leggendo; il luogo di un fatto è un comando che lo fa rivedere */
+  let lettura = null, letturaT = 0, scorreAlle = 0, momentoT = 0;
+  // quando la partita va da sola il racconto scorre con lei, ma non se la mano di chi legge è sulla pagina
+  let scesa = false, manoAlle = -1e9;
+  ['wheel', 'touchmove'].forEach((n) => document.addEventListener(n, () => { manoAlle = performance.now(); scesa = false; }, { passive: true }));
+  const fattoDi = (seq) => (SIM ? SIM.phases[S.run.phase || 0].events.find((e) => e.place && e.place.seq === +seq) : null);
+  const rigaDi = (ev) => (ev && ev.place ? $('#phBody .ev[data-map-step="' + ev.place.seq + '"]') : null);
+  function mostraMomento(ev, ms) {
+    const box = $('#momento'); clearTimeout(momentoT); $$('#phBody .in-scena').forEach((r) => r.classList.remove('in-scena'));
+    if (!ev || curView !== 'diretta') { box.classList.remove('on'); return; }
+    const r = rigaDi(ev), soft = !!resultTheme(SIM).soft, cat = ev.cat || 'none'; if (r) { r.classList.add('in-scena'); if (playing && performance.now() - manoAlle > 6000) { scesa = true; r.scrollIntoView({ block: 'center', behavior: AN.reduced ? 'auto' : 'smooth' }); } }
+    box.className = 'dr-momento c-' + cat + (ev.deaths.length ? ' lethal' : ''); box.style.setProperty('--cc', 'var(--c-' + cat + ')');
+    box.innerHTML = (CAT[cat][0] ? '<span class="cat">' + IC[cat] + CAT[cat][soft ? 1 : 0] + '</span>' : '') + '<p>' + ev.html.replace(/<b class="nm"[^>]*>/g, '<b>') + '</p>';
+    void box.offsetWidth; box.classList.add('on'); momentoT = setTimeout(() => { box.classList.remove('on'); if (r) r.classList.remove('in-scena'); }, ms || 2000);
+  }
+  document.addEventListener('los:momento', (e) => {
+    if (!SIM) return; const d = e.detail || {}; mostraMomento(d.ev, d.ms);
+    const r = d.occhi && curView === 'diretta' ? rigaDi(d.ev) : null; if (r && window.LOS_PALCO && window.LOS_PALCO.killCut) window.LOS_PALCO.killCut(r);
+  });
+  function guardaLettura() {
+    if (curView !== 'diretta' || !SIM || playing) return;
+    const righe = $$('#phBody .ev[data-map-step]'); if (!righe.length) return;
+    const sc = $('#liveScena').getBoundingClientRect(), H = window.innerHeight, sopra = sc.width > window.innerWidth * 0.8 ? Math.max(0, sc.bottom) : 0, riga = sopra + (H - sopra) * 0.4;
+    let piu = null, d = 1e9; righe.forEach((r) => { const q = r.getBoundingClientRect(), k = q.top > riga ? q.top - riga : q.bottom < riga ? riga - q.bottom : 0; if (k < d) { d = k; piu = r; } });
+    const ev = piu && piu.getBoundingClientRect().top - riga < 120 ? fattoDi(piu.dataset.mapStep) : null;
+    if (ev === lettura) return; lettura = ev; ponte('evento', ev, {}); $$('#phBody .in-lettura').forEach((r) => r.classList.remove('in-lettura')); if (ev) piu.classList.add('in-lettura');
+  }
+  const gesto = () => { scorreAlle = performance.now(); };
+  ['wheel', 'touchmove'].forEach((n) => window.addEventListener(n, gesto, { passive: true }));
+  window.addEventListener('keydown', (e) => { if (['PageDown', 'PageUp', 'Home', 'End', 'ArrowDown', 'ArrowUp'].includes(e.key)) gesto(); });
+  // solo lo scorrimento di chi legge: quello fatto dalla pagina non deve interrompere la regia
+  window.addEventListener('scroll', (e) => { if (curView !== 'diretta' || performance.now() - scorreAlle > 900 || (e.target !== document && !(e.target.classList && e.target.classList.contains('dr-testo')))) return; scorreAlle = performance.now(); clearTimeout(letturaT); letturaT = setTimeout(guardaLettura, 160); }, { passive: true, capture: true });
+  $('#phBody').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-guarda]'); if (!b) return; const ev = fattoDi(b.dataset.guarda); if (!ev) return;
+    stopPlay(); lettura = ev; mapSelection = ev.place.zone; if (sideTab === 'map') renderSide(S.run.phase);
+    if (ponte('evento', ev, { rifai: true })) { const sc = $('#liveScena').getBoundingClientRect(); if (sc.bottom < 80 || sc.top > window.innerHeight - 80) $('#liveScena').scrollIntoView({ block: 'nearest', behavior: AN.reduced ? 'auto' : 'smooth' }); }
+    else { sideTab = 'map'; renderSide(S.run.phase); apriLato(true); }
+  });
+  // chi tocca il mondo: una pedina apre la scheda, una zona si inquadra, la giostra dei trofei gira
+  document.addEventListener('los:pedina', (e) => { const id = e.detail.id; if (curView === 'cast') scegliConc(id); else if (SIM && BY[id]) openProfile(id); });
+  document.addEventListener('los:zona', (e) => {
+    const z = e.detail.zona; if (curView === 'arena') { if (z != null && THEMES[S.settings.theme]) scegliZona(zonaScelta === z ? null : z); return; }
+    if (curView !== 'diretta' || !SIM) return; const era = e.detail.vai && window.LOS_PONTE && window.LOS_PONTE.stato.zona === z; if (e.detail.vai) ponte('zona', era ? null : z); mapSelection = era ? null : z;
+    if (largo()) { if (mapSelection != null) { sideTab = 'map'; apriLato(true, latoDaZona || !lato); } else if (latoDaZona) apriLato(false); }
+    if (sideTab === 'map') renderSide(S.run.phase);
+  });
+  document.addEventListener('los:giostra', (e) => { if (curView === 'trofei') girarTrofei(e.detail.d); });
   /* =============== TELECRONACA E PUBBLICO =============== */
   const TC = window.LOS_TELECRONACA;
   const tcCtx = () => ({ BY, soft: !!resultTheme(SIM).soft, mentore: S.run && S.run.gioco ? S.run.gioco.mentore : null, memoria: S.run && S.run.cfg ? S.run.cfg.memoria : null });
@@ -1929,6 +2127,8 @@
     if (!TC || !SIM) { box.hidden = true; return; }
     const lines = TC.commento(SIM, i, tcCtx());
     box.hidden = false;
+    // sul telefono le due voci si danno il cambio: con la riproduzione accesa il giro dura quanto la fase, così si leggono tutte e due
+    box.style.setProperty('--giro', (playing ? Math.min(9600, phaseReadDelay(SIM.phases[i], S.settings.speed, S.settings.adaptivePlay)) : 9600) + 'ms');
     box.innerHTML = '<span class="pc-on" aria-hidden="true">In onda</span>' + lines.map((l) => '<p class="pc-line pc-' + l.voce + '"><b class="pc-who">' + esc(l.nome) + '</b><span class="pc-say">' + l.html + '</span></p>').join('');
   }
   function chatHTML(i) {
@@ -1972,7 +2172,7 @@
     if (PT && SIM && fest) {
       const alive = SIM.phases[Math.min(S.run.phase || 0, SIM.phases.length - 1)].snap.alive;
       h.hidden = false; gb.hidden = false; h.dataset.run = String(S.run.cfg.seed);
-      h.innerHTML = '<div class="pt-festa"><small>Modalità festa' + (FS.code ? ' · stanza ' + esc(FS.code) : '') + '</small><ol>' + fest.map((p) => { const c = p.campione && BY[p.campione]; return '<li class="pf-pl' + (S.run.ospite && p.remoto === FS.gid ? ' me' : '') + (p.remoto && (FS.role === 'host' ? !online(p.remoto) : p.online === false) ? ' off' : '') + '" style="--pc:' + esc(p.colore || '#888') + '"><b class="pf-nm">' + esc(p.nome) + '</b>' + (c ? avHTML(c, { dead: !alive.includes(c.id) }) + '<span class="pf-ch">' + esc(c.name) + '</span>' : '<span class="pf-ch">senza campione</span>') + '<em>' + p.crediti + ' cr</em></li>'; }).join('') + '</ol>' + myBetsHTML() + '</div>';
+      h.innerHTML = '<div class="pt-festa"><small>Modalità festa' + (FS.code ? ' · stanza ' + esc(FS.code) : '') + '</small><ol>' + fest.map((p) => { const c = p.campione && BY[p.campione]; return '<li class="pf-pl' + (S.run.ospite && p.remoto === FS.gid ? ' me' : '') + (p.remoto && (FS.role === 'host' ? !online(p.remoto) : p.online === false) ? ' off' : '') + '" style="--pc:' + esc(p.colore || '#888') + ';--n:' + String(p.nome || '').length + ';--k:' + String(p.crediti).length + '"><b class="pf-nm">' + esc(p.nome) + '</b>' + (c ? avHTML(c, { dead: !alive.includes(c.id) }) + '<span class="pf-ch">' + esc(c.name) + '</span>' : '<span class="pf-ch">senza campione</span>') + '<em>' + p.crediti + '<small> cr</small></em></li>'; }).join('') + '</ol>' + myBetsHTML() + '</div>';
       return;
     }
     if (!PT || !SIM || !g) { h.hidden = true; gb.hidden = true; return; }
@@ -2008,7 +2208,7 @@
   const atEdge = () => S.run && (S.run.phase || 0) >= (S.run.seen || 0);
   function moodHTML(t, i) {
     const v = PT.vit(SIM, i, t.id), inv = (SIM.phases[i].snap.inv[t.id] || []).map((x) => x.n);
-    return 'Salute <b>' + v[0] + '</b> · Energia <b>' + v[1] + '</b> · Morale <b>' + v[2] + '</b> · Cibo <b>' + v[3] + '</b>' + (inv.length ? '<br>Ha con sé: ' + inv.slice(0, 4).map(esc).join(', ') : '');
+    return ['Salute', 'Energia', 'Morale', 'Cibo'].map((n, k) => '<span class="nb">' + n + ' <b>' + v[k] + '</b>' + (k < 3 ? ' ·' : '') + '</span>').join(' ') + (inv.length ? '<br>Ha con sé: ' + inv.slice(0, 4).map(esc).join(', ') : '');
   }
   // prima di mostrare la fase k: all'alba l'ordine del mentore e le puntate (col ritmo «regista» anche al tramonto)
   // prima di ogni fase nuova: le scelte dell'alba (e del tramonto), poi l'eventuale prova giocata
@@ -2103,7 +2303,7 @@
         options: A.map((id) => ({ value: id, html: avHTML(BY[id]) + '<b class="sc-l">' + esc(BY[id].name) + '</b><small class="sc-s">Salute ' + PT.vit(SIM, i, id)[0] + '</small>' })), skip: 'Annulla' });
       if (!who) return;
       const t = BY[who.value], price = (x) => PT.prezzo(SIM, i, who.value, x);
-      const d = await PT.chiedi({ kicker: 'Sponsor · ' + t.name, title: 'Che cosa mandi?', faces: avHTML(t), text: moodHTML(t, i) + '<br>Arriverà nella prossima fase. Crediti: <b>' + wallet.crediti + '</b>', cls: 'sc-gift',
+      const d = await PT.chiedi({ kicker: 'Sponsor · ' + t.name, title: 'Che cosa mandi?', faces: avHTML(t), text: moodHTML(t, i) + '<br>Arriverà nella prossima fase.', credits: wallet.crediti, cls: 'sc-gift',
         options: PT.DONI.map((x) => ({ value: x.k, label: x.label, sub: x.sub, cost: price(x) + ' cr', disabled: price(x) > wallet.crediti })), skip: 'Annulla' });
       if (!d) return;
       const cost = price(PT.DONI.find((x) => x.k === d.value)), before = S.run.cfg.interventi || [];
@@ -2182,9 +2382,9 @@
   $('#sideBody').addEventListener('click', (e) => {
     const vote = e.target.closest('[data-vote]'); if (vote && SIM) { if (S.run && S.run.ospite) guestVote(vote.dataset.vote); else voteFor(vote.dataset.vote); return; }
     const zone=e.target.closest('[data-map-zone]');
-    if(zone&&SIM){mapSelection=zone.dataset.mapZone==='all'?null:+zone.dataset.mapZone;renderSide(S.run.phase);$('#sideBody').scrollTop=0;$('#sideBody .map-node[data-map-zone="'+mapSelection+'"]')?.focus({preventScroll:true});return;}
+    if(zone&&SIM){const era=mapSelection;mapSelection=zone.dataset.mapZone==='all'?null:+zone.dataset.mapZone;renderSide(S.run.phase);ponte('zona',mapSelection);$('#sideBody').scrollTop=0;$('#sideBody .map-node[data-map-zone="'+(mapSelection==null?era:mapSelection)+'"]')?.focus({preventScroll:true});return;}
     const event=e.target.closest('[data-map-event]');
-    if(event&&SIM){const ev=SIM.phases[S.run.phase].events[+event.dataset.mapEvent];if(!ev?.place)return;stopPlay();if(S.settings.followOnly&&!ev.ids.some(id=>(S.followed||[]).includes(id))){S.settings.followOnly=false;renderLive(true);}const card=$('#phBody [data-map-step="'+ev.place.seq+'"]');if(card){card.tabIndex=-1;card.scrollIntoView({block:'center',behavior:AN.reduced?'auto':'smooth'});card.focus({preventScroll:true});}return;}
+    if(event&&SIM){const ev=SIM.phases[S.run.phase].events[+event.dataset.mapEvent];if(!ev?.place)return;stopPlay();if(S.settings.followOnly&&!ev.ids.some(id=>(S.followed||[]).includes(id))){S.settings.followOnly=false;renderLive(true);}const card=$('#phBody [data-map-step="'+ev.place.seq+'"]');if(card){if(!largo())apriLato(false);card.tabIndex=-1;card.scrollIntoView({block:'center',behavior:AN.reduced?'auto':'smooth'});card.focus({preventScroll:true});}return;}
     const nn = e.target.closest('[data-net-node]');
     if (nn && SIM) { const id = nn.dataset.netNode; netSel = netSel === id ? null : id; renderSide(S.run.phase); const back = $('#sideBody .net [data-net-node="' + CSS.escape(id) + '"]'); if (back) back.focus({ preventScroll: true }); return; }
     const b = e.target.closest('[data-net]'); if (!b || !SIM) return;
@@ -2206,7 +2406,27 @@
   $('#sideBody').addEventListener('focusin', (e) => { const g = e.target.closest('.net .node'); if (g) netFocus(g.dataset.netNode); });
   $('#sideBody').addEventListener('mouseleave', () => netFocus(null));
   $('#sideBody').addEventListener('keydown', (e) => { const g = e.target.closest('.net .node'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
-  $('.stabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !SIM) return; sideTab = b.dataset.s; renderSide(S.run.phase); });
+  $('.stabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !SIM) return; if (lato && sideTab === b.dataset.s) return apriLato(false); sideTab = b.dataset.s; renderSide(S.run.phase); apriLato(true); });
+  /* il pannello di servizio è un cassetto: fuori restano le linguette. Toccarne una la apre, ritoccarla la richiude; toccare una
+     zona nel mondo apre la sua scheda, e lasciarla la rimette via (solo se c'è posto per tutti e due) */
+  let lato = window.innerWidth >= 1720, latoDaZona = false;
+  $('.salta').addEventListener('click', (e) => { e.preventDefault(); $('#contenuto').focus(); });
+  // la scena ferma di cast e arena viene coperta dalla pagina che le sale sopra: se il fuoco ci torna con la tastiera, si risale a mostrarla
+  document.addEventListener('focusin', (e) => {
+    const el = e.target; if (!el.matches(':focus-visible') || el.closest('dialog')) return;
+    let s = el.parentElement; while (s && getComputedStyle(s).position !== 'sticky') s = s.parentElement;
+    if (!s) return;
+    const r = el.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (h && !s.contains(h) && !h.closest('.testa, .molo, .passi, .player')) window.scrollTo({ top: window.scrollY + s.parentElement.getBoundingClientRect().top, behavior: 'auto' });
+  });
+  const largo = () => window.innerWidth >= 1000;
+  function apriLato(v, daZona) {
+    lato = !!v; latoDaZona = !!(v && daZona); $('#liveBody').classList.toggle('lato-aperto', lato);
+    $$('.stabs button').forEach((b) => b.setAttribute('aria-expanded', String(lato && b.dataset.s === sideTab))); coperto();
+  }
+  function coperto() { $('.dr-testo').inert = lato && !largo(); }
+  apriLato(lato); window.addEventListener('resize', coperto);
+  $('#liveLato').addEventListener('keydown', (e) => { if (e.key === 'Escape' && lato) { e.stopPropagation(); apriLato(false); $('.stabs [aria-selected="true"]').focus(); } });
   function go(k) { if (!SIM || (S.run.gioco && PT.aperto())) return; S.run.phase = Math.max(0, Math.min(SIM.phases.length - 1, k)); renderLive(false); if (playing) schedulePlay(); }
   let gate = false;
   async function next() {
@@ -2216,7 +2436,8 @@
     if (S.run.gioco && PT) { gate = true; try { await processActions(); await beforePhase(S.run.phase + 1); } finally { gate = false; } if (!SIM) return; }
     go(S.run.phase + 1);
     if (S.run.phase >= SIM.phases.length - 1) stopPlay();
-    if (window.scrollY > 300 && !playTimer) $('.broadcast').scrollIntoView({ behavior: AN.reduced ? 'auto' : 'smooth' });
+    const col = $('.dr-testo'), chi = col.scrollTop > 0 ? col : window;
+    if ((chi === col ? col.scrollTop : window.scrollY) > 200 && (!playTimer || scesa)) { scesa = false; chi.scrollTo({ top: 0, behavior: AN.reduced ? 'auto' : 'smooth' }); }
   }
   function phaseReadDelay(ph, speed, adaptive) {
     if (!adaptive) return SPEED[speed] || SPEED.normale;
@@ -2229,7 +2450,9 @@
   function stopPlay() { playing = false; if (playTimer) { clearTimeout(playTimer); playTimer = null; } if ($('#playIcon')) syncPlay(); }
   function schedulePlay() {
     if (playTimer) clearTimeout(playTimer);
-    playTimer = setTimeout(() => { playTimer = null; if (playing) next(); }, phaseReadDelay(SIM.phases[S.run.phase], S.settings.speed, S.settings.adaptivePlay));
+    const ms = Math.round(phaseReadDelay(SIM.phases[S.run.phase], S.settings.speed, S.settings.adaptivePlay));
+    $('#playBtn').setAttribute('data-ms', ms); // quanto manca alla fase dopo: la banda su «Avanti» si riempie in questo tempo
+    playTimer = setTimeout(() => { playTimer = null; if (playing) next(); }, ms);
   }
   function startPlay() { stopPlay(); if (!SIM || (S.run && S.run.ospite) || document.hidden || S.run.phase >= SIM.phases.length - 1) return; playing = true; schedulePlay(); syncPlay(); }
   $('#nextBtn').addEventListener('click', () => { if (gate) return; stopPlay(); next(); });
@@ -2244,14 +2467,14 @@
     if (sg) { const key = { densSeg: 'density', sizeSeg: 'size', orderSeg: 'order' }[sg.parentElement.id]; S.settings.read = readPrefs(Object.assign({}, S.settings.read, { [key]: sg.dataset.v })); save(); if (SIM) renderLive(true); else syncReadControls(); }
   });
   $('#rbPanel').addEventListener('change', (e) => { const c = e.target.closest('[data-read]'); if (!c) return; S.settings.read = readPrefs(Object.assign({}, S.settings.read, { [c.dataset.read]: c.checked })); save(); if (SIM) renderLive(true); });
-  $('#phBody').addEventListener('click', (e) => { const f = e.target.closest('.ev-empty [data-evf]'); if (f) { evFilter = null; if (SIM) renderLive(true); } });
+  $('#phBody').addEventListener('click', (e) => { const f = e.target.closest('.ev-empty [data-evf]'); if (f) { evFilter = null; if (SIM) renderLive(true); const b = $('#rbChips [data-evf=""]'); if (b) b.focus({ preventScroll: true }); } });
   ['hideFuture', 'adaptivePlay', 'reduceMotion', 'followOnly'].forEach((key) => $('#' + key).addEventListener('change', (e) => {
     S.settings[key] = e.target.checked; save();
     if (key === 'reduceMotion') AN.setReduced(S.settings.reduceMotion);
     if (SIM && curView === 'diretta') renderLive(true);
     if (playing) schedulePlay();
   }));
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopPlay(); stopHomeLoop(); } else if (curView === 'home') renderHome(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopPlay(); stopHomeLoop(); } else if (curView === 'home') startHomeLoop(); });
   $('#timeline').addEventListener('click', (e) => { const b = e.target.closest('.tph'); if (!b) return; stopPlay(); lastRendered = -2; go(+b.dataset.k); });
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || $('#v-diretta').hidden || /input|textarea|select/i.test(e.target.tagName) || $$('dialog').some((d) => d.open)) return;
@@ -2289,26 +2512,32 @@
     const panel = (k, html) => '<section class="pf-panel" role="tabpanel" id="pfp-' + k + '" aria-labelledby="pft-' + k + '"' + (profTab === k ? '' : ' hidden') + '>' + html + '</section>';
     const sec = (title, body, extra) => '<section class="pf-sec"><h3>' + title + (extra ? ' <small>' + extra + '</small>' : '') + '</h3>' + body + '</section>';
     const nowPanel = dead
-      ? '<div class="pf-death"><span class="pf-kick">' + esc((soft ? 'Uscit' + G3(t.gender, 'o', 'a', 'ə') : G3(t.gender, 'Morto', 'Morta', 'Mortə')) + ' · ' + outWhen) + '</span><p>' + linkify(t.deathHtml || '') + '</p>' +
-        (t.deathCause && causeTxt(t, theme) ? '<p class="pf-cause"><span>Causa</span> ' + esc(causeTxt(t, theme)) + '</p>' : '') +
-        ((t.killerIds || []).length ? '<div class="pf-killers"><span>Per mano di</span>' + t.killerIds.filter((k) => BY[k]).map((k) => '<button type="button" class="pf-person" data-prof="' + esc(k) + '">' + avHTML(BY[k]) + '<b>' + esc(BY[k].name) + '</b></button>').join('') + '</div>' : '') + '</div>'
+      ? '<div class="pf-death"><span class="pf-kick" style="--n:' + (outWhen.length + 8) + '">' + esc((soft ? 'Uscit' + G3(t.gender, 'o', 'a', 'ə') : G3(t.gender, 'Morto', 'Morta', 'Mortə')) + ' · ' + outWhen.replace(/atto (\d)/, 'atto\u00a0$1')) + '</span><p>' + linkify(t.deathHtml || '') + '</p>' +
+        (t.deathCause && causeTxt(t, theme) ? '<p class="pf-cause"><span>Causa</span> <b style="--n:' + causeTxt(t, theme).length + '">' + esc(causeTxt(t, theme)) + '</b></p>' : '') +
+        ((t.killerIds || []).length ? '<div class="pf-killers"><span>Per mano di</span>' + t.killerIds.filter((k) => BY[k]).map((k) => '<button type="button" class="pf-person" data-prof="' + esc(k) + '">' + avHTML(BY[k]) + '<b style="--n:' + BY[k].name.length + '">' + esc(BY[k].name) + '</b></button>').join('') + '</div>' : '') + '</div>'
       : nowHTML(t, snap, i, theme) +
         (snap.vit && snap.vit[id] ? sec('Condizione fisica', vitalsHTML(snap.vit[id], theme) + '<div class="chips pf-st">' + (st.length ? st.map((x) => '<span class="chip st">' + esc(statusLabel(x, t, theme)) + '</span>').join('') : '<span class="chip ok">Nessun malanno</span>') + '</div>') : '') +
         sec('Zaino', bagHTML(inv, theme, t), plural(inv.length, 'oggetto', 'oggetti'));
-    const allyHTML = dead ? '' : sec('Alleanza', ally.length ? '<div class="pf-people">' + ally.map((x) => '<button type="button" class="pf-person" data-prof="' + esc(x) + '">' + avHTML(BY[x]) + '<b>' + esc(BY[x].name) + '</b></button>').join('') + '</div>' : '<p class="help">Gioca da sol' + G3(t.gender, 'o', 'a', 'ə') + ', per ora.</p>', ally.length ? plural(ally.length, 'alleato', 'alleati') + ' in gara' : '');
+    const allyHTML = dead ? '' : sec('Alleanza', ally.length ? '<div class="pf-people">' + ally.map((x) => '<button type="button" class="pf-person" data-prof="' + esc(x) + '">' + avHTML(BY[x]) + '<b style="--n:' + Math.max(Math.ceil(BY[x].name.length / 2) + 1, ...BY[x].name.split(' ').map((p) => p.length)) + '">' + esc(BY[x].name) + '</b></button>').join('') + '</div>' : '<p class="help">Gioca da sol' + G3(t.gender, 'o', 'a', 'ə') + ', per ora.</p>', ally.length ? plural(ally.length, 'alleato', 'alleati') + ' in gara' : '');
     const bondsPanel = (allyHTML + rel + people + proms) || '<p class="help">Nessun legame da raccontare.</p>';
-    const storyPanel = '<div id="profHistory"></div>' + sec('Cronaca', chronHTML(hist, theme), plural(hist.length, 'evento', 'eventi')) + diaryHTML(t, dead ? t.deathPhase : i);
-    const selfPanel = sec('Tratti', traits.length ? '<div class="pf-traits-list">' + traits.map((x) => '<div class="pf-trait"><b>' + esc(x.name) + '</b><p>' + esc(x.desc || '') + '</p></div>').join('') + '</div>' : '<p class="help">Nessun tratto: conta solo sulle caratteristiche.</p>') + attrHTML(t, theme, i, atRes);
+    const storyPanel = sec('Cronaca', chronHTML(hist, theme, id), plural(hist.length, 'evento', 'eventi')) + '<div id="profHistory"></div>';
+    const selfPanel = sec('Tratti', traits.length ? '<div class="pf-traits-list">' + traits.map((x) => '<div class="pf-trait"><b style="--n:' + x.name.length + '">' + esc(x.name) + '</b><p>' + esc(x.desc || '') + '</p></div>').join('') + '</div>' : '<p class="help">Nessun tratto: conta solo sulle caratteristiche.</p>') + attrHTML(t, theme, i, atRes) + diaryHTML(t, dead ? t.deathPhase : i);
+    const detto = status + (dead ? ' · ' + outShort.toLowerCase() : '') + (atRes && t.rank ? ' · ' + t.rank + '° posto' : '');
+    // un nome lungo di più parole va a capo nel punto migliore, mai dopo un «de» o un «di»: --n è lungo quanto il nome, --m quanto la riga più lunga
+    const pz = t.name.split(' '), riga = (k) => Math.max(pz.slice(0, k).join(' ').length, pz.slice(k).join(' ').length), peso = (k) => riga(k) + (/^(d[aei]l?|dell[aeo]|l[aeo]|e|el|al|van|von)$/i.test(pz[k - 1]) ? 4 : 0), capo = pz.reduce((m, _, k) => (k && peso(k) < peso(m) ? k : m), 1);
+    const due = pz.length < 2 ? '' : t.name.length > 12 ? 'due due-t' : t.name.length > 9 ? 'due-t' : '';
     $('#profBody').innerHTML =
-      '<div class="dh pf-dh" style="--tc:' + esc(tc) + '"><div class="pf-title">' + avHTML(t, { dead }) + '<h2 id="h-prof">' + esc(t.name) + '</h2></div><button class="iconbtn" data-close type="button" aria-label="Chiudi">✕</button>' +
-        '<div class="pf-tabs" role="tablist" aria-label="Sezioni della scheda">' + tabs.map(([k, l, n]) => '<button type="button" role="tab" id="pft-' + k + '" data-ptab="' + k + '" aria-controls="pfp-' + k + '" aria-selected="' + (profTab === k) + '" tabindex="' + (profTab === k ? 0 : -1) + '">' + esc(l) + (n ? '<span class="pf-n">' + n + '</span>' : '') + '</button>').join('') + '</div></div>' +
+      '<div class="dh pf-dh" style="--tc:' + esc(tc) + '"><h2 class="cartello" id="h-prof"><span class="' + due + '" style="--n:' + t.name.length + ';--m:' + riga(capo) + '">' + esc(pz.slice(0, capo).join(' ')) + (pz.length > 1 ? ' <br>' + esc(pz.slice(capo).join(' ')) : '') + '</span> <span class="pf-status' + (dead ? ' fuori' : winner ? ' primo' : '') + '" style="--n:' + detto.length + '">' + esc(detto) + '</span></h2><button class="fin-x" type="button" data-close aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20"/></svg></button></div>' +
+      '<aside class="fin-figura pf-hero ' + (winner ? 's-win' : dead ? 's-dead' : 's-alive') + '" style="--tc:' + esc(tc) + ';--c:' + esc(tc) + '">' + avHTML(t, { dead }) +
+        // chi è caduto ha la stampa tagliata in due: la seconda metà, spostata, è una copia
+        (dead ? '<div class="pf-meta" aria-hidden="true">' + avHTML(t, { dead }) + '</div>' : winner ? '<b class="pf-primo" aria-hidden="true">1</b>' : '') +
+        '<div class="pf-id"><p class="pf-team"><i></i>Squadra ' + t.team + '</p>' +
+          '<div class="pf-tchips">' + (traits.length ? traits.map((x) => '<span class="chip" title="' + esc(x.desc || '') + '">' + esc(x.name) + '</span>').join('') : '<span class="chip dim">Nessun tratto</span>') + '</div>' +
+          '<div class="pf-fare"><div id="profFollow" class="pf-actions"></div>' + (typeof PT !== 'undefined' && PT && S.run && S.run.gioco && atEdge() && S.run.phase < SIM.phases.length - 1 && SIM.phases[S.run.phase].snap.alive.includes(t.id) && !S.run.gioco.doni[S.run.phase + 1] ? '<button type="button" class="btn sm pf-gift" data-gift="' + esc(t.id) + '">Manda un dono</button>' : '') + (typeof CT !== 'undefined' && CT && SIM && !t.alive && t.deathPhase <= (S.run ? S.run.phase : 0) ? '<button type="button" class="btn sm pf-card" data-cart="eliminazione" data-id="' + esc(t.id) + '">Cartolina</button>' : '') + '</div></div></aside>' +
+      (SIM.tributes.length > 1 ? (() => { const all = SIM.tributes, k = all.indexOf(t), v = (n) => all[(k + n + all.length) % all.length]; return '<div class="fin-gira"><button type="button" data-gira="-1" data-id="' + esc(v(-1).id) + '" aria-label="Scheda precedente: ' + esc(v(-1).name) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><span><b>' + (k + 1) + '</b> di ' + all.length + '</span><button type="button" data-gira="1" data-id="' + esc(v(1).id) + '" aria-label="Scheda successiva: ' + esc(v(1).name) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button></div>'; })() : '') +
       '<div class="db pf-db">' +
-        '<section class="pf-hero ' + (winner ? 's-win' : dead ? 's-dead' : 's-alive') + '" style="--tc:' + esc(tc) + '">' + avHTML(t, { dead }) +
-          '<div class="pf-id"><span class="pf-status">' + esc(status) + (dead ? ' · ' + esc(outShort.toLowerCase()) : '') + (atRes && t.rank ? ' · ' + t.rank + '° posto' : '') + '</span>' +
-            '<p class="pf-team"><i></i>Squadra ' + t.team + '</p>' +
-            '<div class="pf-tchips">' + (traits.length ? traits.map((x) => '<span class="chip" title="' + esc(x.desc || '') + '">' + esc(x.name) + '</span>').join('') : '<span class="chip dim">Nessun tratto</span>') + '</div>' +
-            '<div id="profFollow" class="pf-actions"></div>' + (typeof PT !== 'undefined' && PT && S.run && S.run.gioco && atEdge() && S.run.phase < SIM.phases.length - 1 && SIM.phases[S.run.phase].snap.alive.includes(t.id) && !S.run.gioco.doni[S.run.phase + 1] ? '<button type="button" class="btn sm pf-gift" data-gift="' + esc(t.id) + '">Manda un dono</button>' : '') + (typeof CT !== 'undefined' && CT && SIM && !t.alive && t.deathPhase <= (S.run ? S.run.phase : 0) ? '<button type="button" class="btn sm pf-card" data-cart="eliminazione" data-id="' + esc(t.id) + '">Cartolina</button>' : '') + '</div></section>' +
-        '<div class="pf-kpis">' + tile(kills, soft ? 'eliminazioni' : 'uccisioni', kills ? 'hot' : '') + tile(hist.length, 'eventi vissuti') + (dead ? tile(esc(outShort), 'uscita', 'txt') : tile(ally.length, ally.length === 1 ? 'alleato in gara' : 'alleati in gara')) + tile(tests ? passed + '<small>/' + tests + '</small>' : '–', 'prove riuscite') + '</div>' +
+        '<div class="pf-kpis">' + tile(kills, kills === 1 ? (soft ? 'eliminazione' : 'uccisione') : (soft ? 'eliminazioni' : 'uccisioni'), kills ? 'hot' : '') + tile(hist.length, hist.length === 1 ? 'evento vissuto' : 'eventi vissuti') + (dead ? tile(esc(outShort).replace(/^(\D+?)\s*(\d+)$/, '<small>$1</small>$2'), 'uscita', 'txt') : tile(ally.length, ally.length === 1 ? 'alleato in gara' : 'alleati in gara')) + tile(tests ? passed + '<small>/' + tests + '</small>' : '–', 'prove riuscite') + '</div>' +
+        '<div class="pf-tabs" role="tablist" aria-label="Sezioni della scheda">' + tabs.map(([k, l, n]) => '<button type="button" role="tab" id="pft-' + k + '" data-ptab="' + k + '" aria-controls="pfp-' + k + '" aria-selected="' + (profTab === k) + '" tabindex="' + (profTab === k ? 0 : -1) + '"><span>' + esc(l) + '</span>' + (n ? '<span class="pf-n">' + n + '</span>' : '') + '</button>').join('') + '</div>' +
         panel('now', nowPanel) + panel('bonds', bondsPanel) + panel('story', storyPanel) + panel('self', selfPanel) +
       '</div>';
     if (typeof studio !== 'undefined' && studio) studio.renderProfile(t, i);
@@ -2322,21 +2551,33 @@
     const lb = vitLabels(theme), m = arenaOf(theme.id).meter;
     const rows = [['hp', lb.hp, v[0]], ['en', lb.en, v[1]], ['mo', lb.mo, v[2]], ['food', lb.food, v[3]]].map(([k, n, x]) => ({ k, n, x, w: VIT_WORD(x), bad: x < 25 }));
     if (m && v[4] >= 0) { const thr = m.thr || 60; rows.push({ k: 'pr', n: m.name, x: v[4], w: v[4] >= thr ? 'pericoloso' : v[4] >= thr * 0.6 ? 'in aumento' : 'sotto controllo', bad: v[4] >= thr, note: 'pericoloso da ' + thr }); }
-    return '<div class="pf-vit">' + rows.map((r) => '<div class="pv vbar ' + r.k + (r.bad ? ' bad' : '') + '"><div class="pv-top"><span>' + esc(r.n) + '</span><b>' + r.x + '</b><em>' + esc(r.w) + '</em></div><i><b style="width:' + r.x + '%"></b>' + (r.k === 'pr' && m ? '<u style="left:' + (m.thr || 60) + '%" title="' + esc(r.note) + '"></u>' : '') + '</i></div>').join('') + '</div>';
+    return '<div class="pf-vit">' + rows.map((r) => '<div class="pv vbar ' + r.k + (r.bad ? ' bad' : '') + '" style="--x:' + r.x + '"><div class="pv-top"><span>' + esc(r.n) + '</span><b>' + r.x + '</b><em>' + esc(r.w) + '</em></div><i><b style="width:' + r.x + '%"></b>' + (r.k === 'pr' && m ? '<u style="left:' + (m.thr || 60) + '%" title="' + esc(r.note) + '"></u>' : '') + '</i></div>').join('') + '</div>';
   }
-  function chronHTML(hist, theme) {
+  // la cronaca di chi si sta guardando (id): il giorno è una cifra gigante, le sue uccisioni si contano, la sua fine chiude la colonna
+  function chronHTML(hist, theme, id) {
     if (!hist.length) return '<p class="help">Nessun evento ancora.</p>';
+    let conto = 0, prima = '';
+    const giorno = (s) => { const m = /^(.*?)\s*(\d+)$/.exec(s); return m ? '<small>' + esc(m[1]) + '</small> <b style="--n:' + m[2].length + '">' + m[2] + '</b>' : '<b class="intero" style="--n:' + s.length + '">' + esc(s) + '</b>'; };
+    // il momento si scrive solo quando cambia
+    const voce = ({ e, inf }) => {
+      const via = (e.deaths || []).filter((x) => BY[x]), fine = via.includes(id), presi = via.filter((x) => x !== id && (BY[x].killerIds || []).includes(id)), quando = inf.short === prima ? '' : inf.short; prima = inf.short; conto += presi.length;
+      return '<li class="pf-ev' + (fine ? ' ev-fine' : presi.length ? ' ev-colpo' : via.length ? ' ev-lutto' : '') + '" style="--cc:var(--c-' + esc(e.cat || 'none') + ')">' + (quando ? '<span class="pf-when">' + esc(quando.replace(/atto (\d)/, 'atto\u00a0$1')) + '</span>' : '') +
+        (presi.length ? '<span class="pf-preda">' + presi.map((x) => avHTML(BY[x], { dead: true, btn: true })).join('') + '<span class="pf-conta"><em>' + (theme.soft ? 'Eliminazione' : 'Uccisione') + '</em> <b>' + conto + '</b></span></span>' : '') + '<p>' + linkify(e.html) + '</p></li>';
+    };
     const groups = [];
     hist.forEach(({ e, k }) => { const inf = phaseInfo(SIM.phases, k, theme, true); let g = groups[groups.length - 1]; if (!g || g.label !== inf.group.label) groups.push((g = { label: inf.group.label, items: [] })); g.items.push({ e, inf }); });
-    return '<ol class="pf-chron">' + groups.map((g) => '<li><span class="pf-day">' + esc(g.label) + '</span><ul>' + g.items.map(({ e, inf }) => '<li class="pf-ev" style="--cc:var(--c-' + esc(e.cat || 'none') + ')"><span class="pf-when">' + esc(inf.short) + '</span><p>' + linkify(e.html) + '</p></li>').join('') + '</ul></li>').join('') + '</ol>';
+    return '<ol class="pf-chron">' + groups.map((g) => '<li><span class="pf-day">' + giorno(g.label) + '</span><ul>' + g.items.map(voce).join('') + '</ul></li>').join('') + '</ol>';
   }
   function setProfTab(k, focus) {
     if (!$('#pfp-' + k)) return;
     profTab = k;
     $$('#profBody [role="tab"]').forEach((b) => { const on = b.dataset.ptab === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
     $$('#profBody .pf-panel').forEach((p) => (p.hidden = p.id !== 'pfp-' + k));
-    const dh = $('#profBody .pf-dh'), dlg = $('#profDlg'), top = $('#profBody .pf-kpis');
-    if (dh && top && dlg.scrollTop > top.offsetTop + top.offsetHeight - dh.offsetHeight) dlg.scrollTop = top.offsetTop + top.offsetHeight - dh.offsetHeight;
+    // chi ha già letto più in basso riparte dall'inizio della sezione scelta, con le linguette in cima
+    const dlg = $('#profDlg'), top = $('#profBody .pf-kpis'), y = top ? top.getBoundingClientRect().bottom - dlg.getBoundingClientRect().top + dlg.scrollTop : 0;
+    if (top && dlg.scrollTop > y) dlg.scrollTop = y;
+    // sul telefono sdraiato la sezione comincia sotto al bordo: si sale fin lì, sennò sembra che il tocco non faccia niente
+    else if (top && y > dlg.scrollTop + dlg.clientHeight - 140) dlg.scrollTo({ top: y, behavior: AN.reduced ? 'auto' : 'smooth' });
   }
   function attrHTML(t, theme, i, atRes) {
     if (!t.attr) return '';
@@ -2349,12 +2590,14 @@
     }
     const tests = total ? '<small>prove superate ' + passed + ' su ' + total + '</small>' : '';
     const key = theme ? arenaOf(theme.id).key || [] : [];
-    return '<div><div class="sub" style="margin-bottom:8px">Caratteristiche' + tests + '</div>' + (key.length ? '<p class="help keylegend"><span class="keymark">★</span> Le caratteristiche con la stella contano di più in quest\'arena.</p>' : '') + '<div class="abars">' +
-      D.attrs.map((a) => { const v = t.attr[a.id] != null ? t.attr[a.id] : 5; return '<div class="abar' + (key.includes(a.id) ? ' key' : '') + '" title="' + esc((D.attrDesc || {})[a.id] || '') + '"><span>' + (key.includes(a.id) ? '<span class="keymark">★</span> ' : '') + a.name + '</span><i><b style="width:' + v * 10 + '%" class="' + (v >= 8 ? 'hi' : v <= 3 ? 'lo' : '') + '"></b></i><em>' + v + '</em></div>'; }).join('') + '</div></div>';
+    // dalla più alta alla più bassa: una torre che dice da sola che tipo è
+    const righe = D.attrs.map((a) => ({ a, v: t.attr[a.id] != null ? t.attr[a.id] : 5 })).sort((x, y) => y.v - x.v);
+    return '<div class="pf-doti"><div class="sub">Caratteristiche ' + tests + '</div>' + (key.length ? '<p class="help keylegend"><span class="keymark">★</span> Le caratteristiche con la stella contano di più in quest\'arena.</p>' : '') + '<div class="abars">' +
+      righe.map(({ a, v }) => { return '<div class="abar' + (key.includes(a.id) ? ' key' : '') + (v >= 8 ? ' alta' : v <= 3 ? ' bassa' : '') + '" style="--v:' + v + '" title="' + esc((D.attrDesc || {})[a.id] || '') + '"><span>' + (key.includes(a.id) ? '<span class="keymark">★</span> ' : '') + a.name + '</span><i><b style="width:' + v * 10 + '%" class="' + (v >= 8 ? 'hi' : v <= 3 ? 'lo' : '') + '"></b></i><em>' + v + '</em></div>'; }).join('') + '</div></div>';
   }
   function relHTML(id, snap, dead, atRes) {
     const r = (snap.rel || {})[id]; if (!r) return '';
-    const alive = new Set(snap.alive), av = (x) => avHTML(BY[x], { btn: true });
+    const alive = new Set(snap.alive), av = (x, morto) => '<span class="relchi">' + avHTML(BY[x], { dead: !!morto, btn: true }) + '<b>' + esc(BY[x].name) + '</b></span>';
     const t = BY[id], rows = [], badges = [];
     if (r.f >= 5) badges.push('<span class="badge2 star">Beniamin' + G3(t.gender, 'o', 'a', 'ə') + ' del pubblico</span>');
     else if (r.f >= 3) badges.push('<span class="badge2 star">Popolare</span>');
@@ -2362,19 +2605,22 @@
     if (r.tr) badges.push('<span class="badge2 hot">' + G3(t.gender, 'Traditore', 'Traditrice', 'Traditorə') + '</span>');
     if (r.p && BY[r.p]) badges.push('<span class="badge2 love">In coppia</span>');
     if (!dead) {
-      if (r.p && BY[r.p]) rows.push('<div class="relrow"><span class="lbl">Ama</span>' + av(r.p) + '<span>' + esc(BY[r.p].name) + '</span></div>');
-      else if (r.lost && BY[r.lost]) rows.push('<div class="relrow"><span class="lbl">Ha perso</span>' + avHTML(BY[r.lost], { dead: true, btn: true }) + '<span>' + esc(BY[r.lost].name) + '</span></div>');
-      r.g.filter(([x]) => alive.has(x)).forEach(([x, why, v]) => rows.push('<div class="relrow"><span class="lbl">Vuole vendetta su</span>' + av(x) + '<span class="lbl">' + (why === 'kill' && v && BY[v] ? 'per ' + esc(BY[v].name) : why === 'betray' ? 'per un tradimento' : why === 'steal' ? 'per un furto' : 'per un agguato') + '</span></div>'));
+      if (r.p && BY[r.p]) rows.push('<div class="relrow r-amore"><span class="lbl">Ama</span>' + av(r.p) + '</div>');
+      else if (r.lost && BY[r.lost]) rows.push('<div class="relrow r-lutto"><span class="lbl">Ha perso</span>' + av(r.lost, true) + '</div>');
+      r.g.filter(([x]) => alive.has(x)).forEach(([x, why, v]) => rows.push('<div class="relrow r-odio"><span class="lbl">Vuole vendetta su</span>' + av(x) + '<span class="lbl perche">' + (why === 'kill' && v && BY[v] ? 'per ' + esc(BY[v].name) : why === 'betray' ? 'per un tradimento' : why === 'steal' ? 'per un furto' : 'per un agguato') + '</span></div>'));
       r.o.filter((x) => alive.has(x)).forEach((x) => rows.push('<div class="relrow"><span class="lbl">Deve un favore a</span>' + av(x) + '</div>'));
       const hunters = snap.alive.filter((x) => x !== id && snap.rel[x] && snap.rel[x].g.some(([y]) => y === id));
-      if (hunters.length) rows.push('<div class="relrow"><span class="lbl">Ricercat' + G3(t.gender, 'o', 'a', 'ə') + ' da</span>' + hunters.map(av).join('') + '</div>');
+      if (hunters.length) rows.push('<div class="relrow r-odio"><span class="lbl">Ricercat' + G3(t.gender, 'o', 'a', 'ə') + ' da</span>' + hunters.map((x) => av(x)).join('') + '</div>');
 
     }
     if (!badges.length && !rows.length) return '';
-    return '<div><div class="sub" style="margin-bottom:8px">' + (rows.length ? 'Reputazione e conti in sospeso' : 'Reputazione') + '</div>' + (badges.length ? '<div class="badges" style="margin-bottom:8px">' + badges.join('') + '</div>' : '') + (rows.length ? '<div class="rel">' + rows.join('') + '</div>' : '') + '</div>';
+    return '<div class="pf-conti"><div class="sub">' + (rows.length ? 'Reputazione e conti in sospeso' : 'Reputazione') + '</div>' + (badges.length ? '<div class="badges">' + badges.join('') + '</div>' : '') + (rows.length ? '<div class="rel">' + rows.join('') + '</div>' : '') + '</div>';
   }
 
-  $('#profDlg').addEventListener('click', (e) => { const b = e.target.closest('[data-ptab]'); if (b) setProfTab(b.dataset.ptab); });
+  $('#profDlg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ptab]'); if (b) return setProfTab(b.dataset.ptab);
+    const g = e.target.closest('[data-gira]'); if (g) { const v = g.dataset.gira; openProfile(g.dataset.id); voltaPagina($('#profDlg'), +v); const back = $('#profBody [data-gira="' + v + '"]'); if (back) back.focus({ preventScroll: true }); }
+  });
   $('#profDlg').addEventListener('keydown', (e) => {
     const b = e.target.closest('[role="tab"]'); if (!b || !/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) return;
     const all = $$('#profBody [role="tab"]'), k = all.indexOf(b); e.preventDefault();
@@ -2396,7 +2642,7 @@
     if (!list.length) return '';
     const MM = Object.assign({}, MND.mem || {}, BDS.mem || {}, soft ? Object.assign({}, MND.memSoft || {}, BDS.memSoft || {}) : {});
     const quotes = (a, b) => { const l = ((BY[a].mem || {})[b] || []).filter((m) => MM[m.k]).slice(-2).map((m) => '<li><b>' + esc(BY[a].name) + ':</b> «' + fill(MM[m.k], [a, b, m.x]) + '»</li>'); return l; };
-    return '<section class="block card"><h2>Le storie della partita</h2><p class="help" style="margin-bottom:12px">I legami che hanno segnato questa partita, tra chi c\'è ancora e chi non c\'è più.</p><div class="bstories">' +
+    return '<section class="block" data-es="storie">' + strisce('Le storie', 'della partita') + '<p class="es-dice">I legami che hanno segnato questa partita, tra chi c\'è ancora e chi non c\'è più.</p><div class="bstories">' +
       list.map((x) => {
         const [title, notes] = STORY[x.k] || [x.k, {}];
         const line = (STORY_LINE[x.k] || '{a} e {b}').replace('{a}', esc(BY[x.a].name)).replace('{b}', esc(BY[x.b].name));
@@ -2452,13 +2698,13 @@
     return (S.run.trofeiNuovi || []).map((id) => BC.TROFEI.find((t) => t.id === id)).filter(Boolean);
   }
   const trophyImg = (id) => { const T = (ART.assets.fx || {}).trofei || {}; return T[id] || T.coppa || ''; };
-  function trophyHTML(t, on, when) {
+  function trophyHTML(t, on, when, scegli) {
     const hidden = t.segreto && !on;
-    return '<li class="tr' + (on ? ' on' : '') + (hidden ? ' secret' : '') + '" data-tr="' + esc(t.id) + '" data-cat="' + esc(t.cat) + '"><span class="tr-ic" aria-hidden="true">' + (trophyImg(t.id) && !hidden ? '<img src="' + esc(trophyImg(t.id)) + '" alt="" loading="lazy">' : '') + '</span><span class="tr-tx"><b>' + (hidden ? 'Trofeo segreto' : esc(t.nome)) + '</b><small>' + (hidden ? 'Si scopre giocando.' : esc(t.desc)) + '</small>' +
-      (on && when ? '<em>' + new Date(when).toLocaleDateString('it-IT') + '</em>' : '') + '</span>' + (on && CT ? '<button type="button" class="tr-share" data-cart="trofeo" data-id="' + esc(t.id) + '" aria-label="Cartolina del trofeo ' + esc(t.nome) + '">Condividi</button>' : '') + '</li>';
+    return '<li class="tr' + (on ? ' on' : '') + (hidden ? ' secret' : '') + '" data-tr="' + esc(t.id) + '" data-cat="' + esc(t.cat) + '">' + (scegli ? '<button type="button" class="tr-b" data-trofeo="' + esc(t.id) + '" aria-pressed="' + (t.id === trofeoSel) + '">' : '') + '<span class="tr-ic" aria-hidden="true">' + (trophyImg(t.id) && !hidden ? '<img src="' + esc(trophyImg(t.id)) + '" alt="" loading="lazy">' : '') + '</span><span class="tr-tx"><b>' + (hidden ? 'Trofeo segreto' : esc(t.nome)) + '</b><small>' + (hidden ? 'Si scopre giocando.' : esc(t.desc)) + '</small>' +
+      (on && when ? '<em>' + new Date(when).toLocaleDateString('it-IT') + '</em>' : '') + '</span>' + (scegli ? '</button>' : '') + (on && CT ? '<button type="button" class="tr-share" data-cart="trofeo" data-id="' + esc(t.id) + '" aria-label="Cartolina del trofeo ' + esc(t.nome) + '">Condividi</button>' : '') + '</li>';
   }
   function resultsExtraHTML(nuovi) {
-    if (!BC || !SIM) return '';
+    if (!BC || !SIM) return { prima: '', dopo: '' };
     const theme = resultTheme(SIM), g = S.run && S.run.gioco, ctx = { soft: !!theme.soft, mentore: g && g.mentore, doni: g ? Object.values(g.doni) : [] };
     // le interviste: chi ha vinto e chi è caduto per ultimo
     const winner = SIM.winners[0], second = SIM.tributes.filter((t) => !t.alive).sort((a, b) => b.order - a.order)[0];
@@ -2466,11 +2712,12 @@
     const ivs = iv(winner, SIM.winners.length > 1 ? 'Tra chi ha vinto' : 'Chi ha vinto') + (second && second.id !== winner ? iv(second.id, theme.soft ? 'L’ultimo a uscire' : 'L’ultimo a cadere') : '');
     const ed = S.run.cfg.edizione || 1;
     const fest = g && g.festa ? g.festa : S.run.ospite && FS.stato ? { giocatori: FS.stato.giocatori || [] } : null;
-    const festaH = fest && fest.giocatori.length ? (() => { const sc = PT.punteggi(SIM, fest); return '<section class="block card fs-rank"><h2>La classifica della festa</h2><ol>' + sc.map((x, k) => '<li class="' + (k === 0 ? 'top' : '') + (S.run && S.run.ospite && x.p.remoto === FS.gid ? ' me' : '') + '" style="--pc:' + esc(x.p.colore || '#888') + '"><span class="fr-pos">' + (k + 1) + '</span><b class="fr-nm">' + esc(x.p.nome) + '</b>' + (x.campione ? avHTML(x.campione, { dead: !x.campione.alive }) + '<span class="fr-ch">' + esc(x.campione.name) + (x.win ? ' · vince' : ' · ' + x.campione.rank + 'º') + '</span>' : '<span class="fr-ch">senza campione</span>') + '<em class="fr-pt">' + x.punti + '<small> punti</small></em></li>').join('') + '</ol><p class="help">Punti: piazzamento del campione (10 per posizione guadagnata), 5 per eliminazione, 1 ogni 10 crediti, 50 se vince.</p></section>'; })() : '';
-    return festaH + (nuovi.length ? '<section class="block card tr-new"><h2>Trofei sbloccati <span>' + nuovi.length + '</span></h2><ul class="trlist">' + nuovi.map((t) => trophyHTML(t, true)).join('') + '</ul><button class="btn sm" type="button" data-bacheca="trofei">Tutti i trofei</button></section>' : '') +
-      (ivs ? '<section class="block card ivbox"><h2>Le interviste</h2>' + ivs + '</section>' : '') +
+    const festaH = fest && fest.giocatori.length ? (() => { const sc = PT.punteggi(SIM, fest); return '<section class="block fs-rank" data-es="festa">' + strisce('La classifica', 'della festa') + '<ol>' + sc.map((x, k) => '<li class="' + (k === 0 ? 'top' : '') + (S.run && S.run.ospite && x.p.remoto === FS.gid ? ' me' : '') + '" style="--pc:' + esc(x.p.colore || '#888') + '"><span class="fr-pos">' + (k + 1) + '</span><b class="fr-nm">' + esc(x.p.nome) + '</b>' + (x.campione ? avHTML(x.campione, { dead: !x.campione.alive }) + '<span class="fr-ch">' + esc(x.campione.name) + (x.win ? ' · vince' : ' · ' + x.campione.rank + 'º') + '</span>' : '<span class="fr-ch">senza campione</span>') + '<em class="fr-pt">' + x.punti + '<small> punti</small></em></li>').join('') + '</ol><p class="help">Punti: piazzamento del campione (10 per posizione guadagnata), 5 per eliminazione, 1 ogni 10 crediti, 50 se vince.</p></section>'; })() : '';
+    return { prima: festaH + (nuovi.length ? '<section class="block tr-new" data-es="trofei">' + strisce('Trofei', 'sbloccati') + '<ul class="trlist">' + nuovi.map((t) => trophyHTML(t, true)).join('') + '</ul><button class="btn sm" type="button" data-bacheca="trofei">Tutti i trofei</button></section>' : ''), dopo:
+      (ivs ? '<section class="block ivbox" data-es="interviste">' + strisce('Le interviste') + '<div class="ivs">' + ivs + '</div></section>' : '') +
+      '<section class="block posterbox" data-es="locandina">' + strisce('Locandina') + '<img id="posterImg" alt="Locandina della partita" width="1080" height="1350"><div class="row"><button class="btn" type="button" data-cart="locandina">Salva la locandina</button></div></section>' +
       postcardsHTML() +
-      '<section class="block card rematch"><h2>Rivincita' + (ed > 1 ? ' <span>edizione ' + (ed + 1) + '</span>' : '') + '</h2><p>Lo stesso cast torna nell’arena: chi è sopravvissuto porta una cicatrice e un po’ d’esperienza, chi è caduto torna con i conti in sospeso.</p><div class="row"><button class="btn primary" type="button" id="rRematch">Rivincita</button><button class="btn" type="button" data-bacheca="album">Album dei concorrenti</button></div></section>';
+      '<section class="block rematch" data-es="rivincita"><h2>Rivincita' + (ed > 1 ? ' <span>edizione ' + (ed + 1) + '</span>' : '') + '</h2><p>Lo stesso cast torna nell’arena: chi è sopravvissuto porta una cicatrice e un po’ d’esperienza, chi è caduto torna con i conti in sospeso.</p><div class="row"><button class="btn primary" type="button" id="rRematch">Rivincita</button><button class="btn" type="button" data-bacheca="album">Album dei concorrenti</button></div></section>' };
   }
   /* =============== MODALITÀ FESTA: sullo stesso telefono e online =============== */
   const FE = window.LOS_FESTA;
@@ -2482,42 +2729,53 @@
     stopPlay(); renderFesta(); const d = $('#festaDlg'); if (!d.open) d.showModal();
   }
   function castOptions(sel, taken) {
-    return '<option value="">Scegli il campione…</option>' + S.cast.map((t) => '<option value="' + esc(t.id) + '"' + (t.id === sel ? ' selected' : taken.has(t.id) ? ' disabled' : '') + '>' + esc(t.name || 'Senza nome') + ' · squadra ' + t.team + '</option>').join('');
+    return '<option value="">Chi scegli?</option>' + S.cast.map((t) => '<option value="' + esc(t.id) + '"' + (t.id === sel ? ' selected' : taken.has(t.id) ? ' disabled' : '') + '>' + esc(t.name || 'Senza nome') + ' · squadra ' + t.team + '</option>').join('');
   }
   function playersHTML() {
     const taken = new Set(FS.giocatori.map((p) => p.campione).filter(Boolean).concat(Object.values(FS.room && FS.role === 'host' ? FS.room.get().ingressi || {} : {}).map((x) => x.campione)));
-    return '<ol class="fs-players">' + FS.giocatori.map((p, i) => '<li style="--pc:' + PT.COLORI[i % PT.COLORI.length] + '"><input type="text" maxlength="24" value="' + esc(p.nome) + '" data-fs-nome="' + i + '" aria-label="Nome del giocatore ' + (i + 1) + '"><select data-fs-camp="' + i + '" aria-label="Campione di ' + esc(p.nome) + '">' + castOptions(p.campione, taken) + '</select>' +
+    // ogni giocatore è una corsia nel suo colore: il volto del campione (o il posto vuoto), il nome, la scelta
+    const volto = (p) => { const c = S.cast.find((t) => t.id === p.campione); return (c ? ' class="fs-c"' : '') + '><span class="fs-volto" aria-hidden="true">' + (c ? avHTML(c) : '?') + '</span>'; };
+    return '<div class="fs-corsie" data-n="' + FS.giocatori.length + '"><ol class="fs-players">' + FS.giocatori.map((p, i) => '<li style="--pc:' + PT.COLORI[i % PT.COLORI.length] + ';--n:' + p.nome.length + '"' + volto(p) + '<input type="text" maxlength="24" value="' + esc(p.nome) + '" data-fs-nome="' + i + '" aria-label="Nome del giocatore ' + (i + 1) + '"><select data-fs-camp="' + i + '" aria-label="Campione di ' + esc(p.nome) + '">' + castOptions(p.campione, taken) + '</select>' +
       (FS.giocatori.length > 1 ? '<button type="button" class="iconbtn" data-fs-del="' + i + '" aria-label="Togli ' + esc(p.nome) + '">✕</button>' : '') + '</li>').join('') + '</ol>' +
-      (FS.giocatori.length < 8 ? '<button type="button" class="btn sm" data-fs-add>Aggiungi un giocatore</button>' : '');
+      (FS.giocatori.length < 8 ? '<button type="button" class="btn sm" data-fs-add>Aggiungi un giocatore</button>' : '') + '</div>';
+  }
+  // l'ospite vede grande il campione che ha scelto (la foto, se c'è, arriva dalla stanza)
+  function mioHTML(id) {
+    const tree = FS.room ? FS.room.get() : {}, t = tree.cfg && tree.cfg.cast.find((x) => x.id === id);
+    return t ? avHTML(Object.assign({}, t, { img: (tree.immagini || {})[t.id] || '' })) + '<b style="--n:' + Math.max(4, ...t.name.split(/\s+/).map((w) => w.length)) + '">' + esc(t.name) + '</b>' : '<i>?</i>';
   }
   function renderFesta() {
     $$('#festaDlg [data-fs]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.fs === FS.tab)));
     let h = '';
     if (FS.tab === 'locale') {
-      h = playersHTML() + '<p class="help">Il telefono passa di mano a ogni turno. Servono almeno due giocatori, ognuno con il suo campione.</p><div class="row"><button type="button" class="btn primary lg" data-fs-start>Inizia la festa</button></div>';
+      h = playersHTML() + '<div class="fs-via"><p class="help">Lo schermo passa di mano a ogni turno. Servono almeno due giocatori, ognuno con il suo campione.</p><button type="button" class="btn primary lg" data-fs-start>Inizia la festa</button></div>';
     } else if (FS.role === 'host') {
       const ing = Object.entries(FS.room.get().ingressi || {});
       h = '<div class="fs-room"><span>Codice della stanza</span><b class="fs-code">' + esc(FS.code) + '</b><small>Gli amici aprono il gioco, scelgono «Online» → «Entra» e scrivono questo codice.</small></div>' +
-        '<h3 class="fs-h">Giocatori su questo dispositivo</h3>' + playersHTML() +
-        '<h3 class="fs-h">Amici collegati <span>' + ing.length + '</span></h3>' + (ing.length ? '<ul class="fs-guests">' + ing.map(([gid, x]) => '<li class="' + (online(gid) ? 'on' : 'off') + '"><b>' + esc(x.nome) + '</b> · ' + (x.campione && S.cast.find((t) => t.id === x.campione) ? esc(S.cast.find((t) => t.id === x.campione).name) : '<em>sta scegliendo…</em>') + '</li>').join('') + '</ul>' : '<p class="help">Nessuno ancora: aspetta che entrino.</p>') +
-        '<div class="row"><button type="button" class="btn primary lg" data-fs-start>Inizia la festa</button><button type="button" class="btn" data-fs-leave>Chiudi la stanza</button></div>';
+        '<section class="fs-qui"><h3 class="fs-h">Giocatori su questo dispositivo</h3>' + playersHTML() + '</section>' +
+        '<section class="fs-amici"><h3 class="fs-h">Amici collegati <span>' + ing.length + '</span></h3>' + (ing.length ? '<ul class="fs-guests">' + ing.map(([gid, x]) => { const c = x.campione && S.cast.find((t) => t.id === x.campione); return '<li class="' + (FS.visti[gid] && !online(gid) ? 'off' : 'on') + '">' + (c ? avHTML(c) : '') + '<b>' + esc(x.nome) + '</b> · ' + (c ? esc(c.name) : '<em>sta scegliendo…</em>') + '</li>'; }).join('') + '</ul>' : '<p class="help">Nessuno ancora: aspetta che entrino.</p>') + '</section>' +
+        '<div class="fs-via"><button type="button" class="btn primary lg" data-fs-start>Inizia la festa</button><button type="button" class="btn" data-fs-leave>Chiudi la stanza</button></div>';
     } else if (FS.role === 'guest') {
       const cfg = FS.room.get().cfg, me = (FS.room.get().ingressi || {})[FS.gid] || {};
       const taken = new Set(Object.entries(FS.room.get().ingressi || {}).filter(([g]) => g !== FS.gid).map(([, x]) => x.campione));
-      h = '<div class="fs-room"><span>Sei nella stanza</span><b class="fs-code">' + esc(FS.code) + '</b><small>' + (FS.room.get().stato ? 'La partita è cominciata.' : 'Aspetta che l’host inizi la partita.') + '</small></div>' +
+      h = '<div class="fs-mio" aria-hidden="true">' + mioHTML(me.campione) + '</div>' +
+        '<div class="fs-room"><span>Sei nella stanza</span><b class="fs-code">' + esc(FS.code) + '</b><small>' + (FS.room.get().stato ? 'La partita è cominciata.' : 'Aspetta che l’host inizi la partita.') + '</small></div>' +
         (cfg ? '<label class="field"><span>Il tuo campione</span><select data-fs-mycamp>' + '<option value="">Scegli…</option>' + cfg.cast.map((t) => '<option value="' + esc(t.id) + '"' + (t.id === me.campione ? ' selected' : taken.has(t.id) ? ' disabled' : '') + '>' + esc(t.name) + ' · squadra ' + t.team + '</option>').join('') + '</select></label>' : '<p class="help">In attesa della configurazione dall’host…</p>') +
-        '<div class="row"><button type="button" class="btn" data-fs-leave>Esci dalla stanza</button></div>';
+        '<ol class="fs-poi" aria-label="Che cosa succede adesso"><li><b>L’intervista</b><span>Una domanda al tuo campione: rispondi tu.</span></li><li><b>Il primo consiglio</b><span>Che cosa fa appena suona il segnale.</span></li><li><b>La diretta</b><span>La manda avanti l’host. A ogni alba dai un ordine e fai una puntata.</span></li></ol>' +
+        '<div class="fs-via"><button type="button" class="btn" data-fs-leave>Esci dalla stanza</button></div>';
     } else {
       const srv = FE ? FE.server() : '';
-      h = '<div class="fs-online"><section><h3 class="fs-h">Crea una stanza</h3><p class="help">Questo dispositivo fa da regia: manda avanti la diretta, gli altri seguono e scelgono per il loro campione.</p><button type="button" class="btn primary" data-fs-create' + (srv ? '' : ' disabled') + '>Crea la stanza</button></section>' +
-        '<section><h3 class="fs-h">Entra in una stanza</h3><label class="field"><span>Il tuo nome</span><input type="text" maxlength="24" id="fsName" value="' + esc(FS.ultimo || '') + '"></label><label class="field"><span>Codice</span><input type="text" maxlength="4" id="fsCode" autocomplete="off" style="text-transform:uppercase"></label><button type="button" class="btn" data-fs-join' + (srv ? '' : ' disabled') + '>Entra</button></section></div>' +
+      h = '<div class="fs-online"><section><h3 class="fs-h"><b>Crea</b> una stanza</h3><p class="help">Questo dispositivo fa da regia: manda avanti la diretta, gli altri seguono e scelgono per il loro campione.</p><button type="button" class="btn primary" data-fs-create' + (srv ? '' : ' disabled') + '>Crea la stanza</button></section>' +
+        '<section><h3 class="fs-h"><b>Entra</b> in una stanza</h3><label class="field"><span>Il tuo nome</span><input type="text" maxlength="24" id="fsName" value="' + esc(FS.ultimo || '') + '"></label><label class="field"><span>Codice</span><input type="text" maxlength="4" id="fsCode" autocomplete="off" style="text-transform:uppercase"></label><button type="button" class="btn" data-fs-join' + (srv ? '' : ' disabled') + '>Entra</button></section></div>' +
         '<details class="fs-server"' + (srv ? '' : ' open') + '><summary>Server della festa' + (srv ? ': collegato' : ': da impostare') + '</summary><p class="help">Per giocare online serve un database gratuito di Firebase: su console.firebase.google.com crea un progetto, aggiungi un «Realtime Database» in modalità di prova e incolla qui il suo indirizzo (finisce con firebasedatabase.app o firebaseio.com). Tutti i giocatori devono usare lo stesso indirizzo. Nella modalità di prova chiunque conosca l’indirizzo può leggere le stanze: non scriverci nulla di privato.</p>' +
         '<label class="field"><span>Indirizzo del database</span><input type="url" id="fsServer" placeholder="https://il-tuo-progetto-default-rtdb.europe-west1.firebasedatabase.app" value="' + esc(srv) + '"></label><button type="button" class="btn sm" data-fs-server>Salva l’indirizzo</button></details>';
     }
-    $('#festaBody').innerHTML = h;
+    // si riscrive solo se è cambiato qualcosa: il battito degli ospiti (ogni 6 s) non fa sfarfallare i volti né perdere il fuoco
+    const b = $('#festaBody'); if (renderFesta.html === h && b.firstChild) return;
+    renderFesta.html = h; b.innerHTML = h;
   }
   function leanCfg(cfg) { return Object.assign({}, cfg, { cast: cfg.cast.map((t) => Object.assign({}, t, { img: '' })) }); }
-  function leaveRoom() { if (FS.stopBeat) FS.stopBeat(); FS.stopBeat = null; if (FE) FE.cancellaSessione(); FS.attese && FS.attese.forEach((w) => w.ctl.annulla && w.ctl.annulla()); if (FS.off) FS.off(); if (FS.room) { if (FS.role === 'host') FS.room.set('', null); else FS.room.set('ingressi/' + FS.gid, null); FS.room.close(); } Object.assign(FS, { room: null, role: null, code: null, gid: null, off: null, stato: null, pubblicato: '' }); FS.risposte = new Set(); document.body.classList.remove('fs-ospite'); }
+  function leaveRoom() { if (FS.stopBeat) FS.stopBeat(); FS.stopBeat = null; if (FE) FE.cancellaSessione(); FS.attese && FS.attese.forEach((w) => w.ctl.annulla && w.ctl.annulla()); if (FS.off) FS.off(); if (FS.room) { if (FS.role === 'host') FS.room.set('', null); else FS.room.set('ingressi/' + FS.gid, null); FS.room.close(); } Object.assign(FS, { room: null, role: null, code: null, gid: null, off: null, stato: null, pubblicato: '', visto: false, esitoDi: null }); FS.risposte = new Set(); document.body.classList.remove('fs-ospite'); }
   $('#festaDlg').addEventListener('click', async (e) => {
     const tab = e.target.closest('[data-fs]'); if (tab) { FS.tab = tab.dataset.fs; renderFesta(); return; }
     if (e.target.closest('[data-fs-add]')) { FS.giocatori.push(fsPlayer(FS.giocatori.length)); renderFesta(); return; }
@@ -2530,13 +2788,13 @@
       try { FS.code = code; FS.room = FE.stanza(code, 'guest'); FS.role = 'guest'; FS.gid = FE.nuovoId('g'); FS.ultimo = nome; FS.room.set('ingressi/' + FS.gid, { nome, campione: '' }); FS.off = FS.room.on(guestSync); FS.stopBeat = FE.battito(FS.room, FS.gid); FE.salvaSessione({ code, role: 'guest', gid: FS.gid, nome }); document.body.classList.add('fs-ospite'); renderFesta(); $('#festaMsg').textContent = 'Sei dentro. Scegli il tuo campione.'; } catch (x) { $('#festaMsg').textContent = x.message; }
       return;
     }
-    if (e.target.closest('[data-fs-leave]')) { leaveRoom(); renderFesta(); return; }
+    if (e.target.closest('[data-fs-leave]')) { const era = FS.role; leaveRoom(); renderFesta(); $('#festaMsg').textContent = era === 'host' ? 'Stanza chiusa.' : 'Sei fuori dalla stanza.'; return; }
     if (e.target.closest('[data-fs-start]')) startFesta();
   });
   $('#festaDlg').addEventListener('change', (e) => {
     const n = e.target.closest('[data-fs-nome]'); if (n) { FS.giocatori[+n.dataset.fsNome].nome = n.value.trim().slice(0, 24) || 'Giocatore'; return; }
     const c = e.target.closest('[data-fs-camp]'); if (c) { FS.giocatori[+c.dataset.fsCamp].campione = c.value || null; renderFesta(); return; }
-    const m = e.target.closest('[data-fs-mycamp]'); if (m && FS.room) { FS.room.patch('ingressi/' + FS.gid, { campione: m.value }); const ss = FE.leggiSessione(); if (ss) FE.salvaSessione(Object.assign(ss, { campione: m.value })); }
+    const m = e.target.closest('[data-fs-mycamp]'); if (m && FS.room) { FS.room.patch('ingressi/' + FS.gid, { campione: m.value }); const ss = FE.leggiSessione(); if (ss) FE.salvaSessione(Object.assign(ss, { campione: m.value })); const f = $('#festaBody .fs-mio'); if (f) f.innerHTML = mioHTML(m.value); }
   });
   // l'elenco degli ospiti si aggiorna senza rubare il fuoco a chi sta scrivendo
   function renderFestaSoft() { if (!$('#festaDlg').contains(document.activeElement) || document.activeElement.tagName === 'BUTTON') renderFesta(); }
@@ -2646,7 +2904,7 @@
   function renderWaiting() {
     let box = $('#fsWait');
     if (!FS.attese.size) { if (box) box.hidden = true; return; }
-    if (!box) { box = document.createElement('div'); box.id = 'fsWait'; box.className = 'fs-wait'; box.setAttribute('aria-live', 'off'); box.setAttribute('aria-label', 'Giocatori in attesa'); document.body.appendChild(box); box.addEventListener('click', (e) => { const b = e.target.closest('[data-fs-skip]'); if (b) { const w = FS.attese.get(b.dataset.fsSkip); if (w && w.ctl.annulla) w.ctl.annulla(); } }); }
+    if (!box) { box = document.createElement('div'); box.id = 'fsWait'; box.className = 'fs-wait nuovo'; box.setAttribute('aria-live', 'off'); box.setAttribute('aria-label', 'Giocatori in attesa'); document.body.appendChild(box); box.addEventListener('click', (e) => { const b = e.target.closest('[data-fs-skip]'); if (b) { const w = FS.attese.get(b.dataset.fsSkip); if (w && w.ctl.annulla) w.ctl.annulla(); } }); }
     box.hidden = false;
     box.innerHTML = '<span class="fw-k">In attesa</span>' + [...FS.attese.entries()].map(([key, w]) => { const left = Math.max(0, Math.ceil((w.fine - Date.now()) / 1000)); return '<span class="fw-p' + (online(w.gid) ? '' : ' off') + '" data-left="' + Math.max(0, w.fine - Date.now()) + '" data-tot="' + w.tot + '" style="--pc:' + esc(w.colore || '#888') + '"><b>' + esc(w.nome) + '</b><em>' + esc(w.cosa) + ' · ' + left + ' s</em><button type="button" data-fs-skip="' + esc(key) + '">Salta</button></span>'; }).join('');
   }
@@ -2664,7 +2922,7 @@
     if (p.remoto && FS.room) return askRemote(p, Object.assign({}, opts, { pc: p.colore, kicker: p.nome + ' · ' + (opts.kicker || '') }), ((opts.timer || 25) + 8) * 1000, opts.kicker || 'scelta');
     const locals = fsPlayers().filter((x) => !x.remoto);
     if (locals.length > 1 && lastLocal !== p.id) {
-      const ok = await PT.chiedi({ kicker: 'Modalità festa', title: 'Passa il telefono a ' + p.nome, text: 'Tocca a ' + esc(p.nome) + '. Gli altri non guardano!', cls: 'sc-pass', options: [{ value: 1, label: 'Sono ' + p.nome + ', vai' }], skip: 'Salta il turno' });
+      const ok = await PT.chiedi({ pc: p.colore, kicker: 'Modalità festa', title: 'Passa il telefono a ' + p.nome, text: 'Tocca a ' + esc(p.nome) + '. Gli altri non guardano!', cls: 'sc-pass', options: [{ value: 1, label: 'Sono ' + p.nome + ', vai' }], skip: 'Salta il turno' });
       if (!ok) return null;
     }
     lastLocal = p.id;
@@ -2673,7 +2931,7 @@
   async function askGame(p, tipo, opts) {
     if (p.remoto && FS.room) { const r = await askRemote(p, Object.assign({ gioco: tipo, pc: p.colore }, opts), 45000, 'prova'); return r && typeof r.value === 'number' ? r.value : null; }
     const locals = fsPlayers().filter((x) => !x.remoto);
-    if (locals.length > 1 && lastLocal !== p.id) { const ok = await PT.chiedi({ kicker: 'Modalità festa', title: 'Passa il telefono a ' + p.nome, text: 'Il campione di ' + esc(p.nome) + ' affronta una prova.', cls: 'sc-pass', options: [{ value: 1, label: 'Sono ' + p.nome + ', vai' }], skip: 'Salta' }); if (!ok) return null; }
+    if (locals.length > 1 && lastLocal !== p.id) { const ok = await PT.chiedi({ pc: p.colore, kicker: 'Modalità festa', title: 'Passa il telefono a ' + p.nome, text: 'Il campione di ' + esc(p.nome) + ' affronta una prova.', cls: 'sc-pass', options: [{ value: 1, label: 'Sono ' + p.nome + ', vai' }], skip: 'Salta' }); if (!ok) return null; }
     lastLocal = p.id;
     return PT.gioca(tipo, opts);
   }
@@ -2756,6 +3014,10 @@
       if ($('#festaDlg').open) $('#festaDlg').close();
       // il tempo lo decide l'host come durata (gli orologi dei dispositivi possono non coincidere)
       const card = Object.assign({}, r.card, { timer: Math.max(5, Math.round((r.durata || 30000) / 1000) - 4) });
+      // i volti disegnati arrivano con l'indirizzo della pagina dell'host: si rimettono quelli di casa (il file portatile li ha dentro di sé)
+      const diCasa = (h) => String(h).replace(/(data-g="([^"]*)" data-k="([^"]*)"[^>]*><img class="volto" src=")[^"]*/g, (m, a, g, k) => a + esc(voltoDi({ gender: g, id: k }) || ''));
+      if (card.faces) card.faces = diCasa(card.faces);
+      if (card.options) card.options = card.options.map((x) => (x && x.html ? Object.assign({}, x, { html: diCasa(x.html) }) : x));
       (card.gioco ? PT.gioca(card.gioco, card).then((s) => ({ value: s == null ? '__salta__' : s })) : PT.chiedi(card).then((x) => (x ? { value: x.value, stake: x.stake == null ? 0 : x.stake } : { value: '__salta__' })))
         .then((res) => { if (FS.aperta === rid) FS.aperta = null; if (FS.room && (FS.room.get().richieste || {})[rid]) FS.room.set('risposte/' + rid, res); });
     });
@@ -2780,7 +3042,12 @@
       }
       applyImages(tree);
       guestBets(st);
-      if (st.esito) { if (location.hash !== '#esito') location.hash = '#esito'; else renderResults(); }
+      if (!st.esito) FS.esitoDi = null;
+      if (st.esito) {
+        // l'esito si apre da solo una volta per partita: poi l'ospite gira dove vuole, e la pagina si riscrive solo se l'host ha cambiato qualcosa
+        if (FS.esitoDi !== st.seme) { FS.esitoDi = st.seme; FS.esitoRev = st.rev; if (PT.aperto()) PT.chiudi(); if (location.hash !== '#esito') location.hash = '#esito'; else renderResults(); }
+        else if (FS.esitoRev !== st.rev) { FS.esitoRev = st.rev; if (curView === 'esito') renderResults(); }
+      }
       else if ((S.run.phase || 0) !== st.fase) { S.run.phase = Math.min(st.fase, SIM.phases.length - 1); renderLive(false); }
       else renderHud();
     } catch (e) { /* un errore di sincronizzazione non deve fermare l'ospite: si riprova al prossimo aggiornamento */ }
@@ -2801,7 +3068,7 @@
     const who = await PT.chiedi({ kicker: 'Sponsor · ' + me.nome, title: 'A chi mandi un dono?', text: 'Crediti: <b>' + me.crediti + '</b>. L’host lo consegna alla prossima fase.', grid: true, cls: 'sc-pick', options: A.map((id) => ({ value: id, html: avHTML(BY[id]) + '<b class="sc-l">' + esc(BY[id].name) + '</b>' })), skip: 'Annulla' });
     if (!who) return;
     const t = BY[who.value], price = (x) => PT.prezzo(SIM, i, who.value, x);
-    const d = await PT.chiedi({ kicker: 'Sponsor · ' + t.name, title: 'Che cosa mandi?', faces: avHTML(t), cls: 'sc-gift', options: PT.DONI.map((x) => ({ value: x.k, label: x.label, sub: x.sub, cost: price(x) + ' cr', disabled: price(x) > me.crediti })), skip: 'Annulla' });
+    const d = await PT.chiedi({ kicker: 'Sponsor · ' + t.name, title: 'Che cosa mandi?', faces: avHTML(t), credits: me.crediti, cls: 'sc-gift', options: PT.DONI.map((x) => ({ value: x.k, label: x.label, sub: x.sub, cost: price(x) + ' cr', disabled: price(x) > me.crediti })), skip: 'Annulla' });
     if (!d) return;
     FS.room.set('azioni/' + FE.nuovoId('a'), { gid: FS.gid, tipo: 'dono', chi: who.value, cosa: d.value });
     toast('Richiesta inviata: il dono parte alla prossima fase.');
@@ -2839,23 +3106,25 @@
   let cartCanvas = null, cartName = 'last-one-standing';
   function postcardsHTML() {
     if (!CT) return '';
-    return '<section class="block card cards-share"><h2>Cartoline</h2><p class="help">Immagini pronte per i social, e un link per far vedere a chiunque la stessa identica partita.</p><div class="row"><button class="btn" type="button" data-cart="vincitore">Il vincitore</button><button class="btn" type="button" data-cart="riepilogo">La partita</button><button class="btn primary" type="button" data-cart-link>Copia il link della partita</button></div></section>';
+    return '<section class="block cards-share" data-es="cartoline">' + strisce('Cartoline') + '<p>Immagini pronte per i social, e un link per far vedere a chiunque la stessa identica partita.</p><div class="row"><button class="btn" type="button" data-cart="vincitore">Il vincitore</button><button class="btn" type="button" data-cart="riepilogo">La partita</button><button class="btn primary" type="button" data-cart-link>Copia il link della partita</button></div></section>';
   }
   async function makePostcard(kind, id) {
-    if (!CT || !SIM) return;
-    const theme = resultTheme(SIM), g = S.run && S.run.gioco;
-    $('#cartMsg').textContent = 'Preparo la cartolina…'; $('#cartImg').removeAttribute('src');
+    const partita = kind !== 'carta' && kind !== 'trofeo'; if (!CT || (partita && !SIM)) return; // le figurine dell'album e i trofei si condividono anche senza una partita aperta
+    const theme = SIM && resultTheme(SIM), g = S.run && S.run.gioco, foglio = kind === 'locandina' ? 'locandina' : 'cartolina';
+    $('#cartMsg').textContent = 'Preparo la ' + foglio + '…'; $('#cartImg').removeAttribute('src'); $('#h-cartolina > span').textContent = foglio === 'locandina' ? 'Locandina' : 'Cartolina';
+    $('#cartShare').textContent = CT.siCondivide() ? 'Condividi' : 'Scarica';
     const d = $('#cartolinaDlg'); if (!d.open) d.showModal();
     try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* niente */ }
     let c = null;
     if (kind === 'vincitore') { c = await CT.vincitore(SIM, theme); cartName = 'vincitore'; }
+    else if (kind === 'locandina') { c = await CT.locandina(SIM, theme); cartName = 'locandina'; }
     else if (kind === 'riepilogo') { const m = g && g.mentore && BY[g.mentore]; c = await CT.riepilogo(SIM, theme, { tu: m ? 'Il mio allievo: ' + m.name + ' · ' + (SIM.winners.includes(m.id) ? 'vincitore' : m.rank + 'º') : g && g.puntate.length ? 'Le mie puntate: ' + g.puntate.filter((b) => b.esito === 'vinta').length + ' vinte su ' + g.puntate.length : '' }); cartName = 'partita'; }
     else if (kind === 'eliminazione') { c = await CT.eliminazione(SIM, id, theme); cartName = 'eliminazione-' + (BY[id] ? BY[id].name : id); }
     else if (kind === 'carta' && BC && PT) { const x = (PT.profilo().album || {})[id]; if (x) { c = await CT.carta(x, BC.rarita(x)); cartName = 'carta-' + x.name; } }
     else if (kind === 'trofeo' && BC && PT) { const t = BC.TROFEI.find((x) => x.id === id); if (t) { c = await CT.trofeo(t, (PT.profilo().trofei || {})[id]); cartName = 'trofeo-' + t.nome; } }
     cartCanvas = c;
-    if (!c) { $('#cartMsg').textContent = 'Cartolina non disponibile.'; return; }
-    $('#cartImg').src = c.toDataURL('image/png'); $('#cartImg').alt = 'Cartolina: ' + cartName;
+    if (!c) { $('#cartMsg').textContent = (foglio === 'locandina' ? 'Locandina' : 'Cartolina') + ' non disponibile.'; return; }
+    $('#cartImg').src = c.toDataURL('image/png'); $('#cartImg').alt = (foglio === 'locandina' ? 'Locandina della partita' : 'Cartolina: ' + cartName);
     $('#cartMsg').textContent = '';
     $('#cartLink').hidden = !SIM || kind === 'carta' || kind === 'trofeo';
     if (window.LOS_PARTITA_FX && window.LOS_PARTITA_FX.postcard) try { window.LOS_PARTITA_FX.postcard($('#cartolinaDlg'), kind); } catch (e) { /* solo grafica */ }
@@ -2877,7 +3146,7 @@
     const c = e.target.closest('[data-cart]'); if (c) { e.preventDefault(); makePostcard(c.dataset.cart, c.dataset.id); return; }
     if (e.target.closest('[data-cart-link]')) copyGameLink();
   });
-  $('#cartShare').addEventListener('click', async () => { if (!cartCanvas) return; const r = await CT.condividi(cartCanvas, cartName.replace(/[^w-àèéìòù]+/gi, '-').toLowerCase(), 'Last One Standing'); $('#cartMsg').textContent = r === 'condivisa' ? 'Condivisa.' : r === 'scaricata' ? 'Immagine scaricata.' : r === 'annullata' ? '' : 'Non riuscito.'; });
+  $('#cartShare').addEventListener('click', async () => { if (!cartCanvas) return; const r = await CT.condividi(cartCanvas, cartName.replace(/[^\wàèéìòù-]+/gi, '-').toLowerCase(), 'Last One Standing'); $('#cartMsg').textContent = r === 'condivisa' ? 'Condivisa.' : r === 'scaricata' ? 'Immagine scaricata.' : r === 'annullata' ? '' : 'Non riuscito.'; });
   $('#cartLink').addEventListener('click', copyGameLink);
   function startRematch() {
     if (!BC || !SIM || !S.run) return;
@@ -2889,7 +3158,19 @@
     startRun(S.settings.seed);
   }
   // la bacheca: trofei, album, record
-  let bcTab = 'trofei';
+  let bcTab = 'trofei', trofeoSel = null;
+  // nella sala c'è sempre un trofeo in vetrina: all'inizio l'ultimo vinto, poi quello scelto
+  function trofeiInSala() { const tro = PT.profilo().trofei || {}; return BC.TROFEI.map((t) => ({ t, preso: !!tro[t.id], quando: tro[t.id], url: trophyImg(t.id) })); }
+  function scegliTrofeo(id, o) {
+    const l = trofeiInSala(), i = Math.max(0, l.findIndex((x) => x.t.id === id)), x = l[i], segreto = x.t.segreto && !x.preso; trofeoSel = x.t.id;
+    $$('#bachecaBody [data-trofeo]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.trofeo === trofeoSel)));
+    const box = $('#trofeoNome'); box.classList.toggle('preso', x.preso);
+    box.innerHTML = '<span class="tn-k"><b>' + (i + 1) + '</b><i>º di ' + l.length + '</i><em>' + esc(x.t.cat) + '</em></span><h2>' + (segreto ? 'Trofeo segreto' : esc(x.t.nome)) + '</h2><p>' + (segreto ? 'Si scopre giocando.' : esc(x.t.desc)) + '</p>' +
+      '<span class="targa">' + (x.preso ? 'Vinto' + (x.quando ? ' il ' + new Date(x.quando).toLocaleDateString('it-IT') : '') : 'Ancora da vincere') + '</span>' +
+      '<span class="tn-giro"><button type="button" data-trgiro="-1" aria-label="Trofeo precedente">' + FRECCIA(-1) + '</button><button type="button" data-trgiro="1" aria-label="Trofeo successivo">' + FRECCIA(1) + '</button></span>';
+    if (!(o && o.muto)) ponte('trofeo', trofeoSel, o);
+  }
+  function girarTrofei(d) { const l = BC.TROFEI, i = l.findIndex((t) => t.id === trofeoSel); scegliTrofeo(l[(i + d + l.length) % l.length].id); }
   function openBacheca(tab) {
     if (!BC || !PT) return;
     bcTab = tab || bcTab; stopPlay();
@@ -2897,11 +3178,12 @@
   }
   function renderBacheca() {
     const p = PT.profilo(), tro = p.trofei || {}, album = Object.values(p.album || {});
-    $$('#v-trofei [data-bc]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.bc === bcTab)));
+    if (!trofeoSel) trofeoSel = Object.keys(tro).filter((id) => BC.TROFEI.some((t) => t.id === id)).sort((a, b) => (tro[b] || 0) - (tro[a] || 0))[0] || BC.TROFEI[0].id;
+    $('#v-trofei').dataset.tab = bcTab; $$('#v-trofei [data-bc]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.bc === bcTab)));
     let h = '';
     if (bcTab === 'trofei') {
       const n = BC.TROFEI.filter((t) => tro[t.id]).length, cats = [...new Set(BC.TROFEI.map((t) => t.cat))];
-      h = '<p class="bc-count"><b>' + n + '</b> trofei su ' + BC.TROFEI.length + '</p>' + cats.map((c) => '<section class="bc-cat"><h3>' + esc(c) + '</h3><ul class="trlist">' + BC.TROFEI.filter((t) => t.cat === c).map((t) => trophyHTML(t, !!tro[t.id], tro[t.id])).join('') + '</ul></section>').join('');
+      h = '<p class="bc-count"><b>' + n + '</b> trofei su ' + BC.TROFEI.length + '</p>' + cats.map((c) => '<section class="bc-cat"><h3>' + esc(c) + '</h3><ul class="trlist">' + BC.TROFEI.filter((t) => t.cat === c).map((t) => trophyHTML(t, !!tro[t.id], tro[t.id], true)).join('') + '</ul></section>').join('');
     } else if (bcTab === 'album') {
       const order = { leggendaria: 0, epica: 1, rara: 2, comune: 3 };
       const cards = album.map((x) => [x, BC.rarita(x)]).sort((a, b) => order[a[1].k] - order[b[1].k] || b[0].vittorie - a[0].vittorie || b[0].partite - a[0].partite);
@@ -2911,22 +3193,35 @@
           '<span class="ac-best">Migliore: ' + (x.migliore === 1 ? 'vittoria' : x.migliore + 'º posto') + '</span><button type="button" class="btn sm" data-album-add="' + esc(x.id) + '"' + (inCast ? ' disabled' : '') + '>' + (inCast ? 'Già nel cast' : 'Porta nel cast') + '</button>' + (CT ? '<button type="button" class="btn sm ac-share" data-cart="carta" data-id="' + esc(x.id) + '">Cartolina</button>' : '') + '</li>';
       }).join('') + '</ul>' : '<p class="help">L’album si riempie a ogni partita che arriva all’esito: ogni concorrente diventa una carta, e la carta diventa più rara con le vittorie.</p>';
     } else {
-      const rows = [['Partite giocate', p.partite || 0], ['Crediti record', p.record || 0], ['Puntate vinte', (p.vinte || 0) + ' su ' + (p.puntate || 0)], ['Doni mandati', p.doni || 0], ['Ordini seguiti', (p.seguiti || 0) + ' su ' + (p.ordini || 0)], ['Allievi vincitori', p.mentoriVincenti || 0], ['Arene visitate', (p.arene || []).length + ' su ' + D.themes.length]];
+      const uno = (n, s, pl) => [n === 1 ? s : pl, n || 0];
+      const rows = [uno(p.partite, 'Partita giocata', 'Partite giocate'), ['Crediti record', p.record || 0], ['Puntate vinte', (p.vinte || 0) + ' su ' + (p.puntate || 0)], uno(p.doni, 'Dono mandato', 'Doni mandati'), ['Ordini seguiti', (p.seguiti || 0) + ' su ' + (p.ordini || 0)], uno(p.mentoriVincenti, 'Allievo vincitore', 'Allievi vincitori'), ['Arene visitate', (p.arene || []).length + ' su ' + D.themes.length]];
       h = '<dl class="bc-rec">' + rows.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('') + '</dl>';
     }
     $('#bachecaBody').innerHTML = h;
+    ponte('trofei', trofeiInSala().map((x) => ({ id: x.t.id, url: x.url, nome: x.t.nome, preso: x.preso }))); scegliTrofeo(trofeoSel, { subito: true });
   }
   $('#v-trofei').addEventListener('click', (e) => {
     const tab = e.target.closest('[data-bc]'); if (tab) { bcTab = tab.dataset.bc; renderBacheca(); return; }
+    const gi = e.target.closest('[data-trgiro]'); if (gi) { const d = +gi.dataset.trgiro; girarTrofei(d); $('#trofeoNome [data-trgiro="' + d + '"]').focus({ preventScroll: true }); return; }
+    const tr = e.target.closest('[data-trofeo]'); if (tr) { scegliTrofeo(tr.dataset.trofeo); if (window.scrollY > 120 && !tr.closest('.tr-apre')) window.scrollTo({ top: 0, behavior: AN.reduced ? 'auto' : 'smooth' }); return; }
     const add = e.target.closest('[data-album-add]'); if (!add) return;
     const x = (PT.profilo().album || {})[add.dataset.albumAdd]; if (!x || S.cast.some((t) => t.id === x.id)) return;
     const t = sanitizeTribute({ id: x.id, name: x.name, gender: x.gender, team: x.team, traits: x.traits, attr: x.attr, img: x.img || '' }, S.cast.length);
     if (!t) return; S.cast.push(t); save(); updateCounts(); renderBacheca(); toast(x.name + ' torna nel cast.');
   });
+  document.addEventListener('keydown', (e) => { if (curView !== 'trofei' || e.defaultPrevented || /input|textarea|select/i.test(e.target.tagName) || $$('dialog').some((d) => d.open)) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (e.target.closest && e.target.closest('[role="tablist"]')) return; e.preventDefault(); girarTrofei(e.key === 'ArrowRight' ? 1 : -1); } });
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-bacheca]'); if (b) openBacheca(b.dataset.bacheca); });
   $('#homeBacheca').addEventListener('click', () => openBacheca('trofei'));
   if (BC && PT) $('#homeBacheca').hidden = false;
 
+  // un titolo di capitolo: strisce ritagliate, una per riga
+  const strisce = (...r) => '<h2 class="cartello">' + r.filter(Boolean).map((x) => '<span>' + x + '</span>').join(' ') + '</h2>';
+  // il nome di chi vince, più grande che si può: una riga, o due se è lungo; --n è la riga più lunga, --i conta le lettere
+  function nomone(nome) {
+    const w = String(nome).trim().split(/\s+/), tutto = w.join(' '); let r = [tutto], i = 0;
+    if (w.length > 1 && tutto.length > 9) { let m = 1e9; for (let k = 1; k < w.length; k++) { const a = w.slice(0, k).join(' '), b = w.slice(k).join(' '), q = Math.max(a.length, b.length); if (q < m) { m = q; r = [a, b]; } } }
+    return '<h1 class="fn-nome" style="--n:' + Math.max(...r.map((x) => [...x].length)) + ';--r:' + r.length + '" aria-label="' + esc(tutto) + '">' + r.map((x) => '<span class="fn-r" aria-hidden="true">' + [...x].map((c) => c === ' ' ? ' ' : '<i style="--i:' + i++ + '">' + esc(c) + '</i>').join('') + '</span>').join(' ') + '</h1>';
+  }
   // il riepilogo del giocatore: crediti, puntate, doni, il destino del concorrente allenato
   function playerSummaryHTML() {
     const g = S.run && S.run.gioco; if (!PT || !g || !SIM) return '';
@@ -2937,7 +3232,7 @@
     const fate = m ? (SIM.winners.includes(m.id) ? 'ha vinto' : 'è arrivat' + (m.gender === 'F' ? 'a' : m.gender === 'N' ? 'ə' : 'o') + ' ' + m.rank + 'º') : '';
     const best = won.slice().sort((a, b) => (b.vincita - b.posta) - (a.vincita - a.posta))[0];
     const stat = (v, l) => '<div class="ps-st"><b>' + v + '</b><span>' + l + '</span></div>';
-    return '<section class="block card ps-sum" id="playerSummary"><h2>La tua partita</h2>' +
+    return '<section class="block ps-sum" id="playerSummary" data-es="tua">' + strisce('La tua', 'partita') +
       (m ? '<div class="ps-men">' + avHTML(m, { dead: !m.alive }) + '<p><small>Il tuo concorrente</small><b>' + esc(m.name) + '</b> ' + esc(fate) + (ord.length ? ' · ha seguito ' + ord.filter((o) => o.obeys).length + (ord.length === 1 ? ' ordine su 1' : ' ordini su ' + ord.length) : '') + '</p></div>' : '') +
       '<div class="ps-stats">' + stat(g.crediti, 'Crediti finali') + stat(won.length + '/' + (won.length + lost.length), 'Puntate vinte') + stat(doni.length, doni.length === 1 ? 'Dono mandato' : 'Doni mandati') + stat(p.record, 'Il tuo record') + '</div>' +
       ((g.prove || []).length ? '<p class="ps-tests">Prove giocate: <b>' + g.prove.length + '</b> · ' + g.prove.filter((x) => x.bonus > 0).length + ' con un vantaggio per il tuo allievo.</p>' : '') +
@@ -2958,21 +3253,22 @@
     const crown = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 4.5 7l5 4.5L12 5l2.5 6.5 5-4.5L21 18z"/><path d="M3.5 21h17"/></svg>';
     const cal = calOf(theme), maxD = runMaxDays();
     const top = '<div class="fn-top"><span class="fn-arena">' + ART.icon(theme.id, 15) + '<span>' + esc(theme.name) + '</span></span><span class="fn-meta"><span>' + plural(SIM.days, cal.unit, cal.units) + (maxD ? ' su ' + maxD : '') + '</span><span>' + SIM.tributes.length + ' concorrenti</span></span></div>';
-    const scene = '<div class="wscene" aria-hidden="true">' + ART.scene(theme.id) + '</div>';
+    const scene = '<div class="es-campo" data-finestra></div>';
+    const comandi = '<div class="resactions"><button class="btn primary lg" type="button" id="rAgain">Rigioca con un nuovo seme</button><a class="btn" href="#cast">Nuova partita</a><a class="btn" href="#diretta">Rivedi la diretta</a><button class="btn" type="button" id="rCopy">Copia il riepilogo</button><button class="btn" type="button" id="rArchive">Archivio partite</button><span class="help mono">seme ' + esc(SIM.seed) + '</span></div>';
     let hero;
     if (W.length === 1) {
       const w = W[0];
       const sub = '<p class="fn-sub">Squadra ' + w.team + (w.traits.length ? ' · ' + w.traits.map((x) => TRAITS[x].name).join(', ') : '') + '</p>';
-      const cell = (v, l) => '<div><b>' + v + '</b><span>' + l + '</span></div>';
+      const cell = (v, uno, tanti) => '<div><b>' + v + '</b><span>' + (v === 1 ? uno : tanti) + '</span></div>';
       hero = '<div class="winhero finale">' + scene + top +
         '<div class="fn-mid"><div class="fn-portrait"><div class="fn-halo" aria-hidden="true"></div>' + avHTML(w, { btn: true }) + '<span class="fn-crown">' + crown + '</span><span class="fn-seal" aria-hidden="true"></span></div>' +
-        '<div class="fn-text"><div class="fn-title">' + G3(w.gender, 'Ultimo', 'Ultima', 'Ultimə') + ' in piedi</div><h1>' + esc(w.name) + '</h1>' + sub + '</div></div>' +
-        '<div class="wstats fn-stats">' + cell(w.kills, soft ? 'eliminazioni' : 'uccisioni') + cell(w.events, 'eventi') + cell(w.alliancesFormed, 'alleanze') + cell(w.items, 'oggetti') + '</div></div>';
+        '<div class="fn-text"><div class="fn-title">' + G3(w.gender, 'Ultimo', 'Ultima', 'Ultimə') + ' in piedi</div>' + nomone(w.name) + sub + '</div></div>' +
+        '<div class="wstats fn-stats">' + (soft ? cell(w.kills, 'eliminazione', 'eliminazioni') : cell(w.kills, 'uccisione', 'uccisioni')) + cell(w.events, 'evento', 'eventi') + cell(w.alliancesFormed, 'alleanza', 'alleanze') + cell(w.items, 'oggetto', 'oggetti') + '</div>' + comandi + '</div>';
     } else if (W.length > 1) {
       hero = '<div class="winhero finale team">' + scene + top +
-        '<div class="fn-mid"><div class="fn-text"><div class="fn-title">Squadra vincitrice</div><h1>Vince la squadra ' + W[0].team + '</h1><p class="fn-sub">' + plural(W.length, 'superstite', 'superstiti') + ', ' + kN(W.reduce((n, w) => n + w.kills, 0)) + ' in tutto</p></div></div>' +
-        '<div class="fn-crew">' + W.map((w) => '<div class="fn-mate">' + avHTML(w, { btn: true }) + '<span><b>' + esc(w.name) + '</b><small>' + kN(w.kills) + '</small></span></div>').join('') + '</div></div>';
-    } else hero = '<div class="winhero finale none">' + scene + top + '<div class="fn-mid"><div class="fn-text"><div class="fn-title">Nessun superstite</div><h1>L\'arena ha vinto</h1><p class="fn-sub">Non è rimasto in piedi nessuno.</p></div></div></div>';
+        '<div class="fn-mid"><div class="fn-text"><div class="fn-title">Squadra vincitrice</div>' + nomone('Vince la squadra ' + W[0].team) + '<p class="fn-sub">' + plural(W.length, 'superstite', 'superstiti') + ', ' + kN(W.reduce((n, w) => n + w.kills, 0)) + ' in tutto</p></div></div>' +
+        '<div class="fn-crew">' + W.map((w) => '<div class="fn-mate">' + avHTML(w, { btn: true }) + '<span><b>' + esc(w.name) + '</b><small>' + kN(w.kills) + '</small></span></div>').join('') + '</div>' + comandi + '</div>';
+    } else hero = '<div class="winhero finale none">' + scene + top + '<div class="fn-mid"><div class="fn-text"><div class="fn-title">Nessun superstite</div>' + nomone('L\'arena ha vinto') + '<p class="fn-sub">Non è rimasto in piedi nessuno.</p></div></div>' + comandi + '</div>';
 
     const ranked = SIM.tributes.slice().sort((a, b) => a.rank - b.rank || b.kills - a.kills);
     const podiumT = ranked.slice(0, 3);
@@ -2998,21 +3294,24 @@
     const soul = maxBy((t) => (t.diary || []).filter((d) => d.k === 'segreto').length); if (soul && (soul.diary || []).some((d) => d.k === 'segreto')) awards.push([G3(soul.gender, 'Il più misterioso', 'La più misteriosa', 'Lə più misteriosə'), soul, plural(soul.diary.filter((d) => d.k === 'segreto').length, 'segreto nel diario', 'segreti nel diario')]);
     const busy = maxBy((t) => t.events); if (busy) awards.push(['Sempre in mezzo', busy, plural(busy.events, 'evento vissuto', 'eventi vissuti')]);
     const loot = maxBy((t) => t.items); if (loot && loot.items) awards.push([G3(loot.gender, 'Il collezionista', 'La collezionista', 'Lə collezionistə'), loot, plural(loot.items, 'oggetto trovato', 'oggetti trovati')]);
-    const awardsH = '<div class="awards">' + awards.map(([a, t, d]) => '<button type="button" class="award card" data-prof="' + esc(t.id) + '">' + avHTML(t, { dead: !t.alive }) + '<span style="min-width:0"><span class="at">' + a + '</span><b>' + esc(t.name) + '</b><small>' + esc(d) + '</small></span></button>').join('') + '</div>';
+    const awardsH = '<div class="awards">' + awards.map(([a, t, d]) => '<button type="button" class="award card" data-prof="' + esc(t.id) + '">' + avHTML(t, { dead: !t.alive }) + '<span class="aw-t"><span class="at">' + a + '</span><b>' + esc(t.name) + '</b><small>' + esc(d) + '</small></span></button>').join('') + '</div>';
 
     // grafico dei superstiti
     const P = SIM.phases, total = SIM.tributes.length;
-    const Wd = 640, Hd = 200, pl = 34, pr = 10, pt = 12, pb = 26;
+    const stretto = innerWidth < 761, Wd = stretto ? 380 : 1240, Hd = stretto ? 250 : 400, pl = stretto ? 30 : 46, pr = stretto ? 14 : 26, pt = 34, pb = 34;
     const xs = (k) => pl + (P.length > 1 ? (k / (P.length - 1)) * (Wd - pl - pr) : 0);
     const ys = (n) => pt + (1 - n / total) * (Hd - pt - pb);
-    const pts = P.map((p, k) => [xs(k), ys(p.snap.alive.length)]);
-    let path = 'M' + xs(0) + ' ' + ys(total);
-    pts.forEach(([x, y]) => (path += ' L' + x.toFixed(1) + ' ' + y.toFixed(1)));
-    const area = path + ' L' + xs(P.length - 1) + ' ' + ys(0) + ' L' + xs(0) + ' ' + ys(0) + ' Z';
-    const ticks = [];
-    let lastDay = 0; P.forEach((p, k) => { if (p.day !== lastDay) { lastDay = p.day; ticks.push('<line x1="' + xs(k) + '" x2="' + xs(k) + '" y1="' + pt + '" y2="' + (Hd - pb) + '" stroke="var(--line)" stroke-dasharray="2 3"/><text x="' + (xs(k) + 3) + '" y="' + (Hd - 8) + '">' + p.day + '</text>'); } });
-    const yl = [total, Math.round(total / 2), 0].map((n) => '<text x="' + (pl - 6) + '" y="' + (ys(n) + 4) + '" text-anchor="end">' + n + '</text><line x1="' + pl + '" x2="' + (Wd - pr) + '" y1="' + ys(n) + '" y2="' + ys(n) + '" stroke="var(--line)"/>').join('');
-    const chart = '<div class="chart"><svg viewBox="0 0 ' + Wd + ' ' + Hd + '" role="img" aria-label="Concorrenti in gara fase per fase">' + yl + ticks.join('') + '<path d="' + area + '" fill="var(--accent)" fill-opacity=".14"/><path d="' + path + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="' + pts[pts.length - 1][0] + '" cy="' + pts[pts.length - 1][1] + '" r="5" fill="var(--accent)"/></svg></div>';
+    const pts = P.map((p, k) => [xs(k), ys(p.snap.alive.length)]), f1 = (n) => n.toFixed(1);
+    let path = 'M' + f1(xs(0)) + ' ' + f1(ys(total));
+    pts.forEach(([x, y], k) => (path += (k ? ' H' + f1(x) : '') + ' V' + f1(y)));
+    const area = path + ' V' + f1(ys(0)) + ' H' + f1(xs(0)) + ' Z';
+    const inizi = P.map((p, k) => [p.day, k]).filter(([d], j, l) => !j || l[j - 1][0] !== d), ogni = Math.ceil(inizi.length / (stretto ? 8 : 26));
+    const ticks = inizi.map(([d, k], j) => '<line class="ch-g" x1="' + f1(xs(k)) + '" x2="' + f1(xs(k)) + '" y1="' + pt + '" y2="' + (Hd - pb) + '"/>' + (j % ogni ? '' : '<text x="' + f1(xs(k)) + '" y="' + (Hd - 9) + '">' + d + '</text>')).join('');
+    const yl = [total, Math.round(total / 2), 0].map((n) => '<text x="' + (pl - 9) + '" y="' + f1(ys(n) + 5) + '" text-anchor="end">' + n + '</text><line x1="' + pl + '" x2="' + (Wd - pr) + '" y1="' + f1(ys(n)) + '" y2="' + f1(ys(n)) + '"/>').join('');
+    // quanti sono usciti in ogni fase: si segnano le tre più dure
+    const persi = P.map((p, k) => (k ? P[k - 1].snap.alive.length : total) - p.snap.alive.length), dure = persi.map((n, k) => [n, k]).filter(([n]) => n > 1).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 3);
+    const segni = dure.map(([n, k]) => { const x = xs(k), y = (ys(P[k].snap.alive.length + n) + ys(P[k].snap.alive.length)) / 2, a = x > Wd * 0.8 ? -1 : 1; return '<g class="ch-dura" transform="translate(' + f1(x) + ' ' + f1(y) + ')"><title>' + esc(P[k].title) + ': ' + n + ' fuori</title><path d="M' + (a * 9) + ' 0 L' + (a * 22) + ' -17 H' + (a * 64) + ' L' + (a * 56) + ' 17 H' + (a * 22) + ' Z"/><text x="' + (a * 41) + '" y="7" text-anchor="middle">−' + n + '</text></g>'; }).join('');
+    const chart = '<div class="chart"><svg viewBox="0 0 ' + Wd + ' ' + Hd + '" role="img" aria-label="Concorrenti in gara fase per fase: da ' + total + ' a ' + P[P.length - 1].snap.alive.length + '"><path class="ch-area" d="' + area + '"/>' + yl + ticks + '<path class="ch-linea" d="' + path + '"/>' + segni + '<circle cx="' + f1(pts[pts.length - 1][0]) + '" cy="' + f1(pts[pts.length - 1][1]) + '" r="5"/></svg></div>';
 
     // momenti salienti
     const all = []; P.forEach((p, k) => p.events.forEach((e) => all.push({ e, p, k })));
@@ -3027,7 +3326,7 @@
     all.filter((x) => x.p.kind === 'dis' && x.e.deaths.length).slice(0, 1).forEach(add);
     add([...all].reverse().find((x) => x.e.deaths.length));
     hl.sort((a, b) => a.k - b.k);
-    const hlH = '<div class="highlights">' + hl.slice(0, 9).map((x) => evHTML(x.e, null, theme, false).replace('<p>', '<p><span class="sub" style="display:block;margin-bottom:2px">' + esc(x.p.title) + '</span>')).join('') + '</div>';
+    const hlH = '<div class="highlights">' + hl.slice(0, 9).map((x) => evHTML(x.e, null, theme, false).replace(/data-guarda="[^"]*"/, 'data-story-phase="' + x.k + '"').replace('<p>', '<p><span class="sub">' + esc(x.p.title) + '</span>')).join('') + '</div>';
 
     const rows = ranked.map((t) => '<tr class="' + (t.alive ? 'win' : '') + '"><td class="n">' + t.rank + '°</td><td><button type="button" class="who" data-prof="' + esc(t.id) + '">' + avHTML(t, { dead: !t.alive }) + esc(t.name) + '</button></td><td class="n">' + t.team + '</td><td class="n">' + t.kills + '</td>' +
       '<td>' + (t.alive ? '<b>' + (W.length > 1 ? 'Squadra vincitrice' : G3(t.gender, 'Vincitore', 'Vincitrice', 'Vincitorə')) + '</b>' : t.killerIds.length ? esc(t.killerIds.map((k) => BY[k].name).join(', ')) : '<span class="muted">L\'arena</span>') + '</td>' +
@@ -3036,19 +3335,15 @@
     const maxK = Math.max(1, ...killers.map((t) => t.kills));
     const kbars = killers.length ? killers.map((t) => '<div class="bar"><span class="lbl">' + esc(t.name) + '</span><span class="tr"><i style="width:' + (100 * t.kills / maxK) + '%;background:' + esc(t.color) + '"></i></span><span class="v">' + t.kills + '</span></div>').join('') : '<p class="help">Nessuno ha eliminato un rivale.</p>';
 
-    $('#resBody').innerHTML = hero +
-      '<div class="resactions"><button class="btn" type="button" id="rArchive">Archivio partite</button><button class="btn primary lg" type="button" id="rAgain">Rigioca con un nuovo seme</button><button class="btn" type="button" id="rCopy">Copia il riepilogo</button><a class="btn" href="#diretta">Rivedi la diretta</a><a class="btn" href="#cast">Nuova partita</a><span class="help mono">seme ' + esc(SIM.seed) + '</span></div>' +
-      playerSummaryHTML() + resultsExtraHTML(closeGame()) +
-      '<div class="resgrid"><div>' +
-        (podium ? '<section class="block card"><h2>Il podio</h2>' + podium + '</section>' : '') +
-        '<section class="block card"><h2>I premi della partita</h2>' + awardsH + '</section>' +
-        '<section class="block card"><h2>Momenti salienti</h2>' + hlH + '</section>' +
-        '<section class="block card"><h2>Classifica completa</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Classifica completa"><table><thead><tr><th>Pos.</th><th>Concorrente</th><th>Sq.</th><th>' + (soft ? 'Elim.' : 'Ucc.') + '</th><th>' + (soft ? 'Eliminazione attribuita a' : 'Per mano di') + '</th><th>Giorno</th><th>Come è andata</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>' +
-      '</div><div>' +
-        '<section class="block card"><h2>Concorrenti in gara nel tempo</h2>' + chart + resultStats(st, soft) + ecoSummary(st, theme) + '</section>' + storiesHTML(st, soft) +
-        '<section class="block card"><h2>' + (soft ? 'Chi ha eliminato di più' : 'Chi ha ucciso di più') + '</h2><div class="bars">' + kbars + '</div></section>' +
-        '<section class="block card posterbox"><h2>Locandina</h2><img id="posterImg" alt="Locandina della partita"><p class="help" style="margin-top:8px">Tieni premuto sull\'immagine, o clic destro, per salvarla.</p></section>' +
-      '</div></div>';
+    const tua = playerSummaryHTML(), altro = resultsExtraHTML(closeGame());
+    $('#resBody').innerHTML = hero + '<div class="resgrid">' + tua + altro.prima +
+      (podium ? '<section class="block" data-es="podio">' + strisce('Il podio') + podium + '</section>' : '') +
+      '<section class="block" data-es="premi">' + strisce('I premi', 'della partita') + awardsH + '</section>' +
+      '<section class="block" data-es="salienti">' + strisce('Momenti', 'salienti') + hlH + '</section>' +
+      '<section class="block a-contro" data-es="andamento">' + strisce('Chi resta,', 'fase per fase') + chart + resultStats(st, soft) + ecoSummary(st, theme) + '</section>' +
+      '<section class="block" data-es="uccisioni">' + strisce(soft ? 'Chi ha eliminato' : 'Chi ha ucciso', 'di più') + '<div class="bars">' + kbars + '</div></section>' + storiesHTML(st, soft) +
+      '<section class="block" data-es="classifica">' + strisce('Classifica', 'completa') + '<div class="tablewrap" tabindex="0" role="region" aria-label="Classifica completa"><table><thead><tr><th>Pos.</th><th>Concorrente</th><th>Sq.</th><th>' + (soft ? 'Elim.' : 'Ucc.') + '</th><th>' + (soft ? 'Eliminazione attribuita a' : 'Per mano di') + '</th><th>Giorno</th><th>Come è andata</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>' +
+      altro.dopo + '</div>';
     $('#rAgain').addEventListener('click', () => { const cfg = Object.assign({}, S.run.cfg, { seed: newSeed() }); delete cfg.seasonId; delete cfg.interventi; delete cfg.interviste; runSim(cfg); });
     $('#rArchive').addEventListener('click', openArchive);
     if ($('#rRematch')) $('#rRematch').addEventListener('click', startRematch);
@@ -3057,22 +3352,25 @@
     $('#rCopy').addEventListener('click', () => copyText(summaryText(), 'Riepilogo copiato negli appunti.'));
     if (S.run && S.run.interattiva && !S.run.replayId) persistRun(S.run, SIM);
     if (typeof studio !== 'undefined' && studio) studio.renderResults();
-    drawPoster().then((url) => { const im = $('#posterImg'); if (im && url) im.src = url; });
-    const wh = $('#resBody .winhero');
-    if (wh) { AN.field(wh, theme.id, { intensity: 1.6, cls: 'fx-win' }); }
+    appendiLocandina(theme);
+    const wh = $('#resBody .winhero'), mondo3 = document.documentElement.classList.contains('col-mondo');
     const first = S.run && !S.run.celebrated;
+    ponte('esito', { vincitori: W, caduti: SIM.tributes.filter((t) => !t.alive).sort((a, b) => b.order - a.order), prima: !!first });
     if (first && !AN.reduced && wh) {
       // la regia della rivelazione (vedi «STACCHI» nel foglio di stile): un tocco o un tasto la chiude subito
       $('#resBody').classList.add('ceremony');
       setTimeout(() => $('#resBody') && $('#resBody').classList.remove('ceremony'), 4000);
-      const wn = $('#resBody .winhero h1'); if (wn) AN.kinetic(wn, 'kick');
       const nums = $$('#resBody .wstats b').map((b) => [b, parseInt(b.textContent, 10)]).filter((x) => !isNaN(x[1]));
       nums.forEach(([b]) => (b.textContent = '0'));
       const tc = setTimeout(() => nums.forEach(([b, n]) => AN.countTo(b, n, { from: 0, dur: 1300 })), 1500);
       AN.stage(wh, 'fn-play', 3200, () => { clearTimeout(tc); nums.forEach(([b, n]) => (b.textContent = n)); });
     }
-    AN.reveal($$('#resBody .block, #resBody .award'));
-    if (first && W.length) { S.run.celebrated = true; save(); setTimeout(() => AN.confetti(theme.id, theme.hue), 1350); }
+    if (first && W.length) {
+      S.run.celebrated = true; save(); const K = window.LOS_LOOK;
+      // il primo colpo del brano (a 1,3 s) cade quando il buio si apre: 1,4 s, con una squadra 1,05. Il timbro lo mette 51-gloria.js
+      if (K && K.sfx) { if (!AN.reduced && wh) K.sfx.play('victory', W.length > 1 ? { da: 0.2 } : { at: 160 }); else { K.sfx.play('victory', { at: 420 }); K.sfx.play('stamp', { at: 620 }); } }
+      if (!mondo3) setTimeout(() => AN.confetti(theme.id, theme.hue), 620); // col 3D i coriandoli sono nel mondo
+    }
   }
   function summaryText() {
     const theme = resultTheme(SIM), W = SIM.winners.map((id) => BY[id]);
@@ -3083,58 +3381,27 @@
     SIM.tributes.slice().sort((a, b) => a.rank - b.rank).forEach((t) => lines.push(t.rank + '. ' + t.name + ' · ' + t.kills + (t.alive ? '' : ' · ' + t.deathText)));
     return lines.join('\n');
   }
-  async function drawPoster() {
-    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* niente */ }
-    const theme = resultTheme(SIM), W = SIM.winners.map((id) => BY[id]), h = theme.hue;
-    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
-    const g = cv.getContext('2d');
-    const acc = 'hsl(' + h + ' 90% 62%)', ink = '#eef0f4', mute = 'hsl(' + h + ' 10% 66%)';
-    g.fillStyle = 'hsl(' + h + ' 30% 6%)'; g.fillRect(0, 0, 1080, 1350);
-    const scn = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = ART.sceneDataUri(theme.id); });
-    if (scn) { g.globalAlpha = 0.55; g.drawImage(scn, -270, 300, 1620, 810); g.globalAlpha = 1; const fade = g.createLinearGradient(0, 300, 0, 1110); fade.addColorStop(0, 'hsla(' + h + ',30%,6%,1)'); fade.addColorStop(0.35, 'hsla(' + h + ',30%,6%,0.2)'); fade.addColorStop(1, 'hsla(' + h + ',30%,6%,1)'); g.fillStyle = fade; g.fillRect(0, 300, 1080, 810); }
-    const rg = g.createRadialGradient(540, 560, 40, 540, 560, 760); rg.addColorStop(0, 'hsla(' + h + ',90%,55%,.45)'); rg.addColorStop(1, 'hsla(' + h + ',90%,55%,0)');
-    g.fillStyle = rg; g.fillRect(0, 0, 1080, 1350);
-    g.save(); g.translate(540, 560); g.fillStyle = 'hsla(' + h + ',80%,60%,.06)';
-    for (let a = 0; a < 30; a++) { g.rotate(Math.PI * 2 / 30); g.beginPath(); g.moveTo(0, 0); g.lineTo(900, -40); g.lineTo(900, 40); g.closePath(); g.fill(); }
-    g.restore();
-    const total = SIM.tributes.length, tw = Math.min(20, 900 / total);
-    SIM.tributes.slice().sort((a, b) => (a.alive ? 1 : 0) - (b.alive ? 1 : 0) || a.order - b.order).forEach((t, i) => { g.fillStyle = t.alive ? acc : '#ff5b4b'; g.globalAlpha = t.alive ? 1 : 0.7; g.fillRect(90 + i * tw, 1172, Math.max(3, tw - 5), 46); });
-    g.globalAlpha = 1;
-    const disp = '"Bricolage Grotesque", Figtree, sans-serif', mono = 'Figtree, sans-serif', body = 'Figtree, sans-serif';
-    g.fillStyle = mute; g.font = '600 30px ' + mono; g.textAlign = 'left';
-    g.fillText(theme.name + ' · ' + plural(SIM.days, 'giorno', 'giorni') + ' · ' + total + ' concorrenti', 90, 120);
-    g.fillStyle = acc; g.font = '800 92px ' + disp;
-    g.fillText(W.length === 1 ? G3(W[0].gender, 'Ultimo in piedi', 'Ultima in piedi', 'Ultimə in piedi') : W.length ? 'Squadra ' + W[0].team : 'Nessun superstite', 84, 226);
-    const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
-    async function avatar(t, x, y, r) {
-      g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.closePath(); g.fillStyle = t.color || '#888'; g.fill(); g.clip();
-      const im = t.img ? await loadImg(t.img) : null;
-      if (im) g.drawImage(im, x - r, y - r, r * 2, r * 2);
-      else { g.fillStyle = '#fff'; g.font = '800 ' + Math.round(r * 0.8) + 'px ' + disp; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(initials(t.name), x, y + r * 0.04); }
-      g.restore(); g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-    }
-    if (W.length === 1) {
-      const w = W[0];
-      g.strokeStyle = acc; g.lineWidth = 12; g.beginPath(); g.arc(540, 560, 240, 0, Math.PI * 2); g.stroke();
-      await avatar(w, 540, 560, 224);
-      g.fillStyle = ink; g.textAlign = 'center'; g.font = '800 ' + (w.name.length > 14 ? 78 : 108) + 'px ' + disp;
-      g.fillText(w.name, 540, 935);
-      g.fillStyle = mute; g.font = '500 38px ' + body;
-      g.fillText(w.kills + ' ' + (theme.soft ? (w.kills === 1 ? 'eliminazione' : 'eliminazioni') : (w.kills === 1 ? 'uccisione' : 'uccisioni')) + ' · squadra ' + w.team, 540, 998);
-    } else if (W.length) {
-      const r = Math.min(150, 420 / W.length);
-      for (let k = 0; k < W.length; k++) await avatar(W[k], 540 + (k - (W.length - 1) / 2) * (r * 2.2), 560, r);
-      g.fillStyle = ink; g.textAlign = 'center'; g.font = '800 56px ' + disp;
-      g.fillText(W.map((w) => w.name).join(' · ').slice(0, 40), 540, 900);
-    }
-    g.textAlign = 'left';
-    const top = SIM.tributes.filter((t) => t.kills > 0 && !t.alive).sort((a, b) => b.kills - a.kills).slice(0, 3);
-    if (top.length) { g.fillStyle = mute; g.font = '600 26px ' + mono; g.fillText('I più pericolosi tra gli sconfitti', 90, 1076); g.fillStyle = ink; g.font = '700 34px ' + body; g.fillText(top.map((t) => t.name + ' ' + t.kills).join('   ·   '), 90, 1124); }
-    g.fillStyle = mute; g.font = '500 23px ' + mono;
-    const wm = ART.assets.logo ? await loadImg(ART.assets.logo) : null;
-    if (wm) { g.drawImage(wm, 660, 1236, 330, 330 * wm.height / wm.width); g.fillText('Seme ' + String(SIM.seed).slice(0, 24), 90, 1282); }
-    else g.fillText('Last One Standing · seme ' + String(SIM.seed).slice(0, 30), 90, 1282);
-    try { return cv.toDataURL('image/png'); } catch (e) { return ''; }
+  // fa una cosa quando un pezzo di pagina si avvicina allo schermo (a mano: in una scheda ferma IntersectionObserver non avvisa mai)
+  function quandoVicino(el, quanto, fai) {
+    const guarda = () => { if (!el.isConnected) { smetti(); return; } const r = el.getBoundingClientRect(); if ((r.width || r.height) && r.top < innerHeight * quanto) { smetti(); fai(); } };
+    const t = setInterval(guarda, 900), smetti = () => { removeEventListener('scroll', guarda); clearInterval(t); };
+    addEventListener('scroll', guarda, { passive: true });
+  }
+  /* la locandina è una fotografia del podio più un foglio intero di disegno: si fa quando ci si avvicina, una volta per partita e per tema */
+  let locandina = null;
+  function appendiLocandina(theme) {
+    const im = $('#posterImg'), box = im && im.closest('.block'); if (!box) return;
+    if (!CT) { box.hidden = true; return; }
+    const sim = SIM, dt = document.documentElement.dataset.theme, tema = dt || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); // niente getComputedStyle: qui costerebbe il ricalcolo di tutta la pagina
+    const metti = (url) => { im.src = url; box.classList.add('appesa'); };
+    if (locandina && locandina.sim === sim && locandina.tema === tema) { metti(locandina.url); return; }
+    quandoVicino(box, 2.2, async () => {
+      try {
+        const c = await CT.locandina(sim, theme), b = c && await new Promise((ok) => c.toBlob(ok, 'image/png')); if (!b || sim !== SIM) return;
+        if (locandina) URL.revokeObjectURL(locandina.url);
+        locandina = { sim, tema, url: URL.createObjectURL(b) }; if (im.isConnected) metti(locandina.url);
+      } catch (e) { if (box.isConnected) box.hidden = true; }
+    });
   }
 
   /* ---------------- avvio ---------------- */
@@ -3183,7 +3450,7 @@
     if (!S.settings.seed) S.settings.seed = newSeed();
     applyUi();
     if (ART.assets.logo) {
-      $('#brandLogo').innerHTML = ART.wordmark('wordmark'); document.querySelector('.brand').classList.add('has-wordmark');
+      $('#brandLogo').innerHTML = ART.wordmark('wordmark'); $('.marchio').classList.add('has-wordmark');
       $('#heroLogo').innerHTML = ART.wordmark('wordmark-hero');
       $('#footLogo').innerHTML = ART.emblem(48);
     } else {
@@ -3191,10 +3458,7 @@
       $('#footLogo').innerHTML = ART.logo(40, { bg: 'var(--screen)', ink: 'var(--screen-ink)', accent: 'var(--screen-accent)' });
       $('#heroLogo').innerHTML = ART.logo(76, { bg: 'var(--screen-2)', ink: 'var(--screen-ink)', accent: 'var(--screen-accent)' });
     }
-    if (ART.assets.panoramica) { $('#heroScenes').innerHTML = '<img class="hero-pano" src="' + ART.assets.panoramica + '" alt="" draggable="false">'; $('#heroScenes').classList.add('pano'); }
-    else $('#heroScenes').innerHTML = D.themes.map((t) => ART.scene(t.id)).join('');
     if (ART.assets.sagome && ART.assets.sagome.length) { const st = document.createElement('style'); st.textContent = ART.assets.sagome.map((u, k) => '.sil-' + k + '{-webkit-mask-image:url(' + u + ');mask-image:url(' + u + ')}').join(''); document.head.appendChild(st); }
-    AN.ripple(document.body);
     try { const ic = document.createElement('link'); ic.rel = 'icon'; ic.href = ART.logoDataUri('#e3b04b'); document.head.appendChild(ic); } catch (e) { /* niente */ }
     updateCounts();
     if (/^#vedi=/.test(location.hash)) { await openShared(location.hash.slice(6)); return; }

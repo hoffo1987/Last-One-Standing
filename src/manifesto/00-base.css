@@ -1,0 +1,16 @@
+/* ================= PUNTO DI PARTENZA =================
+ * Gli elementi dentro .nuovo partono puliti: senza margini, bordi e aspetto del browser. Tutto qui è a specificità zero
+ * (:where), così ogni regola scritta dopo ha la meglio. */
+*, ::before, ::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:where(.nuovo) { font: 400 16px/1.5 var(--f-body); color: var(--scritta); -webkit-font-smoothing: antialiased; }
+:where(.nuovo :is(p, ul, ol, dl, dd, figure, fieldset, blockquote, legend, table, caption, pre)) { margin: 0; padding: 0; border: 0; }
+:where(.nuovo fieldset) { min-width: 0; }
+:where(.nuovo :is(ul, ol)) { list-style: none; }
+:where(.nuovo img) { display: block; max-width: 100%; }
+:where(.nuovo svg) { flex: none; color: inherit; }
+:where(.nuovo button) { appearance: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; cursor: pointer; }
+:where(.nuovo :is(input, select, textarea)) { margin: 0; font: inherit; color: inherit; }
+:where(.nuovo table) { border-collapse: collapse; border-spacing: 0; width: 100%; }
+:where(.nuovo :is(th, td)) { padding: 0; text-align: left; vertical-align: top; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

@@ -1,0 +1,159 @@
+/* ================= LA HOME =================
+ * È il menu di un gioco: a sinistra la lastra con le voci enormi, a destra l'isola in 3D. La voce scelta è un ritaglio
+ * a punte che sbatte sulla lastra, e la camera gira verso il pezzo d'isola che le corrisponde. Sotto, quattro capitoli. */
+.hm-apre { --vm: clamp(38px, min(6.5vw, 10.6vh), 118px); position: relative; isolation: isolate; min-height: 100svh; display: grid; overflow: clip; }
+.hm-fin { position: absolute; inset: 0 0 0 46%; }
+.hm-lato { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; width: min(62vw, 1190px); min-height: 100svh; padding: 2.4vh 0 8.5vh var(--bordo); pointer-events: none; }
+.hm-lato > * { pointer-events: auto; }
+.hm-lato::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--lastra); clip-path: polygon(0 0, 87% 0, 78% 22%, 80.5% 23%, 61% 100%, 0 100%); }
+.hm-lato::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--key); clip-path: polygon(0 0, 93% 0, 83% 25%, 85% 24%, 65.5% 100%, 0 100%); }
+.hm-logo { width: min(25vw, 32vh * 1.2, 380px); padding: 1.1vh 1.4vw 1.2vh 1vw; margin-left: -.6vw; background: #0a0a0c; transform: rotate(-3.5deg); clip-path: polygon(0 5%, 100% 0, 97% 96%, 1.5% 100%); }
+.hm-logo img, .hm-logo svg { display: block; width: 100%; height: auto; }
+.hm-titolo { display: flex; flex-wrap: wrap; margin: 1.2vh 0 0 1.4vw; font: italic 900 clamp(19px, min(2.2vw, 3.6vh), 40px)/1 var(--f-titolo); font-stretch: 68%; letter-spacing: -.01em; text-transform: uppercase; transform: rotate(-3.5deg); }
+.hm-titolo span { padding: .2em .5em .18em .42em; background: var(--key); color: var(--key-ink); clip-path: polygon(.25em 0, 100% 0, calc(100% - .25em) 100%, 0 100%); }
+.hm-titolo span + span { margin-left: -.28em; background: var(--contro); color: var(--su-contro); }
+
+/* le voci */
+.menu { display: grid; justify-items: start; margin: 5vh 0 0; transform: rotate(-4.6deg); transform-origin: 0 40%; }
+.voce { position: relative; isolation: isolate; display: flex; align-items: flex-start; gap: .1em; padding: .035em .28em .035em .1em; border: 0; background: none; color: var(--scritta); font-size: var(--vm); line-height: 1; text-align: left; text-decoration: none; cursor: pointer; transition: transform .28s var(--e-colpo), color .08s; }
+.voce:nth-child(1) { margin-left: 0; } .voce:nth-child(2) { margin-left: 3.4vw; } .voce:nth-child(3) { margin-left: 1.3vw; } .voce:nth-child(4) { margin-left: 1.6vw; } .voce:nth-child(5) { margin-left: 2vw; } .voce:nth-child(6) { margin-left: 5vw; }
+.voce > i { flex: none; width: 1.5em; margin-top: .5em; font: italic 900 .2em/1 var(--f-titolo); color: var(--key-scritta); }
+.voce > b { font: italic 900 1em/.9 var(--f-titolo); font-stretch: 62%; letter-spacing: -.03em; word-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.voce > small { position: absolute; left: calc(100% + .02em); top: 50%; padding: .62em 1.5em .56em 1.2em; background: var(--contro); color: var(--su-contro); font: italic 700 clamp(13px, .185em, 19px)/1.1 var(--f-titolo); font-stretch: 82%; white-space: nowrap; opacity: 0; transform: translate(-1.6em, -34%) scaleX(.2); transform-origin: 0 50%; clip-path: polygon(0 0, 100% 9%, 96.5% 100%, 1.4% 88%); pointer-events: none; transition: transform .24s .05s var(--e-fuori), opacity .08s .05s; }
+.voce::before, .voce::after { content: ''; position: absolute; z-index: -1; inset: -.05em -.3em -.07em -.34em; background: var(--key); clip-path: polygon(1% 24%, 27% 9%, 49% 15%, 100% 0, 95.5% 44%, 99% 86%, 58% 89%, 33% 100%, 0 90%, 3.4% 57%); transform: scale(.1, .5); opacity: 0; transition: transform .2s var(--e-fuori), opacity .05s; }
+.voce::after { z-index: -2; background: var(--contro); }
+.voce:nth-child(even)::before, .voce:nth-child(even)::after { clip-path: polygon(0 8%, 36% 13%, 71% 0, 99% 12%, 96% 52%, 100% 100%, 64% 88%, 30% 96%, 3% 87%, 1.6% 45%); }
+.voce:nth-child(3n)::before, .voce:nth-child(3n)::after { clip-path: polygon(2.6% 0, 44% 10%, 97% 3%, 100% 38%, 96.4% 92%, 68% 100%, 41% 90%, 0 97%, 2% 62%, .4% 30%); }
+.voce.scelta { z-index: 2; color: var(--key-ink); transform: translateX(.3em) scale(1.07) rotate(-.8deg); }
+.voce.scelta > i { color: inherit; }
+.voce.scelta > small { opacity: 1; transform: translate(-.4em, -34%); }
+.voce.scelta::before { transform: none; opacity: 1; }
+.voce.scelta::after { transform: translate(.14em, -.015em) rotate(.5deg); opacity: 1; } /* di lato: sotto toccherebbe le lettere della voce dopo */
+.voce:active { transform: translateX(.3em) scale(1.01); }
+.voce:focus-visible { outline: none; } .voce:focus-visible > b { text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .06em; }
+
+/* la partita dimostrativa, in onda */
+.hm-onda { position: absolute; right: -8px; bottom: 5.4vh; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: 6px 22px; width: min(50vw, 800px); padding: 16px calc(var(--bordo) + 12px) 17px 62px; color: var(--su-contro); transform: rotate(-2.2deg); transform-origin: 100% 100%; }
+.hm-onda::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--contro); clip-path: polygon(36px 6%, 100% 0, 100% 96%, 0 100%); }
+.hm-onda-n { grid-row: 1 / 3; display: grid; justify-items: center; font: italic 800 15px/1 var(--f-titolo); font-stretch: 72%; text-transform: uppercase; }
+.hm-onda-n b { font: italic 900 clamp(58px, 7vw, 104px)/.74 var(--f-titolo); font-stretch: 62%; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.hm-onda-n span { margin-top: 8px; padding: 3px 9px 2px; background: var(--key); color: var(--key-ink); }
+.hm-onda-t { display: flex; align-items: flex-start; gap: 14px; min-width: 0; min-height: 3em; font-size: 15.5px; line-height: 1.4; }
+.hm-onda-t p { margin: 2px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hm-onda .targa { flex: none; background: var(--su-contro); color: var(--contro); }
+.hm-onda-l { display: flex; flex-wrap: wrap; gap: 3px; height: 14px; overflow: hidden; } .hm-onda-l i { width: 9px; height: 14px; background: var(--key); transform: skewX(-18deg); } .hm-onda-l i.d { background: none; box-shadow: inset 0 0 0 1.5px var(--tenue-contro); opacity: .55; }
+.hm-giu-b { position: absolute; left: var(--bordo); bottom: 2.2vh; z-index: 2; display: flex; align-items: center; gap: 9px; min-height: 40px; color: var(--scritta); font: italic 800 17px/1 var(--f-titolo); font-stretch: 72%; text-transform: uppercase; text-decoration: none; }
+.hm-giu-b svg { width: 20px; height: 20px; fill: none; stroke: var(--key-scritta); stroke-width: 3.2; animation: casa-giu 1.5s var(--e-fuori) infinite; } .hm-giu-b:hover { color: var(--key-scritta); }
+@keyframes casa-giu { 0% { transform: translateY(-5px); } 60%, 100% { transform: translateY(3px); } }
+/* in cima alla home comanda il menu */
+[data-vista="home"]:not(.scesa) :is(.marchio, .passi) { visibility: hidden; opacity: 0; transform: translateY(-60px); }
+.passi, .marchio { transition: transform .32s var(--e-fuori), opacity .14s, visibility .14s; }
+
+/* ---------- 1 · le quattro mosse: strisce che attraversano lo schermo ---------- */
+.hm-corpo { position: relative; z-index: 1; }
+.hm-mosse { padding: 17vh 0 13vh; display: grid; gap: 5vh; }
+.hm-mosse .cartello { margin-left: var(--bordo); }
+.hm-mosse ol { display: grid; gap: 2.6vh; margin: 0; padding: 0; list-style: none; }
+.hm-mosse li { position: relative; isolation: isolate; display: grid; grid-template-columns: .66em minmax(0, 1fr); column-gap: .12em; align-items: center; width: min(80vw, 1260px); padding: .16em 1.1em .13em calc(var(--bordo) + .06em); font-size: clamp(96px, 13vw, 200px); color: var(--su-contro); }
+.hm-mosse li::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--contro); clip-path: polygon(0 3%, 100% 0, calc(100% - .62em) 100%, 0 96%); }
+.hm-mosse li > i { grid-row: 1 / 3; font: italic 900 1em/.74 var(--f-titolo); font-stretch: 62%; letter-spacing: -.06em; color: var(--key-contro); }
+.hm-mosse h3 { align-self: end; font-size: clamp(30px, .38em, 74px); font-stretch: 64%; letter-spacing: -.022em; }
+.hm-mosse p { align-self: start; margin: 8px 0 0; max-width: 36em; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.45; }
+.hm-mosse li:nth-child(even) { justify-self: end; padding-left: .9em; padding-right: calc(var(--bordo) + .2em); color: var(--key-ink); }
+.hm-mosse li:nth-child(even)::before, .hm-mosse li:nth-child(even)::after { clip-path: polygon(.62em 0, 100% 4%, 100% 97%, 0 100%); }
+.hm-mosse li:nth-child(even)::before { background: var(--key); } .hm-mosse li:nth-child(even)::after { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--contro); transform: translate(-12px, 10px); } /* di giorno dietro c'è il cielo della stessa tinta */
+.hm-mosse li:nth-child(even) > i { color: inherit; }
+
+/* ---------- numeri ---------- */
+.hm-numeri { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 34px; padding: clamp(80px, 8vw, 130px) var(--bordo) clamp(84px, 8.4vw, 136px); color: var(--key-ink); }
+.hm-numeri::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--key); clip-path: polygon(0 clamp(34px, 4.6vw, 76px), 100% 0, 100% calc(100% - clamp(34px, 4.6vw, 76px)), 0 100%); }
+.fact { position: relative; padding: 0; border: 0; background: none; transform: rotate(-3deg); }
+.fact b { display: block; font: italic 900 clamp(62px, 10.4vw, 178px)/.76 var(--f-titolo); font-stretch: 62%; letter-spacing: -.01em; word-spacing: -.06em; color: inherit; font-variant-numeric: tabular-nums; }
+.fact span { display: block; max-width: 17em; margin-top: 14px; font-size: 16px; font-weight: 600; line-height: 1.35; color: inherit; }
+
+/* ---------- 2 · le storie: vignette ---------- */
+.hm-storie { position: relative; isolation: isolate; margin-top: -40px; padding: clamp(120px, 11vw, 180px) var(--bordo) clamp(110px, 10vw, 170px); color: var(--scritta); }
+.hm-storie::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--lastra); clip-path: polygon(0 clamp(40px, 5vw, 84px), 100% 0, 100% 100%, 0 calc(100% - clamp(40px, 5vw, 84px))); }
+.hm-storie-t { max-width: 40em; margin: 26px 0 38px; font-size: 18px; line-height: 1.5; }
+.story-grid { display: grid; grid-template-columns: 1.15fr 1fr 1.1fr; gap: 26px; align-items: start; margin: 0; }
+.story.card { position: relative; isolation: isolate; padding: 24px 28px 30px; border: 0; background: none; box-shadow: none; color: var(--su-contro); --scritta: var(--su-contro); --tenue: var(--tenue-contro); --lastra-2: var(--contro-2); --key-scritta: var(--key-contro); --ink: var(--su-contro); }
+.story.card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--contro); clip-path: polygon(0 2%, 100% 0, 97.5% 98%, 1.5% 100%); }
+.story:nth-child(1) { transform: rotate(-1.4deg); } .story:nth-child(2) { transform: translateY(46px) rotate(1.1deg); } .story:nth-child(3) { transform: translateY(8px) rotate(-.6deg); }
+.story .sub { margin-bottom: 12px; font: italic 800 15px/1 var(--f-titolo); font-stretch: 74%; text-transform: uppercase; color: var(--key-contro); }
+.story.card .ev.ev { display: block; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; clip-path: none; animation: none; transform: none; color: inherit; }
+.story.card .ev.ev::before, .story.card .ev.ev::after { display: none; }
+/* chi muore: la vignetta intera prende la tinta */
+.story.card:has(.lethal) { color: var(--key-ink); --scritta: var(--key-ink); --tenue: color-mix(in srgb, var(--key-ink) 86%, var(--key)); --key-scritta: var(--key-ink); --ink: var(--key-ink); } .story.card:has(.lethal)::before { background: var(--key); } .story.card:has(.lethal) .sub { color: var(--key-ink); }
+.story.card .ev.ev { --sp: min(280px, 82%); --rh: 104px; --k: 20px; } .story.card .ev.ev .avs { display: flex; margin: 0 0 14px -10px; padding: 0; }
+.story p { margin: 8px 0 0; font-size: 17px; line-height: 1.45; } .story ul.echo { margin: 12px 0 0; }
+.hm-pilastri { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 34px; margin-top: 104px; }
+.hm-pilastri > div { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; }
+.hm-pilastri b { font: italic 900 clamp(48px, 5.4vw, 88px)/.8 var(--f-titolo); font-stretch: 62%; letter-spacing: -.04em; color: var(--key-scritta); }
+.hm-pilastri span { font-size: 15.5px; font-weight: 600; line-height: 1.35; }
+
+/* ---------- 3 · le dieci arene: fette di locandina ---------- */
+.hm-arene { padding: 15vh 0 0; overflow: clip; }
+.hm-arene .cartello { margin: 0 0 22px var(--bordo); position: relative; z-index: 1; }
+.fette { display: flex; height: min(68vh, 680px); margin: 0 -6vw 0 -1.4vw; transform: rotate(-1.4deg); }
+.fetta { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; margin-left: -1px; border-left: 7px solid #0a0a0c; background: hsl(var(--ph) 92% 54%); color: #f7f5f0; text-decoration: none; transform: skewX(-9deg); transition: flex-grow .42s var(--e-fuori); }
+.fetta-img { position: absolute; inset: 0 -90px; background: hsl(var(--ph) 92% 54%); transform: skewX(9deg) scale(1.12); transition: transform .6s var(--e-fuori); }
+.fetta-img > * { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: luminosity; filter: contrast(1.14) brightness(1.2); } /* ogni dipinto stampato nella tinta della sua arena */
+.fetta-img::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, #0a0a0c 1.3px, transparent 1.7px) 0 0 / 7px 7px; opacity: .34; }
+.fetta-t { position: absolute; left: calc(50% - .58em); bottom: 26px; display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 7px; justify-items: start; width: max-content; font-size: clamp(26px, 2.7vw, 42px); transform: skewX(9deg) rotate(-81deg) translateY(100%); transform-origin: 0 100%; transition: transform .36s var(--e-fuori), left .36s var(--e-fuori); } /* numero e nome su una riga, al centro della fetta: restano interi anche quando le altre si stringono */
+.fetta:first-child .fetta-t { left: calc(50% + 20px - .58em); } .fetta:last-child .fetta-t { left: calc(50% - 14px - .58em); }
+.fetta:first-child, .fetta:last-child { flex-grow: 1.55; } @media (min-width: 761px) and (max-width: 1600px) { .fetta:first-child, .fetta:last-child { flex-grow: 1.9; } }
+.fetta-t i { padding: 5px 11px 4px 9px; background: #f7f5f0; color: #0a0a0c; font: italic 900 19px/1 var(--f-titolo); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.fetta-t b { font: italic 900 1em/.92 var(--f-titolo); font-stretch: 62%; letter-spacing: -.02em; word-spacing: .1em; text-transform: uppercase; white-space: nowrap; padding: .16em .5em .08em .26em; background: #0a0a0c; clip-path: polygon(0 0, 100% 4%, calc(100% - .2em) 100%, 0 100%); }
+.fetta-t small { position: absolute; top: 100%; margin-top: 8px; padding: 6px 12px 5px; background: #0a0a0c; color: #f7f5f0; font: italic 700 15px/1.2 var(--f-titolo); font-stretch: 82%; width: max-content; max-width: 300px; opacity: 0; }
+.fetta:is(:hover, :focus-visible) { flex-grow: 4.6; outline: none; }
+.fetta:is(:hover, :focus-visible) .fetta-img { transform: skewX(9deg) scale(1.02); }
+.fetta:is(:hover, :focus-visible) .fetta-t { left: 20px; grid-template-columns: auto; transform: skewX(9deg) translate(8px, -52px); } .fetta:first-child:is(:hover, :focus-visible) .fetta-t { left: 88px; } @media (min-width: 761px) and (max-height: 520px) { .fetta-t { font-size: 23px; } } @media (min-width: 761px) and (max-width: 1023px) { .fetta:is(:hover, :focus-visible) .fetta-t :is(b, small) { max-width: 178px; white-space: normal; } }
+.fetta:is(:hover, :focus-visible) .fetta-t small { opacity: 1; transition: opacity .1s .16s; }
+
+/* ---------- stagioni ---------- */
+.hm-stagioni { position: relative; padding: 13vh var(--bordo) 15vh; }
+.hm-stagioni .cartello { position: relative; z-index: 1; margin: 0 0 -26px 16px; }
+.hm-stagioni .lastra { max-width: 1080px; display: grid; gap: 18px; padding: 54px clamp(20px, 3.4vw, 52px) 40px; }
+.hm-stagioni .row > label { flex: 1 1 260px; } .hm-stagioni label { display: grid; gap: 5px; }
+.hm-stagioni details[open] > :not(summary) { margin-top: 12px; }
+
+/* ================= schermi bassi e medi ================= */
+@media (max-width: 1100px) and (min-width: 761px) {
+  .hm-lato { width: 74vw; } .hm-fin { inset: 0 0 0 58%; } .hm-onda { width: 56vw; }
+  .hm-numeri { grid-template-columns: repeat(2, 1fr); gap: 54px 30px; } .story-grid { grid-template-columns: 1fr; } .story:nth-child(n) { transform: none; } .hm-pilastri { grid-template-columns: repeat(2, 1fr); }
+}
+/* tavoletta in piedi: la targhetta della voce scelta va su due righe, così non passa davanti all'eroe */
+@media (min-width: 761px) and (max-width: 999px) and (min-height: 521px) { .voce > small > span { display: none; } } /* in piedi c’è posto solo per il nome dell’arena, poi arriva il protagonista */
+@media (max-height: 640px) and (min-width: 761px) { .hm-onda { display: none; } .hm-lato { padding-bottom: 6vh; } }
+
+/* ================= telefono: l'isola sopra, il menu sotto ================= */
+@media (max-width: 760px) {
+  .hm-apre { --vm: clamp(38px, min(14vw, 7.5svh), 78px); min-height: 100svh; }
+  .hm-fin { inset: 0 0 auto; height: 52svh; }
+  .hm-lato { width: 100%; min-height: 100svh; justify-content: flex-end; padding: 0 0 calc(28px + env(safe-area-inset-bottom, 0px)) 14px; }
+  .hm-lato::before { inset: 41svh 0 0; clip-path: polygon(0 19%, 58% 6%, 57% 9%, 100% 0, 100% 100%, 0 100%); }
+  .hm-lato::after { inset: 38.4svh 0 0; clip-path: polygon(0 20%, 61% 6%, 60% 9%, 100% 0, 100% 40%, 0 60%); }
+  .hm-logo { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 10px; width: 46vw; max-width: 220px; padding: 8px 13px 9px 10px; }
+  .hm-titolo { margin: 0 0 0 2px; font-size: clamp(17px, 5.4vw, 26px); }
+  .menu { margin-top: 2.6svh; transform: rotate(-4deg); }
+  .voce { padding-block: 1px; min-height: 44px; align-items: center; } .voce > i { margin-top: 0; align-self: flex-start; padding-top: .4em; }
+  .voce:nth-child(even) { margin-left: 5vw; } .voce:nth-child(3n) { margin-left: 2.4vw; }
+  .voce > small { display: none; }
+  .hm-onda { display: none; } .hm-giu-b { left: auto; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); } .hm-giu-b span { display: none; } .hm-giu-b { width: 44px; justify-content: center; } .hm-giu-b svg { width: 26px; height: 26px; }
+  [data-vista="home"]:not(.scesa) .passi { transform: translateY(80px); }
+  .hm-mosse { padding: 11vh 0 8vh; gap: 26px; }
+  .hm-mosse li, .hm-mosse li:nth-child(even) { width: 100%; font-size: 92px; padding: 20px 46px 20px 14px; grid-template-columns: .74em minmax(0, 1fr); }
+  .hm-mosse li::before { clip-path: polygon(0 5%, 100% 0, 92% 100%, 0 96%); } .hm-mosse li:nth-child(even) { padding: 20px 16px 20px 34px; } .hm-mosse li:nth-child(even)::before, .hm-mosse li:nth-child(even)::after { clip-path: polygon(7% 0, 100% 4%, 100% 97%, 0 100%); }
+  .hm-mosse h3 { font-size: 31px; }
+  .hm-numeri { grid-template-columns: 1fr 1fr; gap: 40px 18px; padding: 84px 16px 88px; } .fact b { font-size: clamp(58px, 20vw, 92px); } .fact span { font-size: 15px; }
+  .hm-storie-t { font-size: 17px; } .story-grid { grid-template-columns: 1fr; gap: 20px; } .story:nth-child(n) { transform: none; } .story.card { padding: 22px 24px 28px; }
+  .hm-pilastri { grid-template-columns: 1fr 1fr; gap: 26px 16px; margin-top: 54px; } .hm-pilastri > div { grid-template-columns: 1fr; gap: 6px; }
+  .hm-arene { padding-top: 90px; }
+  .fette { flex-direction: column; height: auto; margin: 0; transform: none; gap: 0; }
+  .fetta, .fetta:is(:hover, :focus-visible) { flex: none; height: 96px; border: 0; transform: none; margin: 0 0 -14px; clip-path: polygon(0 14px, 100% 0, 100% calc(100% - 14px), 0 100%); }
+  .fetta:focus-visible { outline: none; } .fetta:focus-visible .fetta-img::after { outline: 4px solid #f7f5f0; outline-offset: -16px; }
+  .fetta-img, .fetta:is(:hover, :focus-visible) .fetta-img { inset: 0; transform: none; }
+  .fetta-t, .fetta:is(:first-child, :last-child) .fetta-t, .fetta:is(:hover, :focus-visible) .fetta-t, .fetta:is(:first-child, :last-child):is(:hover, :focus-visible) .fetta-t { left: 16px; bottom: auto; top: 50%; max-width: none; transform: translateY(-50%); grid-template-columns: auto auto; align-items: center; column-gap: 10px; } .fetta-t b { font-size: 30px; } .fetta-t small { display: none; }
+  .hm-stagioni { padding: 90px 10px 100px; } .hm-stagioni .lastra { padding: 44px 18px 34px; }
+}
+@media (prefers-reduced-motion: reduce) { .hm-giu-b svg { animation: none; } .voce, .voce::before, .voce::after, .voce > small, .fetta, .fetta-img, .fetta-t { transition: none; } }

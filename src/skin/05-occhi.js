@@ -137,7 +137,7 @@
   /* ---------- dove si applica: le fasce sugli occhi del sito ---------- */
   // [selettore, quota degli occhi nel riquadro]: 0,5 = al centro della fascia; i ritratti alti li tengono più in alto
   const TARGETS = [
-    ['.av.es-strip > img', 0.5], ['.pe img', 0.5], ['.cutin .ci-panel img', 0.5], ['.stc-faces .av img', 0.5],
+    ['.av.es-strip > img', 0.5], ['.pe img', 0.5],
     ['.es-pod-panel img', 0.36], ['#v-diretta .ev .avs .av > img', 0.34],
   ];
   const SEL = TARGETS.map((t) => t[0]).join(',');

@@ -1,0 +1,70 @@
+/* ================= LA SALA DEI TROFEI IN MOVIMENTO =================
+ * Solo regia: le pose finali restano quelle di 60-trofei.css.
+ *
+ * 5 · SCELGO UN TROFEO (il nome in vetrina viene riscritto a ogni scelta: i suoi pezzi rinascono, e con loro la regia)
+ *      0 ms   la casella scelta affonda sotto al dito e torna su (240 ms); il numero d'ordine si timbra
+ *     40 ms   il nome sbatte dentro da destra e frena contro il bordo (300 ms)
+ *    160 ms   la descrizione si apre come un cartellino, da sinistra (240 ms); 240 ms la targa «Vinto» si timbra
+ *    chiuso:  niente schianto. Il nome (solo contorno) dà due strattoni e resta dov'è, un lucchetto gli cade accanto,
+ *             resiste e se ne va; la casella scuote la testa invece di affondare. In tutto 420 ms.
+ * 6 · TROFEI / ALBUM / RECORD (.bc-swap, --tm-verso = da che parte si va: lo mette 51-gloria.js)
+ *      la pagina è una lastra pesante che si volta sul cardine dal lato da cui si viene (420 ms, un solo rimbalzo);
+ *      le figurine dell'album vengono servite una dopo l'altra dal lato del viaggio; i record salgono e contano (51-gloria.js).
+ * 7 · TROFEO VINTO (.tr-cut, dura quanto prima: ~3 s)
+ *      0 ms   una lama di tinta taglia lo schermo da destra a sinistra all'altezza dell'avviso (140 ms)
+ *     90 ms   la lastra sbatte dentro lungo il taglio (280 ms) e la lama si ritira
+ *    260 ms   il disegno del trofeo si stampa (grande → colpo → fermo), 300 ms l'etichetta, 340 ms il nome scorre da sinistra
+ *    uscita   netta: la lastra viene tagliata via da sinistra a destra in 180 ms. */
+
+/* ---------- 5 · scelgo un trofeo: solo dopo una scelta (.tm-scelta, 51-gloria.js), mai all'ingresso o al cambio di pagina ---------- */
+#v-trofei.tm-scelta .tr .tr-b[aria-pressed="true"] { animation: tm-affonda .26s var(--e-fuori); }
+@keyframes tm-affonda { 0% { scale: 1; translate: 0 0; } 30% { scale: .93 .88; translate: 0 7px; } 72% { scale: 1.025 1.03; translate: 0 -2px; } 100% { scale: 1; translate: 0 0; } }
+#v-trofei.tm-scelta .tr .tr-b[aria-pressed="true"] .tr-ic img { animation: tm-salta .3s var(--e-colpo) .08s backwards; } @keyframes tm-salta { from { scale: .6; rotate: -18deg; } }
+#v-trofei.tm-scelta .tr-nome .tn-k b { animation: tm-timbro .24s var(--e-colpo) backwards; }
+@keyframes tm-timbro { 0% { scale: 2.2; rotate: -9deg; opacity: 0; } 20% { opacity: 1; } 62% { scale: .94; rotate: 1deg; } 100% { scale: 1; rotate: 0deg; } }
+#v-trofei.tm-scelta .tr-nome .tn-k em { animation: tm-etichetta .22s var(--e-fuori) .1s backwards; } @keyframes tm-etichetta { from { translate: -40px 0; clip-path: inset(0 100% 0 0); } to { translate: 0 0; clip-path: inset(0); } }
+#v-trofei.tm-scelta .tr-nome.preso h2 { animation: tm-sbatte .3s var(--e-fuori) .04s backwards; }
+@keyframes tm-sbatte { 0% { translate: 70vw 0; scale: 1.25 1; } 58% { translate: -18px 0; scale: .96 1.04; } 80% { translate: 5px 0; scale: 1.01 1; } 100% { translate: 0 0; scale: 1; } }
+#v-trofei.tm-scelta .tr-nome > p { transform-origin: 0 50%; animation: tm-cartellino .24s var(--e-fuori) .16s backwards; }
+@keyframes tm-cartellino { 0% { clip-path: inset(0 100% 0 0); rotate: -3deg; translate: -14px 0; } 70% { clip-path: inset(0 -2% 0 0); rotate: .6deg; translate: 3px 0; } 100% { clip-path: inset(0 -2% 0 0); rotate: 0deg; translate: 0 0; } }
+#v-trofei.tm-scelta .tr-nome.preso > .targa { animation: tm-timbro .24s var(--e-colpo) .24s backwards; }
+/* chiuso: il lucchetto resiste */
+#v-trofei.tm-scelta .tr:not(.on) .tr-b[aria-pressed="true"] { animation: tm-no .34s linear; } #v-trofei.tm-scelta .tr:not(.on) .tr-b[aria-pressed="true"] .tr-ic img { animation: none; }
+@keyframes tm-no { 0% { translate: 0 0; rotate: 0deg; } 14% { translate: -9px 0; rotate: -1.2deg; } 34% { translate: 8px 0; rotate: 1deg; } 54% { translate: -6px 0; rotate: -.6deg; } 76% { translate: 4px 0; rotate: .3deg; } 100% { translate: 0 0; rotate: 0deg; } }
+.tr-nome:not(.preso) h2 { position: relative; } #v-trofei.tm-scelta .tr-nome:not(.preso) h2 { animation: tm-strattone .4s linear backwards; }
+@keyframes tm-strattone { 0% { translate: 26px 0; } 16% { translate: -12px 0; } 34% { translate: 9px 0; } 46%, 58% { translate: 0 0; } 70% { translate: -7px 0; } 84% { translate: 4px 0; } 100% { translate: 0 0; } }
+.tr-nome:not(.preso) h2::after { content: ''; position: absolute; left: -.06em; top: -.34em; width: .58em; height: .66em; background: var(--key); clip-path: polygon(evenodd, 8% 44%, 22% 44%, 22% 18%, 36% 4%, 64% 4%, 78% 18%, 78% 44%, 92% 44%, 92% 97%, 8% 97%, 8% 44%, 36% 44%, 36% 23%, 42% 17%, 58% 17%, 64% 23%, 64% 44%, 36% 44%); transform-origin: 50% 8%; scale: 0; pointer-events: none; } #v-trofei.tm-scelta .tr-nome:not(.preso) h2::after { animation: tm-lucchetto .62s linear; }
+@keyframes tm-lucchetto { 0% { scale: 2.4; rotate: -24deg; translate: 0 -40px; animation-timing-function: var(--e-dentro); } 16% { scale: 1; rotate: 0deg; translate: 0 0; } 28% { scale: 1; rotate: 13deg; } 42% { scale: 1; rotate: -10deg; } 56% { scale: 1; rotate: 6deg; } 68%, 84% { scale: 1; rotate: 0deg; translate: 0 0; animation-timing-function: var(--e-dentro); } 100% { scale: 0; rotate: 0deg; translate: 0 30px; } }
+#v-trofei.tm-scelta .tr-nome:not(.preso) > .targa { animation: tm-timbro .24s var(--e-colpo) .18s backwards; }
+
+/* ---------- 6 · trofei / album / record ---------- */
+#v-trofei { --tm-verso: 1; }
+.bacheca-page.bc-swap { transform-origin: calc(50% - var(--tm-verso) * 50%) 45vh; animation: tm-pagina .42s var(--e-fuori) backwards; }
+@keyframes tm-pagina { 0% { transform: perspective(2600px) translateX(calc(var(--tm-verso) * 6vw)) rotateY(calc(var(--tm-verso) * -62deg)); } 64% { transform: perspective(2600px) rotateY(calc(var(--tm-verso) * 4deg)); } 100% { transform: perspective(2600px) rotateY(0deg); } }
+.bc-tabs button[aria-selected="true"] { animation: tm-linguetta .24s var(--e-colpo); } @keyframes tm-linguetta { from { scale: .84; rotate: calc(var(--tm-verso) * -5deg); } }
+.bc-swap .bc-count > b { animation: tm-timbro .26s var(--e-colpo) .2s backwards; }
+.bc-swap .tr { animation: none; }
+.bc-swap .acard { animation: tm-figurina .32s var(--e-fuori) calc(.14s + min(var(--k, 0), 9) * 36ms) backwards; }
+@keyframes tm-figurina { 0% { transform: translate(calc(var(--tm-verso) * 70vw), 50px) rotate(calc(var(--tm-verso) * 22deg)); } 66% { transform: translate(calc(var(--tm-verso) * -10px), 0) rotate(calc(var(--tm-verso) * -2.4deg)); } 100% { transform: none; } }
+.bc-swap .bc-rec > div { animation: tm-record .3s var(--e-fuori) calc(.14s + min(var(--k, 0), 8) * 40ms) backwards; }
+@keyframes tm-record { 0% { translate: 0 70px; clip-path: inset(0 0 100% 0); } 66% { translate: 0 -6px; clip-path: inset(-20% -20% -20% -20%); } 100% { translate: 0 0; clip-path: inset(-20% -20% -20% -20%); } }
+
+/* ---------- 7 · trofeo vinto ---------- */
+.tr-cut { --tc0: 0s; }
+.tr-cut::before { content: ''; display: block; position: absolute; right: 0; top: calc(54% - 8px); width: 100vw; height: 16px; background: var(--key); clip-path: polygon(0 50%, 100% 0, 100% 100%); transform-origin: 100% 50%; pointer-events: none; animation: tc-lama .46s linear var(--tc0) both; }
+@keyframes tc-lama { 0% { transform: scaleX(0); animation-timing-function: var(--e-fuori); } 30% { transform: scaleX(1); } 52% { transform: scaleX(1); animation-timing-function: var(--e-dentro); } 100% { transform: scaleX(0); } }
+.tc-card { animation: tc-sbatte .28s var(--e-fuori) calc(var(--tc0) + .09s) backwards; } .tc-card::after { animation: none; }
+@keyframes tc-sbatte { 0% { transform: translateX(112%) skewX(-16deg); } 60% { transform: translateX(-16px) skewX(3deg); } 82% { transform: translateX(4px) skewX(-.6deg); } 100% { transform: none; } }
+.tc-card .tr-ic { animation: tc-stampa .26s var(--e-colpo) calc(var(--tc0) + .26s) backwards; }
+@keyframes tc-stampa { 0% { scale: 2.6; rotate: -16deg; opacity: 0; } 16% { opacity: 1; } 58% { scale: .9; rotate: 3deg; } 100% { scale: 1; rotate: 0deg; } }
+.tc-k { animation: tm-etichetta .2s var(--e-fuori) calc(var(--tc0) + .3s) backwards; }
+.tc-tx b { animation: tc-scorre .3s var(--e-fuori) calc(var(--tc0) + .34s) backwards; } .tc-tx small { animation: tc-scorre .26s var(--e-fuori) calc(var(--tc0) + .42s) backwards; }
+@keyframes tc-scorre { from { translate: -60px 0; clip-path: inset(-10% 100% -10% 0); } to { translate: 0 0; clip-path: inset(-10% -4% -10% 0); } }
+.tc-bar { animation-delay: calc(var(--tc0) + .3s); }
+.tr-cut.out::before { animation: tc-lama-via .18s var(--e-dentro) both; } @keyframes tc-lama-via { 0% { transform: scaleX(0); transform-origin: 0 50%; } 100% { transform: scaleX(1); transform-origin: 0 50%; } }
+.tr-cut.out .tc-card { animation: tc-tagliata .18s var(--e-dentro) both; } .tr-cut.out .tc-card::after { animation: none; }
+@keyframes tc-tagliata { 0% { clip-path: inset(-60px -40px -40px -40px); transform: none; } 100% { clip-path: inset(-60px -40px -40px 104%); transform: translateX(26px); } }
+
+/* movimento ridotto: i pezzi solo decorativi non compaiono */
+@media (prefers-reduced-motion: reduce) { .tr-cut::before, .tr-nome:not(.preso) h2::after { display: none; } }
+[data-reduced-motion] .tr-cut::before, [data-reduced-motion] .tr-nome:not(.preso) h2::after { display: none; }

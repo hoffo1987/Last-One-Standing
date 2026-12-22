@@ -44,8 +44,8 @@
     ['sangue', /sangue|macell|carneficin|tritacarne|mattatoio|rossa|alba rossa/],
     ['pioggia', /pioggia|piogge|piovos|acquazzon|tropicale|monsone/],
     ['vento', /vento\b|tromba|uragano|muro di vento/],
-    ['luce', /stelle|lucciole|aurora|tramonto|congiunzione|allineamento|visibilita|cassa leggendaria|stagione delle bacche|bacche|giornata dello sport/],
-    ['sole', /sole|limpido|sereno|mattina|alba/],
+    ['luce', /stelle|lucciole|aurora|tramonto|congiunzione|allineamento|visibilita|cassa leggendaria|giornata dello sport/],
+    ['sole', /sole|limpido|sereno|mattina|alba|stagione delle bacche|bacche/],
   ];
   // ogni parola chiave deve cominciare una parola: «capi» non è «api», «evento» non è «vento»
   const FAMW = FAM.map(([f, re]) => [f, new RegExp('\\b(?:' + re.source.replace(/^\^/, '') + ')')]);
@@ -250,6 +250,9 @@
     const real = url(theme, kind, key) || (fam && url(theme, kind, '_' + fam));
     const cls = 'ax ax-' + kind + (real ? ' ax-real' : '');
     if (real) return '<span class="' + cls + '"><img src="' + real + '" alt="" loading="lazy" decoding="async"></span>';
+    // le tavole a inchiostro del manifesto (src/manifesto/36-tavole-*.js) ridisegnano cieli, disastri e oggetti; senza, restano i disegni di qui
+    const T = G.LOS_TAVOLE || {}, tavola = kind === 'oggetti' ? T.oggetto && T.oggetto(name) : fam ? T.cielo && T.cielo(fam, norm(name), kind) : null;
+    if (tavola) return '<span class="' + cls + ' ax-tav" data-fam="' + (fam || '') + '">' + tavola + '</span>';
     let art;
     // luoghi senza foto: un ritaglio diverso del banner dell'arena, così restano immagini vere
     // senza un banner vero (Night City, per ora) si ritaglia la locandina vettoriale dell'arena

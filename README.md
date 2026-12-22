@@ -4,6 +4,7 @@ Simulatore di battle royale, tutto in italiano. Crei il cast, scegli una delle 1
 
 ## Cosa contiene
 - **10 scenari**: Arena Classica, Reame Incantato, Stazione Orbitale, Città degli Infetti, Isola Battle Royale, Villa Maledetta, Terre Desolate, Night City — Zona Rossa, più Liceo Spietato e Ufficio Open Space (senza morti: si viene eliminati o licenziati).
+- **Un mondo in 3D** a tutto schermo: ogni arena è un'isola spezzata costruita in codice, con le sue zone, il suo cielo, il giorno e la notte, il meteo. Le sezioni del sito sono luoghi diversi dello stesso mondo e ci si sposta volando.
 - **13048 modelli di evento e 3229 disastri**, più **122 eventi e 31 disastri 18+** (9780 esiti di disastro complessivi). L'espansione aggiunge in ogni arena 300 eventi ordinari, 300 eventi di tratto, 300 prove con due esiti, 300 eliminazioni e 300 disastri locali, oltre ai repertori precedenti. I cataloghi sono composti da situazioni e strutture narrative riutilizzabili: non sono 13048 scene indipendenti scritte a mano. Accordo di genere automatico (lui / lei / neutro con ə) e preposizioni articolate corrette.
 - **Voci dei concorrenti**: ai repertori precedenti si aggiungono **300 conversazioni a due battute e 300 reazioni brevi per arena**, legate al luogo, al rapporto e alla situazione. Un debito o una difficoltà vengono nominati soltanto quando esistono; gli imprevisti recenti vengono ricordati soltanto da chi era presente. Nella stessa partita una frase non si ripete finché ce ne sono altre compatibili.
 - **96 condizioni meteo** (13 a Night City, 11 nell'Arena Classica, 9 nelle altre arene) che cambiano la giornata.
@@ -113,18 +114,25 @@ Dove si vede: nella diretta, la scheda **Legami** ha in cima il riepilogo (allea
 ## Contenuti 18+
 Un interruttore nella sezione Arena, attivo solo dopo la conferma dell'età, aggiunge eventi e disastri con violenza esplicita, linguaggio volgare, alcol e sostanze e allusioni sessuali tra adulti. Non è disponibile nel Liceo, perché i personaggi sono studenti.
 
+## Il mondo in 3D
+- **Una tela sola, sotto a tutto**: niente immagini di sfondo, ma scene costruite in codice (`src/mondo/`) e disegnate come una stampa: sei toni, inchiostro, retino. La tinta è quella dell'arena, il resto è nero e carta.
+- **Un luogo per sezione**: l'isola con l'ultimo in piedi (home), lo schieramento del cast in cerchio (concorrenti), le dieci arene (arena e diretta), il podio spezzato (esito), la sala dei trofei. Cambiare sezione è un viaggio di camera con il nome della meta che attraversa lo schermo; un tocco o un tasto lo chiude subito.
+- **La diretta si vede succedere**: i concorrenti sono sagome di carta che si muovono tra le zone vere della partita; la camera va a cercare i fatti uno per uno, i duelli hanno il loro taglio, chi cade sale in cielo nel bilancio della notte, le zone chiuse crollano nel vuoto. Notte, meteo e pericolo seguono la fase. Tutto viene dalla partita già calcolata: la grafica non cambia mai il risultato.
+- **Un cubo in alto a destra** sceglie tra grafica piena, leggera e spenta (la scelta resta nel browser). Se il dispositivo fatica, la qualità scende da sola.
+- **Senza 3D** (WebGL 2 assente o grafica spenta) ogni luogo diventa una stampa dello stesso posto, tinta con i colori dell'arena: le zone, i volti e i caduti restano al loro posto.
+- La guida per disegnare scenari è in [docs-dev/mondo-3d.md](docs-dev/mondo-3d.md).
+
 ## Animazioni
-- **Atmosfera per arena**, disegnata su canvas e diversa per ognuna: lucciole e foglie (Classica), scintille magiche e stelle cadenti (Reame), stelle in corsa e scansione laser (Stazione), spore tossiche e luci che sfarfallano (Infetti), vento, paracadute e zona che pulsa (Battle Royale), nebbia, pipistrelli e fulmini (Villa), sabbia e braci (Terre Desolate), pioggia sottile, scintille al neon e glitch (Night City), aeroplanini e cuori (Liceo), fogli volanti (Ufficio). L'intensità cresce con il pericolo: più forte nei disastri e nel finale, più calma di notte.
-- **Effetti legati agli eventi**: fendente e scossa per le uccisioni, disturbo dell'immagine per i tradimenti, cuori per gli amori, volti che si avvicinano per le alleanze, onda verde per gli aiuti, riflesso per il bottino, dado che gira per le prove di abilità, conseguenze che compaiono una dopo l'altra.
-- **Cambi di fase**: alba, calare della notte, gong d'apertura, festino dorato, cannone per i caduti, faro per il finale; ogni arena ha il suo disastro (fuoco, onda d'urto, sirena, nube tossica, bombardamento, fulmine, tempesta di sabbia, campanella, glitch).
-- **Sezioni**: panoramica con parallasse e braci nella home, locandine che si inclinano seguendo il mouse, schede che entrano a cascata, cerimonia del vincitore con podio che sale, grafico che si disegna e coriandoli a tema con l'arena.
-- **Stacchi**: cambiare sezione fa passare tre lastre in diagonale nei colori dell'arena di arrivo, con il nome della sezione; nella diretta un cartello annuncia il nuovo giorno (il numero vecchio lascia il posto al nuovo), il disastro e i volti dello scontro finale; l'esito ha una regia che si può saltare con un tocco o un tasto. I principi, le fonti e gli asset facoltativi sono in [docs-dev/movimento.md](docs-dev/movimento.md).
-- Tutto si ferma se il sistema chiede di ridurre le animazioni.
+- **Entrate veloci, frenate secche**: le lastre arrivano dal lato del viaggio, una dopo l'altra; il rimbalzo c'è solo quando qualcosa sbatte.
+- **Effetti legati agli eventi**: fendente e scossa per le uccisioni, la lastra che si spacca in due per i tradimenti, cuori per gli amori, volti che si avvicinano per le alleanze, onda per gli aiuti, riflesso per il bottino, dado che gira per le prove di abilità, conseguenze che compaiono una dopo l'altra.
+- **Cartelloni a tutto schermo** per il nuovo giorno (il numero vecchio lascia il posto al nuovo), il disastro, il colpo mortale e i volti dello scontro finale.
+- **Esito**: il vincitore entra sul podio, il nome si compone a lettere, i coriandoli cadono, poi i riquadri si presentano mentre si scorre. La regia si salta con un tocco o un tasto.
+- Se il sistema chiede di ridurre le animazioni le forme restano e il movimento si ferma: il mondo si ridisegna solo quando cambia qualcosa. I principi e le fonti sono in [docs-dev/movimento.md](docs-dev/movimento.md).
 
 ## La sezione Concorrenti
-- **Schede ricche**: volto grande con anello del colore di squadra, squadra, un profilo in miniatura delle dieci caratteristiche (verde i punti forti, rosso quelli deboli) con «Forte in…» e «Debole in…» su due righe, tratti e un invito a aggiungerne.
-- **Modifiche sul posto**: il nome si scrive direttamente sulla scheda, il genere si cambia con un selettore che scivola, il volto si tocca per cercare o caricare una foto.
-- **Cerca una foto**: toccando il volto si apre un piccolo motore di ricerca, già compilato con il nome del concorrente (con nome e cognome parte da solo). Toccando un risultato la foto viene scaricata, ritagliata in quadrato tenendo la parte alta dei ritratti e applicata. Le fonti:
+- **Un muro di volti e una carta gigante**: a destra il cast intero, un volto e un nome per carta; toccandone uno la sua carta si alza nel mondo e a sinistra compare la scheda, con squadra, genere, «Forte in…» e «Debole in…», le dieci caratteristiche come lame più o meno lunghe e i tratti. Le frecce passano al concorrente prima o dopo.
+- **Modifiche sul posto**: il nome si scrive direttamente sulla carta o sulla scheda, il genere si cambia con un tocco.
+- **Cerca una foto**: «Foto» apre un piccolo motore di ricerca, già compilato con il nome del concorrente (con nome e cognome parte da solo). Toccando un risultato la foto viene scaricata, ritagliata in quadrato tenendo la parte alta dei ritratti e applicata. Le fonti:
   - **Anime e giochi** (la prima, e il browser ricorda l'ultima scelta): personaggi da AniList (con MyAnimeList come riserva) e dalla Wikipedia inglese. Con il campo facoltativo *Serie o gioco* («Final Fantasy», «One Piece», «Zelda»…) cerca anche nel wiki Fandom della serie, che ha pure i personaggi minori, e mette prima i personaggi di quella serie.
   - **Persone note** (Wikipedia italiana, poi inglese, comprese le immagini non libere dei personaggi), **Foto libere** (Openverse) e **Archivio** (Wikimedia Commons).
   - **Web**, come un motore di ricerca: il pulsante compare sul sito pubblicato; se la funzione `api/immagini.js` non risponde o non ha ancora la chiave, la finestra dice esattamente cosa manca. Serve una chiave della [Brave Search API](https://brave.com/search/api/) (vedi sotto). L'API immagini di Google è chiusa ai nuovi utenti dal 2026 e si spegne nel 2027, quindi non si può collegare.
@@ -137,24 +145,25 @@ Un interruttore nella sezione Arena, attivo solo dopo la conferma dell'età, agg
 - **Vista per squadra** con media di ogni squadra e un **+** per aggiungere un concorrente direttamente in quella squadra.
 - **Scheda di modifica** con radar delle caratteristiche che si aggiorna dal vivo, profili pronti (Combattente, Stratega, Sopravvissuto, Ombra, Leader, Cuore d'oro, Fortunato), descrizione della caratteristica sotto il cursore e tratti incompatibili bloccati con la spiegazione (Leale e Traditore, Pacifista e Spietato, Fortunato e Sfortunato…).
 - **Aggiornamenti sul posto**: aggiungere un concorrente o chiudere la scheda di modifica cambia solo la scheda interessata; le altre restano ferme, senza ricaricarsi né rifare l'animazione d'ingresso.
-- **Animazioni**: le schede vengono distribuite come carte quando si genera un cast, scivolano al loro posto quando si riordinano, trascinano o si ricompongono le squadre, entrano con un alone quando si aggiungono o duplicano, svaniscono quando si eliminano; il profilo in miniatura si rimescola con i valori casuali, il radar si trasforma da un profilo all'altro, il conteggio dei concorrenti scorre. Tutto rispetta l'impostazione «riduci movimento».
-- **Sul telefono** le opzioni secondarie (squadre, vista, importa, svuota) si aprono con «Altre opzioni» e la panoramica si compatta.
+- **Animazioni**: le carte vengono distribuite quando si genera un cast, scivolano al loro posto quando si riordinano, trascinano o si ricompongono le squadre, si stampano quando si aggiungono o duplicano, vengono strappate via quando si eliminano; le lame delle caratteristiche risalgono da zero a ogni scelta, il radar si trasforma da un profilo all'altro, il conteggio dei concorrenti scorre. Tutto rispetta l'impostazione «riduci movimento».
+- **Sul telefono** le opzioni secondarie (squadre, vista, importa, svuota) si aprono con «Altro» e la panoramica si compatta.
 
 ## Interfaccia
-- **Caratteri**: Bricolage Grotesque per titoli e numeri, Figtree per il testo; JetBrains Mono resta solo per il seme e il codice. Niente maiuscolo forzato né lettere spaziate: le etichette sono frasi normali, i numeri stanno sopra la loro parola invece di essere ammassati in una riga.
-- **Riquadri**: angoli più morbidi, bordi chiari e ombre leggere; meno pannelli grigi annidati.
-- **Home** con partita lampo (24 concorrenti casuali, arena a sorpresa) e un tabellone dimostrativo animato.
-- **Concorrenti**: griglia o vista per squadra, nome modificabile sul posto, scheda laterale per tratti, caratteristiche e foto, elenco da incollare.
-- **Arena**: ogni arena ha la sua tinta che colora tutta l'app. Le dieci locandine stanno in una griglia a tre colonne in cui l'ultima, rimasta da sola, occupa tutta la riga (sul telefono in un carosello da sfogliare con il dito o con le frecce, che porta la scelta al centro).
+- **Un manifesto, non un pannello**: menu storti appoggiati sopra al mondo, una tinta sola più nero e carta, numeri enormi e parole piccole, ogni riquadro con una forma voluta. Il riferimento sono i menu della serie Persona, per il coraggio e non per l'aspetto (vedi [docs-dev/look-persona.md](docs-dev/look-persona.md)).
+- **Caratteri**: Archivo (stretto e corsivo) per titoli e numeri, Figtree per il testo, JetBrains Mono solo per il seme e il codice.
+- **Tema chiaro e scuro**: di giorno le lastre sono carta, di notte sono nere, e il mondo sotto passa dal giorno alla notte insieme a loro.
+- **Home** con il menu grande che muove la camera verso ogni voce, la partita lampo (24 concorrenti casuali, arena a sorpresa) e una partita dimostrativa raccontata dai lumi attorno all'isola.
+- **Concorrenti**: griglia o vista per squadra, nome modificabile sul posto, scheda laterale per tratti, caratteristiche e foto, elenco da incollare. Chi è scelto si alza in piedi nel mondo, grande.
+- **Arena**: le dieci arene in un elenco da manifesto; sceglierne una cambia il mondo, la tinta e tutta l'app. Le zone si toccano direttamente sull'isola.
 - **Guida all'arena**: copertina illustrata, i numeri principali in grande e cinque capitoli navigabili anche con le frecce:
   - *Mappa*: le zone con immagine e barre di risorse, pericolo e riparo (con «più ricca», «più pericolosa», «miglior riparo»), la regola speciale con il suo indicatore a lancetta e le caratteristiche che contano, l'armeria e i pericoli appesi come manifesti «ricercato».
   - *Clima*: ogni meteo con illustrazione, descrizione ed effetti veri sul gioco (più cibo, più fatica, agguati più facili, l'indicatore che sale…).
   - *Minacce*: i disastri con illustrazione e ricerca; toccandone uno si aprono i tre destini (non sopravvive, ne esce ferito, si salva) raccontati con un concorrente del tuo cast.
   - *Zaino*: un inventario a caselle; ogni oggetto ha la sua scheda con i nomi che prende in quell'arena.
   - *Anteprima*: una mini diretta con tre momenti di una partita breve e «Un altro assaggio».
-- **Immagini della guida**: ogni luogo, pericolo, arma, meteo, disastro e oggetto può avere un'immagine vera in `assets/arene/<arena>/<sezione>/<nome>.webp`; finché manca, `src/atlas.js` disegna un'illustrazione con i colori dell'arena, scelta per famiglia (fuoco, acqua, gelo, fulmini, bestie, sciami, magia, tecnologia, burocrazia, spettacolo…). Per luoghi, pericoli e armi c'è un brief scritto voce per voce (`tools/atlas-brief.js`): `node tools/atlas-slots.js` lo trasforma in [docs-dev/immagini-arene.md](docs-dev/immagini-arene.md) (stile di riferimento, impostazioni di Midjourney v8.2, moodboard e riferimenti di stile, nome del file, cosa mostrare, comando per l'immagine e, per luoghi e pericoli, comando per il video d'ambiente in loop) e in un CSV; `tools/test-atlas-brief.js` controlla che nessuna voce resti senza brief. Meteo, disastri e oggetti seguiranno.
+- **Immagini della guida**: ogni luogo, pericolo, arma, meteo, disastro e oggetto può avere un'immagine vera in `assets/arene/<arena>/<sezione>/<nome>.webp`; finché manca, meteo, disastri e oggetti hanno una tavola a inchiostro nella tinta dell'arena, disegnata in codice e scelta per famiglia (`src/manifesto/36-tavole-*.js`: fuoco, acqua, gelo, fulmini, bestie, sciami, magia, tecnologia, burocrazia, spettacolo…); per il resto c'è l'illustrazione vettoriale di `src/atlas.js`. Per luoghi, pericoli e armi c'è un brief scritto voce per voce (`tools/atlas-brief.js`): `node tools/atlas-slots.js` lo trasforma in [docs-dev/immagini-arene.md](docs-dev/immagini-arene.md) (stile di riferimento, impostazioni di Midjourney v8.2, moodboard e riferimenti di stile, nome del file, cosa mostrare, comando per l'immagine e, per luoghi e pericoli, comando per il video d'ambiente in loop) e in un CSV; `tools/test-atlas-brief.js` controlla che nessuna voce resti senza brief.
 - **Regole della partita**: difficoltà con un misuratore a tacche, durata con cursore e valore a parte, interruttori per le squadre e i contenuti 18+; seme e Laboratorio di bilanciamento sono raccolti in «Seme e strumenti».
-- **Barra di avvio** sempre visibile in basso: arena scelta, concorrenti, difficoltà e durata, con il pulsante «Avvia la simulazione».
+- **Barra di avvio** sempre visibile in basso: arena scelta, concorrenti, difficoltà e durata, con il pulsante «Avvia».
 - **Diretta**: regia in stile televisivo, mappa, caduti, alleanze, scheda di ogni concorrente con la sua storia, riproduzione automatica e tasti freccia.
   - **Nomi delle fasi** per esteso e nel lessico dell'arena, senza sigle: «Secondo giorno», «Terza notte», «Primo ciclo notturno» (Stazione Orbitale), «Dopo scuola del primo giorno» (Liceo), «Straordinari del primo giorno» (Ufficio). Il bilancio dei caduti ha il nome del rito di ogni arena (*I colpi di cannone*, *Le campane del reame*, *Il rapporto di bordo*, *Le scrivanie vuote*…) con il sottotitolo «Bilancio del secondo giorno».
   - **Durata chiara**: l'intestazione mostra «Limite: N giorni» e «Fase k di N». Lo scontro finale ha un gruppo a sé nella linea del tempo, con gli atti numerati («Scontro finale · atto 2 di 4»). Il primo atto spiega perché è iniziato: limite raggiunto, pochi superstiti prima del limite o due innamorati rimasti soli. L'esito dice «4 giorni su 10 al massimo».
@@ -199,8 +208,8 @@ src/engine.js        motore di simulazione (funziona anche in Node)
 src/engine-systems.js sistemi isolati: inventario, danni, ricordi, varietà, snapshot e registro oggetti
 src/art.js           usa logo e illustrazioni da assets/ (con ripiego in SVG), icone, coriandoli
 src/atlas.js         immagini della guida delle arene: file in assets/arene/<arena>/ o illustrazioni vettoriali per famiglia
-assets/              logo, icona, panoramica, anteprima dei link, sagome dei concorrenti e illustrazioni delle arene (Night City per ora usa un'illustrazione vettoriale provvisoria, vedi ASSETS.md) (ottimizzati e incorporati dalla build)
-src/anim.js          motore delle animazioni: atmosfere per arena, effetti degli eventi, transizioni, coriandoli
+assets/              logo, icona, anteprima dei link, sagome dei concorrenti e illustrazioni delle arene (Night City per ora usa un'illustrazione vettoriale provvisoria, vedi ASSETS.md) (ottimizzati e incorporati dalla build)
+src/anim.js          piccoli effetti dell'interfaccia: lettere dei titoli, conteggi, dadi, scoppi, coriandoli e il gancio del cambio di sezione
 src/replay.js        risultati immutabili nel browser, con IndexedDB e ripiego su localStorage
 src/simulator.js     esecuzione asincrona del motore in Web Worker, annullamento e ripiego compatibile
 src/studio.js        legami iniziali, seguiti, percorsi narrativi, eventi avanzati, laboratorio e stagioni
@@ -210,10 +219,17 @@ api/immagine.js      proxy d'immagini del sito per le foto che i siti non conced
 src/experiments.js   esperimenti con semi accoppiati e una sola caratteristica variata
 docs/                versione per il web (Vercel o GitHub Pages): pagina leggera e immagini in docs/img con l'impronta nel nome, servite con cache lunga
 src/ui.js            interfaccia
-src/style.css        stile
 src/shell.html       markup
+src/manifesto/       l'aspetto e il movimento del sito, un foglio per schermata: base e componenti, casa, concorrenti, arena, diretta, esito, trofei, finestre, carte di scelta, cartelloni, stampe
+src/look.js          suoni dell'interfaccia, contrasto della tinta, illustrazioni a pennello
+src/palco.js         i cartelloni a tutto schermo della diretta: nuovo giorno, disastro, finale, eliminazione
+src/skin/*.js        pezzi dell'interfaccia: occhi dei concorrenti, entrata dell'esito, mentore e regista, bacheca, festa (gli stili stanno in src/manifesto)
+src/mondo/           il mondo 3D: nucleo, inchiostro, kit di forme, arene, scene, pedine, regia della diretta, viaggi, collegamento con l'interfaccia (guida in docs-dev/mondo-3d.md)
+src/vendor/three.js  three.js ridotto alle parti usate (MIT); si rigenera con tools/three/crea.mjs
+src/cartoline.js     locandina, cartoline e carte da collezione, con le fotografie del mondo 3D
 tools/build.js       crea dist/last-one-standing.html (file unico con immagini incorporate, per l'artifact) e docs/ (sito web)
 tools/test-engine.js test del motore senza browser
+tools/mondo/         banco di prova dei luoghi 3D (prova.html), stampe per chi non ha il 3D (stampe.mjs), anteprima dei link (anteprima.mjs)
 tools/lint-content.js controllo statico dei contenuti
 tools/fuzz.js        collaudo con partite casuali
 tools/atlas-slots.js documentazione delle immagini della guida (docs-dev/immagini-arene.md e .csv) dal brief in tools/atlas-brief.js
@@ -245,6 +261,8 @@ node tools/test-storage-ui.js    # scritture fallite, classifica persistita e de
 node tools/test-photo-search.js   # fonti della ricerca foto, unione dei risultati e funzione /api/immagini
 node tools/test-engine-baseline.js # confronto completo con 36 risultati di riferimento (--record per registrarli di nuovo dopo un cambio voluto del motore)
 node tools/test-item-facts.js    # registro oggetti, assenza di mutazioni e compatibilità dei replay
+node tools/test-mondo.js         # costruisce i luoghi 3D senza scheda video: zone e passaggi uguali al gioco, limiti, ripiego
+node tools/test-regia.js         # partite intere raccontate dal mondo 3D, avanti e indietro: chi è vivo sta dove dice la mappa
 node tools/test-experiments.js   # controllo delle coppie, riproducibilità e annullamento parziale
 node tools/measure-variety.js 10 # misura ripetizioni con cast e semi riproducibili in tutte le arene
 node tools/test-engine.js 40    # 40 partite per arena, metà con i contenuti 18+, controlla regole e determinismo

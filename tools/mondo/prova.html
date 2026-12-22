@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="it" data-theme="dark">
+<head><meta charset="utf-8"><title>Mondo 3D · banco di prova</title>
+<style>html,body{margin:0;height:100%;background:#0a0a0c;overflow:hidden}#mondo{position:fixed;inset:0;width:100%;height:100%;display:block}#fin{position:fixed;pointer-events:none}pre{position:fixed;left:8px;bottom:8px;margin:0;color:#fff;background:#000a;padding:4px 8px;font:12px/1.4 monospace;white-space:pre-wrap;max-width:90vw}</style></head>
+<body><div id="fin"></div><pre id="msg" hidden></pre>
+<!-- Banco di prova del mondo 3D: un luogo solo, fermo a un istante scelto, senza il resto del sito.
+     Parametri: luogo=arena:classico | isola | … · notte=0..1 · posa=base · zona=0 (inquadra una zona) · az el r fov ox oy oz (posa a mano)
+     meteo=pioggia · t=secondi · fin=x,y,w,h (finestra, in frazioni) · pop=0..1 · crollo=zona:0..1 · scelta=zona · liv=0..3 · vivo=1 (animato)
+     pedine=n (concorrenti finti) · pop=0..1 (quanto è spuntato) · js=espressione da eseguire quando il luogo è pronto (riceve L, M) -->
+<script>
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? parseFloat(q.get(k)) : d), msg = (t) => { const p = document.getElementById('msg'); p.hidden = false; p.textContent += t + '\n'; };
+window.ERRORI = []; addEventListener('error', (e) => { ERRORI.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno); msg(e.message); });
+const ce = console.error; console.error = (...a) => { ERRORI.push(a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 1800)); ce(...a); };
+const arene = ['classico', 'fantasy', 'scifi', 'zombie', 'royale', 'horror', 'wasteland', 'liceo', 'ufficio', 'cyberpunk'], fx = '/assets/fx/';
+const forme = {}; ['crepa', 'fascia', 'fendente', 'freccia', 'fulmine', 'stella', 'strappo'].forEach((f) => (forme[f] = fx + 'forma-' + f + '.webp'));
+const volti = {}; ['f-1', 'f-2', 'f-3', 'f-4', 'm-1', 'm-2', 'm-3', 'm-4', 'm-5', 'n-1'].forEach((f) => (volti[f] = fx + 'volto-' + f + '.webp'));
+const vincitori = {}; ['f-1', 'f-2', 'f-3', 'm-1', 'm-2', 'n-1'].forEach((f) => (vincitori[f] = '/assets/vincitori/vincitore-' + f + '.webp'));
+window.LOS_ASSETS = { logo: '/assets/logo.webp', icona: '/assets/icona.webp', arene: Object.fromEntries(arene.map((a) => [a, '/assets/arene/' + a + '.webp'])), fx: { impatto: fx + 'impatto.webp', mezzitoni: fx + 'mezzitoni.webp', grana: fx + 'grana.webp', foil: fx + 'foil-oro.webp', forme, volti, vincitori, pennellate: [1, 2, 3, 4].map((i) => fx + 'pennellata-' + i + '.webp'), sigilli: Object.fromEntries(arene.map((a) => [a, fx + 'sigillo-' + a + '.webp'])), fondali: q.get('dipinto') === '0' ? {} : Object.fromEntries(arene.map((a) => [a, fx + 'fondale-' + a + '.webp'])) } };
+</script>
+<script>window.LOS_MONDO_PROVA = 1; // qui gli errori degli shader si devono vedere</script>
+<script src="/src/vendor/three.js"></script>
+<script>
+(async () => {
+  const carica = (s) => new Promise((r) => { const e = document.createElement('script'); e.src = s; e.onload = r; e.onerror = () => { ERRORI.push('manca ' + s); r(); }; document.head.append(e); });
+  const luogo = q.get('luogo') || 'arena:classico', nome = luogo.replace('arena:', '');
+  for (const f of ['00-nucleo.js', '10-inchiostro.js', '20-kit.js', '30-arena.js', '35-scena.js', '40-pedine.js', '60-luoghi.js', (/^arena:/.test(luogo) ? 'arene/' : 'scene/') + nome + '.js']) await carica('/src/mondo/' + f);
+  const M = LOS_MONDO; 
+  if (!M.avvia()) { ERRORI.push('WebGL2 non disponibile'); window.PRONTO = true; return; }
+  if (q.has('liv')) M.livella(num('liv', 3));
+  if (q.has('fin')) { const [x, y, w, h] = q.get('fin').split(',').map(Number), f = document.getElementById('fin'); Object.assign(f.style, { left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: h * 100 + '%', outline: q.get('mostra') ? '2px dashed #f0f' : '' }); M.finestra(f, true); }
+  if (/^arena:/.test(luogo)) M.arenaPronta(luogo.slice(6));
+  const t0 = performance.now(), L = M.costruisci(luogo); if (!L) { ERRORI.push('luogo «' + luogo + '» non costruito'); window.PRONTO = true; return; }
+  const ms = performance.now() - t0; L.notte = num('notte', 0); if (q.has('tinta')) L.tinta = num('tinta'); L.camera.deriva = 0;
+  await M.vai(luogo, { subito: true }); const A = L.arena;
+  if (A) { if (A.nascita) A.nascita.salta(); A.stato.uPop.value = num('pop', 1); A.ora(L.notte, 0); if (q.has('meteo')) { A.meteo(q.get('meteo')); } if (q.has('scelta')) A.accendi(num('scelta')); if (q.has('crollo')) { const [z, k] = q.get('crollo').split(':').map(Number); A.stato.uZone.value[z].x = k; A.cade(z, k); } }
+  let p = L.pose[q.get('posa') || 'base'] || {}; if (A && q.has('zona')) p = A.inquadra(num('zona')); p = Object.assign({}, L.camera.p, p); ['az', 'el', 'r', 'fov', 'roll', 'sx', 'sy'].forEach((k) => { if (q.has(k)) p[k] = num(k); }); p.o = [num('ox', p.o[0]), num('oy', p.o[1]), num('oz', p.o[2])]; L.camera.metti(p);
+  const nomi = 'Achille,Bianca,Cesare,Diana,Ettore,Flavia,Giona,Helga,Ivo,Jasmine,Kira,Leandro,Mirta,Nereo,Olga,Pietro,Quinta,Rocco,Sveva,Tullio,Ursula,Vito,Wanda,Zeno'.split(','), col = ['#e0564b', '#e8913a', '#d9b334', '#7cb342', '#26a69a', '#29a3d6', '#5c7cfa', '#9c6ade', '#d65db1', '#8d6e63', '#78909c', '#ef7d9c'];
+  const FINTI = (window.FINTI = (n) => Array.from({ length: n }, (_, i) => ({ id: 'c' + i, name: nomi[i % 24] + (i > 23 ? ' ' + i : ''), gender: i % 2 ? 'F' : 'M', color: col[(i >> 1) % 12] })));
+  if (A && q.has('pedine')) { const n = num('pedine'), r = M.caso('prova'), P = (window.P = M.pedine(L)); P.elenco(FINTI(n)); const zz = Array.from({ length: n }, () => r.int(0, A.lastre.length - 1)); zz.forEach((z, i) => P.poni('c' + i, A.posto(z, zz.slice(0, i).filter((x) => x === z).length, zz.filter((x) => x === z).length), z)); }
+  // gli altri luoghi si riempiono di gente finta (pedine=n)
+  if (!A) { const n = num('pedine', 24), V = L.vivo, tr = 'coppa,guerra,lampo,occhio,capolavoro,fiuto,giramondo,disciplina,colpogrosso,banchetto,angelo,bagno,canale,carte,conti'.split(','); if (L.scenaria.nascita) L.scenaria.nascita.salta(); L.scenaria.stato.uPop.value = num('pop', 1); L.scenaria.ora(L.notte, 0);
+    if (nome === 'isola') V.lumi(num('lumi', 24), 24); if (nome === 'schieramento') { V.elenco(FINTI(n), { subito: true }); if (n) V.scegli('c' + num('scelto', 4), { subito: true }); } if (nome === 'podio') { await V.vincitori(FINTI(24).slice(num('primo', 1), num('primo', 1) + num('vincitori', 1)), { subito: true }); V.caduti(FINTI(n).slice(4)); V.festa(true); } if (nome === 'sala') { V.elenco(tr.map((x, i) => ({ id: x, url: fx + 'trofeo-' + x + '.webp', preso: i % 3 !== 1 }))); V.scegli(tr[num('scelto', 4)], { subito: true }); } }
+  window.L = L; window.A = A; window.M = M; if (q.has('js')) try { await new Function('L', 'M', 'A', 'return (async () => {' + q.get('js') + '})()')(L, M, A); } catch (e) { ERRORI.push('js: ' + e.stack); }
+  if (q.get('vivo')) { window.PRONTO = true; return; }
+  M.prova.ferma(); M.prova.tempo(num('t', 7.3)); for (let i = 0; i < num('passi', 30); i++) { M.prova.fotogramma(num('dt', 0.05)); await new Promise((r) => setTimeout(r, i < 8 ? 45 : 0)); } M.prova.tempo(num('t', 7.3)); M.prova.fotogramma(0.0001);
+  const inf = M.renderer.info; window.INFO = { luogo, costruzione: Math.round(ms) + ' ms', triangoli: Math.round((A || L.scenaria).triangoli), disegnati: inf.render.triangles, chiamate: inf.render.calls, livello: M.livello };
+  window.PRONTO = true;
+})().catch((e) => { ERRORI.push(e.stack); window.PRONTO = true; });
+</script></body></html>

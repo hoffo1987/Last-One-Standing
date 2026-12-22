@@ -1,0 +1,26 @@
+/* ================= LE FONDAMENTA =================
+ * Le poche variabili che tutto il resto dà per scontate: la tinta dell'arena (--h, la cambia ui.js), i caratteri e i nomi che
+ * qualche disegno generato da codice usa ancora. */
+:root {
+  --h: 38;                                /* la tinta: 38 è l'arena classica */
+  --key: hsl(var(--h) 92% 54%);
+  --key-ink: #0a0a0c;                     /* lo aggiorna look.js in base al contrasto della tinta */
+  --f-body: 'Figtree', 'Segoe UI', system-ui, sans-serif;
+  --f-code: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --c-kill: var(--rosso);
+  --screen: #0a0a0c; --screen-2: #0a0a0c; --screen-ink: #f7f5f0; --screen-accent: var(--key);
+  --r: 0px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* ---------- i tratti dei disegni: capi tondi dove una linea finisce nel vuoto ---------- */
+.ovsearch svg, .rb-more svg, .net .edge, .arena-graph :is(.link, .route) { stroke-linecap: round; }
+.arena-graph .link { stroke-opacity: .5; }
+.net { max-width: 480px; justify-self: center; } .net .edge { fill: none; opacity: .78; transition: opacity .2s; }
+.gauge { display: grid; justify-items: center; align-content: center; gap: 2px; text-align: center; } .gauge svg { width: 100%; max-width: 170px; overflow: visible; } .gauge .gz { opacity: .85; }
+.radar .rp { stroke-width: 1.5px; } .radar .rv { stroke-width: 2px; stroke-linejoin: round; }
+.pl-meter { font-size: 14px; line-height: 1.5; }
+/* ---------- le barre della scheda ---------- */
+.vbar { display: grid; } .pf-panel > div > .sub { margin-bottom: 10px; } .ed-did > .row { align-items: flex-start; }
+.fs-tabs { z-index: 2; }

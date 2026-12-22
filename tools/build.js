@@ -37,8 +37,9 @@ function assetsFor(uri) {
     });
   }
   // pennellate, sigilli e grana degli «stacchi»: maschere trasparenti, piccole, incorporate anche nel file portatile
-  // Il «look»: forme, impatto, mezzitoni e fasce sugli occhi sono piccoli e vanno ovunque; fondali delle arene,
-  // volti e vincitori a figura intera sono grandi e restano esterni nella sola versione web (come l'atlante).
+  // Il «look»: forme, impatto, mezzitoni e fasce sugli occhi sono piccoli e vanno ovunque; i fondali delle arene sono
+  // grandi e restano esterni nella sola versione web (come l'atlante). Di volti e vincitori il file portatile incorpora la
+  // copia ridotta (<nome>-p.webp, tools/import-fx.py).
   const web = uri === linked;
   const fx = { pennellate: [], sigilli: {}, grana: null, forme: {}, impatto: null, mezzitoni: null, occhi: {}, fondali: {}, volti: {}, vincitori: {}, trofei: {}, foil: null };
   if (fs.existsSync(path.join(A, 'fx'))) fs.readdirSync(path.join(A, 'fx')).sort().forEach((f) => {
@@ -46,21 +47,26 @@ function assetsFor(uri) {
     if (/^pennellata-\d+\.webp$/.test(f)) fx.pennellate.push(u());
     else if ((m = f.match(/^sigillo-([\w-]+)\.webp$/))) fx.sigilli[m[1]] = u();
     else if (f === 'grana.webp') fx.grana = u();
-    else if ((m = f.match(/^forma-([\w-]+)\.webp$/))) fx.forme[m[1]] = u();
+    else if ((m = f.match(/^forma-(fendente|crepa)\.webp$/))) fx.forme[m[1]] = u(); // le altre forme erano del look precedente
     else if (f === 'impatto.webp') fx.impatto = u();
     else if (f === 'mezzitoni.webp') fx.mezzitoni = u();
     else if ((m = f.match(/^occhi-([mfn]-\d+)\.webp$/))) fx.occhi[m[1]] = u();
     else if ((m = f.match(/^trofeo-([\w-]+)\.webp$/))) fx.trofei[m[1]] = u();
     else if (f === 'foil-oro.webp') fx.foil = u();
     else if (web && (m = f.match(/^fondale-([\w-]+)\.webp$/))) fx.fondali[m[1]] = u();
-    else if (web && (m = f.match(/^volto-([mfn]-\d+)\.webp$/))) fx.volti[m[1]] = u();
+    else if ((m = f.match(/^volto-([mfn]-\d+)(-p)?\.webp$/)) && web === !m[2]) fx.volti[m[1]] = u();
   });
   // dove stanno gli occhi nei volti di riserva (frazione dell'altezza), misurato a mano in assets/fx/volti.json
   fx.occhiY = {};
   try { const vj = JSON.parse(fs.readFileSync(path.join(A, 'fx', 'volti.json'), 'utf8')); Object.keys(vj).forEach((k) => { if (vj[k] && typeof vj[k].occhi === 'number') fx.occhiY[k.replace(/^volto-/, '')] = vj[k].occhi; }); } catch (e) { /* senza file si usa la stima */ }
-  if (web && fs.existsSync(path.join(A, 'vincitori'))) fs.readdirSync(path.join(A, 'vincitori')).sort().forEach((f) => {
-    const m = f.match(/^vincitore-([mfn]-\d+)\.webp$/); if (m) fx.vincitori[m[1]] = uri('vincitori/' + f, 'image/webp');
+  if (fs.existsSync(path.join(A, 'vincitori'))) fs.readdirSync(path.join(A, 'vincitori')).sort().forEach((f) => {
+    const m = f.match(/^vincitore-([mfn]-\d+)(-p)?\.webp$/); if (m && web === !m[2]) fx.vincitori[m[1]] = uri('vincitori/' + f, 'image/webp');
   });
+  // le stampe dei luoghi, per chi non ha il 3D (tools/mondo/stampe.mjs): nel sito intere; nel file portatile solo i quattro
+  // scenari, piccoli, perché le arene hanno già il loro dipinto
+  const stampe = {}, dSt = path.join(A, 'stampe');
+  if (fs.existsSync(dSt)) fs.readdirSync(dSt).sort().forEach((f) => { const m = f.match(/^(\w+)(-p)?\.webp$/); if (m && (web ? !m[2] : m[2] && !arene[m[1]])) stampe[m[1]] = uri('stampe/' + f, 'image/webp'); });
+  const segni = fs.existsSync(path.join(dSt, 'segni.json')) ? JSON.parse(fs.readFileSync(path.join(dSt, 'segni.json'), 'utf8')) : {};
   // l'audio: i suoni sono piccoli e vanno ovunque; la musica di sottofondo (circa 3,8 MB) solo nella versione web
   const AMIME = { wav: 'audio/wav', mp3: 'audio/mpeg' };
   const VOICE = { 'ui-hover': 'hover', 'ui-tick': 'tick', 'ui-click': 'click', colpo: 'heavy', scontro: 'battle', vittoria: 'jazz' };
@@ -70,26 +76,36 @@ function assetsFor(uri) {
     if (/^musica-/.test(m[1])) { if (web) audio.music = uri('audio/' + f, AMIME[m[2]]); }
     else if (VOICE[m[1]]) audio.sfx[VOICE[m[1]]] = uri('audio/' + f, AMIME[m[2]]);
   });
-  return 'window.LOS_ASSETS = ' + JSON.stringify({ logo: uri('logo.webp', 'image/webp'), icona: uri('icona.webp', 'image/webp'), favicon: uri('favicon.png', 'image/png'), panoramica: uri('panoramica.webp', 'image/webp'), sagome, arene, atlas, fx, audio }) + ';';
+  return 'window.LOS_ASSETS = ' + JSON.stringify({ logo: uri('logo.webp', 'image/webp'), icona: uri('icona.webp', 'image/webp'), favicon: uri('favicon.png', 'image/png'), sagome, arene, atlas, fx, stampe, segni, audio }) + ';';
 }
 const engineScripts = ['data-core.js', 'data-themes.js', ...content, 'engine-systems.js', 'engine-geography.js', 'engine.js'];
 // la pelle del sito (src/skin): un file CSS e uno JS per area, caricati in ordine alfabetico dopo il palco
 const skinDir = path.join(__dirname, '..', 'src', 'skin');
-const skin = (ext) => (fs.existsSync(skinDir) ? fs.readdirSync(skinDir).filter((f) => f.endsWith(ext)).sort().map((f) => 'skin/' + f) : []);
+// fogli già sostituiti per intero da src/manifesto: restano nel progetto come riferimento, ma non entrano nella pagina
+// (come src/style.css, src/look.css, src/palco.css e src/regia.js)
+const SOSTITUITI = ['20-cast.css', '40-diretta.css', '50-esito.css', '57-festa-base.css', '58-bacheca-base.css', '59-partita-base.css', '60-partita.css', '62-bacheca.css', '63-festa.css', '90-comuni.css'];
+const skin = (ext) => (fs.existsSync(skinDir) ? fs.readdirSync(skinDir).filter((f) => f.endsWith(ext) && !SOSTITUITI.includes(f)).sort().map((f) => 'skin/' + f) : []);
 const skinCss = skin('.css'), skinJs = skin('.js');
-const appScripts = ['art.js', 'atlas.js', 'anim.js', 'look.js', 'regia.js', 'palco.js', ...skinJs, 'simulator.js', 'replay.js', 'experiments.js', 'map-view.js', 'studio.js', 'photo-search.js', 'partita.js', 'telecronaca.js', 'bacheca.js', 'cartoline.js', 'festa.js', 'ui.js'];
+// il mondo 3D (docs-dev/mondo-3d.md): prima il motore, poi gli scenari, poi chi li collega al sito
+const lista = (dir, ext) => { const d = path.join(__dirname, '..', 'src', dir); return fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith(ext)).sort().map((f) => dir + '/' + f) : []; };
+const mondo = lista('mondo', '.js'), daMondo = (re) => mondo.filter((f) => re.test(path.basename(f)));
+const mondoJs = ['vendor/three.js', ...daMondo(/^[0-4]/), ...lista('mondo/arene', '.js'), ...lista('mondo/scene', '.js'), ...daMondo(/^[5-9]/)];
+// l'interfaccia che sta sopra al mondo (src/manifesto): tutti gli stili del sito, in ordine alfabetico
+const manifestoCss = lista('manifesto', '.css'), manifestoJs = lista('manifesto', '.js');
+const appScripts = ['art.js', 'atlas.js', 'anim.js', 'look.js', 'palco.js', ...mondoJs, ...skinJs, 'simulator.js', 'replay.js', 'experiments.js', 'map-view.js', 'studio.js', 'photo-search.js', 'partita.js', 'telecronaca.js', 'bacheca.js', 'cartoline.js', 'festa.js', 'ui.js', ...manifestoJs];
 const scripts = [...engineScripts, ...appScripts];
 // Impronta dei sorgenti, indipendente dai fine riga del checkout e dagli output generati.
 const buildHash = require('crypto').createHash('sha256');
-for (const f of [...scripts, 'style.css', 'look.css', 'palco.css', ...skinCss, 'shell.html']) buildHash.update(f + '\0' + src(f).replace(/\r\n/g, '\n') + '\0');
+for (const f of [...scripts, ...skinCss, ...manifestoCss, 'shell.html']) buildHash.update(f + '\0' + src(f).replace(/\r\n/g, '\n') + '\0');
 buildHash.update(fs.readFileSync(__filename, 'utf8').replace(/\r\n/g, '\n'));
 const buildId = buildHash.digest('hex');
 const engineCode = engineScripts.map(src).join('\n;\n');
 const code = 'window.LOS_BUILD = ' + JSON.stringify(buildId) + ';\n;\n' + appScripts.map(src).join('\n;\n');
+const css = [...skinCss, ...manifestoCss].map(src).join('\n');
 const page = (assetsJs) => {
   const js = assetsJs + '\n;\n' + code;
   if (/<\/script/i.test(js + engineCode)) throw new Error('Il JS contiene </script>');
-  return src('shell.html').replace('/*@CSS@*/', () => ['style.css', 'look.css', 'palco.css', ...skinCss].map(src).join('\n')).replace('/*@ENGINE@*/', () => engineCode).replace('/*@JS@*/', () => js);
+  return src('shell.html').replace('/*@CSS@*/', () => css).replace('/*@ENGINE@*/', () => engineCode).replace('/*@JS@*/', () => js);
 };
 fs.rmSync(path.join(DOCS, 'img'), { recursive: true, force: true });
 const html = page(assetsFor(inline));
@@ -100,7 +116,7 @@ fs.writeFileSync(out, html);
 // versione completa per il web (GitHub Pages): documento intero con anteprima dei link e icone
 const head = '<!doctype html>\n<html lang="it">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' +
   '<meta property="og:type" content="website">\n<meta property="og:title" content="Last One Standing">\n<meta property="og:description" content="Simulatore di battle royale in italiano: crea il cast, scegli l\'arena e guarda chi resta in piedi.">\n<meta property="og:image" content="anteprima.jpg">\n<meta name="twitter:card" content="summary_large_image">\n' +
-  '<link rel="icon" type="image/png" href="favicon.png">\n<link rel="apple-touch-icon" href="icona-180.png">\n<meta name="theme-color" content="#06231d">\n<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>\n</head>\n<body>\n';
+  '<link rel="icon" type="image/png" href="favicon.png">\n<link rel="apple-touch-icon" href="icona-180.png">\n<meta name="theme-color" content="#0a0a0c">\n<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>\n</head>\n<body>\n';
 fs.writeFileSync(path.join(__dirname, '..', 'dist', 'index.html'), head + html + '\n</body>\n</html>\n');
 fs.mkdirSync(DOCS, { recursive: true });
 const preload = '<link rel="preload" as="image" href="' + linked('logo.webp') + '">\n';

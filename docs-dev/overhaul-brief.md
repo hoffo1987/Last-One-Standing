@@ -1,5 +1,8 @@
 # Overhaul «next level»: brief di direzione
 
+> **Documento storico.** La ricerca (sezione 1) e i principi restano la bussola; l'architettura della sezione 3 è superata. Come è fatto oggi
+> il sito: `manifesto.md` per l'interfaccia, `mondo-3d.md` per il mondo 3D, `movimento.md` per i tempi.
+
 Documento per chi lavora sull'overhaul (Opus come regia generale, Fable sulle aree pesanti). Data: 18 novembre 2026.
 Lo stile resta quello costruito finora (look, regia, palco: mood Persona, tre colori di scena), ma ogni parte che sembra un template web va rifatta da capo. **Il criterio è uno: nessuna schermata deve sembrare una dashboard, un tema Bootstrap o un sito generato in fretta.**
 

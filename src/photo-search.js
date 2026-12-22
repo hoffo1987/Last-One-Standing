@@ -186,14 +186,15 @@
     const k = Math.max(size / W, size / H), w = W * k, h = H * k;
     const x = (size - w) / 2, y = h > w * 1.05 ? (size - h) * 0.22 : (size - h) / 2;
     const ctx = cv.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, x, y, w, h);
-    return cv.toDataURL('image/jpeg', 0.85); // lancia SecurityError se il sito non concede l'immagine
+    const webp = cv.toDataURL('image/webp', 0.84); // lancia SecurityError se il sito non concede l'immagine
+    return /^data:image\/webp/.test(webp) ? webp : cv.toDataURL('image/jpeg', 0.85); // Safari non scrive webp
   }
   // il proxy del sito (api/immagine.js) esiste solo sul sito pubblicato, non nel file aperto dal disco
   const ownProxy = (u) => (typeof location !== 'undefined' && /^https?:$/.test(location.protocol) ? '/api/immagine?' + qs({ u }) : null);
   // un'immagine passa al ritaglio se il sito la concede al canvas; altrimenti la si chiede al proxy del sito,
   // poi a wsrv.nl; se la miniatura proprio non arriva, si riprova con l'immagine originale
   async function toDataURL(src, size, alts) {
-    size = size || 160;
+    size = size || 320;
     if (/^(data|blob):/.test(src)) return crop(await loadImage(src), size);
     const urls = [src].concat((alts || []).filter((x) => x && x !== src && /^https:\/\//.test(x)));
     const tries = [];

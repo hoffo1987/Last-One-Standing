@@ -73,7 +73,7 @@
   const NS = 'http://www.w3.org/2000/svg';
   function chart(body) {
     const svg = body.querySelector('.chart svg'); if (!svg || svg.__es) return; svg.__es = true;
-    const paths = svg.querySelectorAll('path'), area = paths[0], line = paths[1], dot = svg.querySelector('circle');
+    const area = svg.querySelector('.ch-area'), line = svg.querySelector('.ch-linea'), dot = svg.querySelector('circle');
     const s = (tag, at) => { const el = doc.createElementNS(NS, tag); Object.keys(at || {}).forEach((k) => el.setAttribute(k, at[k])); return el; };
     const defs = s('defs'), pat = s('pattern', { id: 'esRetino', width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
     pat.appendChild(s('circle', { cx: 3.5, cy: 3.5, r: 2.1, class: 'es-dot' })); defs.appendChild(pat); svg.prepend(defs);
@@ -108,8 +108,8 @@
       days.get(when).push({ id: who.dataset.prof, name: [...who.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim() || who.textContent.trim(), av: who.querySelector('.av'), arena: !tr.children[4].querySelector('b') && !!tr.children[4].querySelector('.muted') });
     });
     if (!days.size) return;
-    const sec = h('section', 'block card'); sec.dataset.es = 'caduti';
-    sec.appendChild(h('h2', '', 'Il calendario dei caduti'));
+    const sec = h('section', 'block'); sec.dataset.es = 'caduti';
+    const tit = h('h2', 'cartello'); tit.appendChild(h('span', '', 'Il calendario')); tit.appendChild(doc.createTextNode(' ')); tit.appendChild(h('span', '', 'dei caduti')); sec.appendChild(tit);
     const grid = h('div', 'es-cal'); grid.setAttribute('role', 'list');
     let i = 0;
     days.forEach((list, when) => {
@@ -146,19 +146,13 @@
   }
 
   /* ---------- blocchi: nome, numero, colonne ---------- */
-  const KIND = [['.podium', 'podio'], ['.awards', 'premi'], ['.highlights', 'salienti'], ['table', 'classifica'], ['.chart', 'andamento'], ['.bstories', 'storie'], ['.bars', 'uccisioni'], ['#posterImg', 'locandina']];
-  const ORDER = ['svolte', 'podio', 'premi', 'salienti', 'andamento', 'storie', 'uccisioni', 'locandina', 'caduti', 'classifica'];
   function tag(body) {
     const grid = body.querySelector('.resgrid'); if (!grid) return false;
-    if (grid.children[0]) grid.children[0].classList.add('es-colA');
-    if (grid.children[1]) grid.children[1].classList.add('es-colB');
-    grid.querySelectorAll('.block').forEach((b) => { if (b.dataset.es) return; const k = KIND.find((x) => b.querySelector(':scope > ' + x[0] + ', :scope > * > ' + x[0])); if (k) b.dataset.es = k[1]; });
-    const cr = body.querySelector('#causalReport'); if (cr) cr.dataset.es = 'svolte';
+    strip(body.querySelector('.fn-portrait .av'));
     return true;
   }
   function number(body) {
-    let n = 0;
-    ORDER.forEach((k) => { const b = body.querySelector('.block[data-es="' + k + '"]'), t = b && b.querySelector(':scope > h2'); if (t) t.dataset.n = two(++n); });
+    body.querySelectorAll('.fn-mate .av, .s2av .av').forEach((a) => strip(a));
     body.querySelectorAll('.bars .bar').forEach((b, i) => b.style.setProperty('--k', i));
     body.querySelectorAll('.kstats .kstat').forEach((b, i) => b.style.setProperty('--k', i));
   }
@@ -169,7 +163,7 @@
   let stopWatch = null, waitMo = null, waitT = 0;
   function stageIn(body) {
     if (stopWatch) stopWatch(); if (waitMo) { waitMo.disconnect(); waitMo = null; } clearTimeout(waitT);
-    const units = [...body.querySelectorAll('.resactions, #causalReport, .resgrid .block')];
+    const units = [...body.querySelectorAll('.resgrid > .block')];
     units.forEach((u) => u.classList.add('es-unit'));
     if (reduced()) { units.forEach((u) => u.classList.add('es-in')); body.classList.add('es-go'); return; }
     let gone = false;
@@ -179,14 +173,13 @@
       body.classList.add('es-go');
       let left = units.slice(), tick = 0;
       const check = () => {
-        if (!body.isConnected || body.hidden) return;
+        if (!body.isConnected || !body.getClientRects().length) return;
         const vh = G.innerHeight || root.clientHeight, all = reduced();
         left = left.filter((u) => {
           const r = u.getBoundingClientRect();
           if (!all && (r.top > vh * 0.9 || r.bottom < 0) && (r.width || r.height)) return true;
           u.classList.add('es-in');
-          if (!all && u.matches('.resactions')) sfx('move');
-          else if (!all && u.dataset.es === 'podio') { sfx('cut'); sfx('stamp', { at: 520 }); }
+          if (!all && u.dataset.es === 'podio') { sfx('cut'); sfx('stamp', { at: 520 }); }
           return false;
         });
         if (!left.length) stop();
@@ -196,17 +189,8 @@
       tick = setInterval(check, 350); stopWatch = stop;
       check();
     };
-    // la sequenza di vittoria copre tutto: si parte quando si strappa via
-    const pf = doc.querySelector('body > .pf');
-    if (pf) {
-      waitMo = new MutationObserver(() => { if (!pf.isConnected) go(); });
-      waitMo.observe(doc.body, { childList: true });
-      waitT = setTimeout(go, 12000);
-      return;
-    }
     // lo stacco di sezione copre la pagina: si parte quando la sezione entra
-    const lx = doc.querySelector('.lx');
-    if (lx && !lx.hidden) { doc.addEventListener('los:enter', () => setTimeout(go, 60), { once: true }); waitT = setTimeout(go, 1400); return; }
+    if (doc.querySelector('.vg')) { doc.addEventListener('los:enter', () => setTimeout(go, 60), { once: true }); waitT = setTimeout(go, 1400); return; }
     waitT = setTimeout(go, 40);
   }
 

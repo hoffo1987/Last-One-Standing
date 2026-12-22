@@ -1,0 +1,79 @@
+/* ================= LE FINESTRE =================
+ * Una finestra non è un riquadro al centro: è una lastra che entra da destra e copre lo schermo fino a un taglio in diagonale.
+ * A sinistra del taglio resta il mondo (o il volto di chi si sta guardando), e il titolo ci sta appeso a cavallo.
+ * Qui c'è solo la cornice, uguale per tutte; i contenuti stanno in 71-strumenti.css, 72-concorrente.css e 74-festa.css.
+ *
+ *   <dialog class="nuovo"> .dh ( h2.cartello > span… , button.fin-x[data-close] ) + .db ( il contenuto )
+ *   --da      dove passa il taglio in basso      --taglio   quanto si sposta verso destra salendo
+ *   .fin-figura           facoltativa, a sinistra del taglio: un ritratto a tutta altezza, stampato in nero su carta
+ *   .fin-gira             le frecce per passare al concorrente accanto
+ *   .entra / .gira        ci sono solo mentre la finestra si apre / mentre si cambia concorrente (70-finestre.js, ui.js)
+ *   il dialogo è grande quanto lo schermo e scorre lui: un clic a sinistra del taglio lo chiude (ui.js) */
+dialog.nuovo { --da: 30vw; --taglio: 7vw; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden auto; overscroll-behavior: contain; background: none; color: var(--scritta); scrollbar-color: var(--key) var(--lastra); }
+dialog.nuovo[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+dialog.nuovo:focus-visible { outline: none; }
+dialog.nuovo::backdrop { background: rgb(10 10 12 / .3); }
+dialog.nuovo::before, dialog.nuovo::after { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--lastra); clip-path: polygon(calc(var(--da) + var(--taglio)) 0, 100% 0, 100% 100%, var(--da) 100%); }
+dialog.nuovo::after { z-index: -2; background: var(--key); clip-path: polygon(calc(var(--da) + var(--taglio) - 14px) 0, 100% 0, 100% 100%, calc(var(--da) - 5vw) 100%, calc(var(--da) + var(--taglio) * .36 - 26px) 61%, calc(var(--da) + var(--taglio) * .4 - 4px) 59%); }
+#editBody, #profBody { display: contents; }
+dialog.nuovo .dh { position: relative; z-index: 2; padding: clamp(26px, 5vh, 54px) 130px 0 calc(var(--da) + var(--taglio) - 5vw); pointer-events: none; }
+dialog.nuovo .dh .cartello { font-size: clamp(44px, 6.4vw, 108px); pointer-events: auto; width: fit-content; }
+dialog.nuovo .db { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; padding: clamp(24px, 4vh, 44px) var(--bordo) 60px calc(var(--da) + var(--taglio) * .86 + 28px); pointer-events: none; }
+:where(dialog.nuovo .db > *) { pointer-events: auto; } /* i vuoti lasciano passare il clic: sotto ci sono i comandi sul ritratto */
+
+/* il ritratto: una stampa in nero su carta, con la retinatura che cresce verso il basso; il taglio della lastra gli fa da bordo */
+.fin-figura { position: fixed; z-index: 0; left: 0; top: 0; bottom: 0; width: calc(var(--da) + var(--taglio)); overflow: hidden; background: #f7f5f0; clip-path: polygon(0 0, calc(var(--da) + var(--taglio) - 14px) 0, calc(var(--da) + var(--taglio) * .4 - 4px) 59%, calc(var(--da) + var(--taglio) * .36 - 26px) 61%, calc(var(--da) - 5vw) 100%, 0 100%); }
+.fin-figura .av { --s: 100%; position: absolute; inset: 0; width: 100%; height: 100%; background: none; clip-path: none; font-size: 26vh; } .fin-figura .av::before, .fin-figura .av .ini { display: none; }
+.fin-figura .av img, .fin-figura .av.has-volto > .volto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; mix-blend-mode: multiply; filter: grayscale(1) contrast(1.18); }
+.fin-figura::after { content: ''; position: absolute; inset: 34% 0 0; z-index: 1; pointer-events: none; background: radial-gradient(circle, #0a0a0c 32%, transparent 36%) 0 0/9px 9px; -webkit-mask: linear-gradient(transparent, #000 92%); mask: linear-gradient(transparent, #000 92%); opacity: .8; }
+.fin-gira { position: absolute; z-index: 3; left: var(--bordo); top: 22px; display: flex; align-items: center; gap: 4px; color: #f7f5f0; font: italic 800 17px/1 var(--f-titolo); font-stretch: 70%; text-transform: uppercase; }
+.fin-gira span { padding: 9px 12px 8px; background: #0a0a0c; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); } .fin-gira b { font-size: 22px; font-weight: 900; }
+.fin-gira button { display: grid; place-items: center; width: 46px; height: 44px; background: #0a0a0c; color: #f7f5f0; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); transition: background-color .1s, color .1s; } .fin-gira button:is(:hover, :focus-visible) { background: #f7f5f0; color: #0a0a0c; outline: none; }
+.fin-gira svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: square; transform: none; }
+
+/* chiudere: un cuneo appeso all'angolo, grande abbastanza da non doverlo cercare */
+.fin-x { position: fixed; right: 0; top: 0; z-index: 5; display: grid; place-items: center; width: 118px; height: 92px; padding: 0 0 14px 22px; color: var(--key-ink); font: 900 34px/1 var(--f-body); pointer-events: auto; isolation: isolate; transition: color .1s, width .2s var(--e-fuori), height .2s var(--e-fuori); }
+.fin-x::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--key); clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 58%); transition: clip-path .22s var(--e-fuori), background-color .1s; }
+/* un filo di lastra attorno: il cuneo resta staccato anche quando sotto gli passano strisce della sua tinta */
+.fin-x::after { content: ''; position: absolute; inset: 0 0 -7px -8px; z-index: -2; background: var(--lastra); clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 58%); transition: clip-path .22s var(--e-fuori); } .fin-x:is(:hover, :focus-visible)::after { clip-path: polygon(6% 0, 100% 0, 100% 100%, 0 78%); }
+.fin-x svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: square; transform: none; transition: transform .3s var(--e-colpo); }
+.fin-x:hover, .fin-x:focus-visible { color: var(--su-contro); outline: none; } .fin-x:is(:hover, :focus-visible)::before { background: var(--contro); clip-path: polygon(6% 0, 100% 0, 100% 100%, 0 78%); } .fin-x:is(:hover, :focus-visible) svg { transform: rotate(90deg) scale(1.15); }
+/* scorrendo si rimpicciolisce, così non copre le righe che gli passano sotto (la classe la mette 70-finestre.js) */
+.scorsa .fin-x { width: 76px; height: 62px; padding: 0 0 9px 14px; } .scorsa .fin-x svg { width: 22px; height: 22px; }
+
+/* ================= entrata: prima il colore, poi la lastra, poi il titolo e le voci una dopo l'altra ================= */
+dialog.nuovo.entra::after { animation: fin-lastra .34s var(--e-fuori) backwards; } dialog.nuovo.entra::before { animation: fin-lastra .4s var(--e-fuori) .06s backwards; }
+@keyframes fin-lastra { from { transform: translateX(76vw) skewX(-9deg); } }
+dialog.nuovo.entra .dh .cartello > span { animation: fin-titolo .34s var(--e-colpo) .2s backwards; } dialog.nuovo.entra .dh .cartello > span:nth-child(2) { animation-delay: .27s; } dialog.nuovo.entra .dh .cartello > span:nth-child(3) { animation-delay: .34s; }
+@keyframes fin-titolo { from { transform: translateX(-90px) rotate(-11deg) scale(1.35); opacity: 0; } }
+dialog.nuovo.entra .dh .fin-x { animation: fin-cuneo .3s var(--e-colpo) .3s backwards; } @keyframes fin-cuneo { from { transform: translate(60px, -60px); } }
+dialog.nuovo.entra .db > * { animation: fin-voce .36s var(--e-fuori) calc(.2s + var(--k, 0) * 45ms) backwards; } @keyframes fin-voce { from { transform: translateX(70px); opacity: 0; } }
+dialog.nuovo .db > :nth-child(2) { --k: 1; } dialog.nuovo .db > :nth-child(3) { --k: 2; } dialog.nuovo .db > :nth-child(4) { --k: 3; } dialog.nuovo .db > :nth-child(5) { --k: 4; } dialog.nuovo .db > :nth-child(6) { --k: 5; } dialog.nuovo .db > :nth-child(n + 7) { --k: 6; }
+dialog.nuovo.entra .fin-figura { animation: fin-figura .46s var(--e-fuori) .04s backwards; } @keyframes fin-figura { from { transform: translateX(-100%) skewX(8deg); } }
+dialog.nuovo.entra .fin-figura .av { animation: fin-ritratto .7s var(--e-fuori) .12s backwards; } @keyframes fin-ritratto { from { transform: scale(1.5) rotate(4deg); } }
+/* il concorrente accanto: il ritratto scivola via, il nuovo entra dal lato giusto */
+dialog.nuovo.gira .fin-figura .av { animation: fin-gira .42s var(--e-fuori) backwards; } @keyframes fin-gira { from { transform: translateX(calc(var(--verso, 1) * 70%)) skewX(calc(var(--verso, 1) * -9deg)); } }
+dialog.nuovo.gira .dh .cartello > span { animation: fin-titolo .3s var(--e-colpo) backwards; } dialog.nuovo.gira .db > * { animation: fin-voce .32s var(--e-fuori) calc(var(--k, 0) * 26ms) backwards; }
+/* uscita: solo dove il browser sa aspettare la fine prima di nascondere il dialogo */
+@supports (transition-behavior: allow-discrete) {
+  dialog.nuovo { transition: display .22s allow-discrete, overlay .22s allow-discrete; } dialog.nuovo:not([open]), dialog.nuovo:not([open]) * { pointer-events: none !important; }
+  dialog.nuovo::before, dialog.nuovo::after { transition: transform .2s var(--e-dentro); } dialog.nuovo > *, dialog.nuovo :is(.dh, .db, .fin-figura) { transition: opacity .1s; }
+  dialog.nuovo:not([open])::before { transform: translateX(80vw) skewX(9deg); } dialog.nuovo:not([open])::after { transform: translateX(80vw) skewX(9deg); transition-delay: .03s; } dialog.nuovo:not([open]) > *, dialog.nuovo:not([open]) :is(.dh, .db, .fin-figura) { opacity: 0; }
+}
+
+/* ================= telefono: la lastra prende tutto, il taglio passa in alto ================= */
+@media (max-width: 760px) {
+  dialog.nuovo { --da: 0px; --taglio: 0px; }
+  html:has(dialog.nuovo[open]) .testa { visibility: hidden; } dialog.nuovo.scorsa::before { clip-path: polygon(0 0, 46% 0, 45% 0, 100% 0, 100% 100%, 0 100%); } dialog.nuovo:is(.scorsa, :not(.scorsa))::before { transition: clip-path .2s var(--e-fuori); }
+  dialog.nuovo:not(.scorsa)::before { clip-path: polygon(0 58px, 46% 40px, 45% 50px, 100% 26px, 100% 100%, 0 100%); } dialog.nuovo::after { clip-path: polygon(0 44px, 47% 26px, 46% 36px, 100% 10px, 100% 100%, 0 100%); }
+  dialog.nuovo .dh { padding: 24px 78px 0 12px; } dialog.nuovo .dh .cartello { font-size: clamp(38px, 12.6vw, 62px); }
+  dialog.nuovo .db { padding: 26px 16px calc(40px + env(safe-area-inset-bottom, 0px)); gap: 20px; }
+  .fin-figura { position: relative; grid-row: 1; width: 100%; height: 46svh; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), 0 100%); } dialog.nuovo:has(.fin-figura)::before { clip-path: inset(0); } dialog.nuovo:has(.fin-figura)::after { display: none; }
+  dialog.nuovo:has(.fin-figura)[open] { grid-template-rows: auto auto 1fr; } dialog.nuovo:has(.fin-figura) .dh { grid-row: 2; margin-top: -74px; padding-top: 0; }
+  .fin-x { width: 82px; height: 74px; padding: 0 0 12px 16px; } .fin-x svg { width: 24px; height: 24px; } .scorsa .fin-x { width: 58px; height: 52px; padding: 0 0 8px 10px; } .scorsa .fin-x svg { width: 19px; height: 19px; }
+  @keyframes fin-lastra { from { transform: translateY(70vh) skewY(6deg); } }
+}
+
+/* ================= movimento ridotto: la finestra compare e basta ================= */
+@media (prefers-reduced-motion: reduce) { dialog.nuovo, dialog.nuovo::before, dialog.nuovo::after, dialog.nuovo *, dialog.nuovo *::before, dialog.nuovo *::after { animation: none !important; transition: none !important; } }
+[data-reduced-motion] dialog.nuovo, [data-reduced-motion] dialog.nuovo::before, [data-reduced-motion] dialog.nuovo::after, [data-reduced-motion] dialog.nuovo *, [data-reduced-motion] dialog.nuovo *::before, [data-reduced-motion] dialog.nuovo *::after { animation: none !important; transition: none !important; }

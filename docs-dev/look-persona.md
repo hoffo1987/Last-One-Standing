@@ -1,5 +1,9 @@
 # Look «da Persona»: analisi, cosa manca, piano e prompt
 
+> **Documento storico.** Racconta l'analisi e la prima pelle di novembre 2026. Dal 22 dicembre 2026 l'interfaccia è quella di `manifesto.md`
+> e il mondo 3D di `mondo-3d.md`: `look.css`, `palco.css`, `regia.js` e i fogli di `src/skin` non entrano più nella pagina. Restano validi
+> l'analisi dei menu di riferimento e i prompt delle immagini.
+
 Documento di lavoro (9 novembre 2026). Il punto di partenza è `docs-dev/movimento.md`. Gli «stacchi» copiano già bene i **tempi** dei menu Persona, ma il sito ha ancora l'**aspetto** di una dashboard web. Qui sotto trovi cosa ho visto, cosa manca e come chiudere il divario senza copiare niente di riconoscibile di Atlus (logo, font, personaggi, carte da visita, lettere ritagliate di P5).
 
 ## 1. Cosa ho guardato

@@ -147,7 +147,7 @@
     const go = () => {
       if (off || !s.isConnected) { stop(); return; }
       // la sequenza di vittoria copre tutto: si aspetta che se ne vada (dopo 8 secondi si parte comunque)
-      if (Date.now() - nato < 8000 && (doc.querySelector('body > .pf') || (body.classList.contains('es-on') && !body.classList.contains('es-go')))) return;
+      if (Date.now() - nato < 8000 && body.classList.contains('es-on') && !body.classList.contains('es-go')) return;
       const r = s.getBoundingClientRect(); if (!r.height || r.top > G.innerHeight * 0.84 || r.bottom < 0) return;
       stop();
       const fine = (righe.length - 1) * 150;
@@ -181,7 +181,7 @@
   // quanto posto prendono in basso le barre fisse (comandi della diretta, barra dell'arena, schede del telefono) sotto il vassoio
   function fondo(r) {
     const vh = G.innerHeight; let b = 0;
-    doc.querySelectorAll('.playerin, .dock, .steps').forEach((el) => {
+    doc.querySelectorAll('.playerin, .molo, .passi').forEach((el) => {
       const q = el.getBoundingClientRect();
       if (!q.height || q.top < vh * 0.45 || q.bottom < vh - 150 || q.right <= r.left || q.left >= r.right) return;
       b = Math.max(b, vh - q.top);
@@ -225,7 +225,7 @@
     const vh = G.innerHeight, r = box.getBoundingClientRect(), b = fondo(r), gap = G.innerWidth <= 600 ? 8 : 12;
     const hud = doc.getElementById('ptHud'), q = hud && !hud.hidden ? hud.getBoundingClientRect() : null;
     const copre = (su, giu) => !!q && q.height > 0 && q.bottom > su - 6 && q.top < giu + 6 && q.right > r.left && q.left < r.right;
-    const top = doc.querySelector('.top'), testa = Math.round(top ? Math.max(0, top.getBoundingClientRect().bottom) : 0);
+    const top = doc.querySelector('.testa'), testa = Math.round(top ? Math.max(0, top.getBoundingClientRect().bottom) : 0);
     const su = copre(vh - b - gap - r.height, vh - b - gap) && !copre(testa + gap, testa + gap + r.height);
     box.style.setProperty('--fw-b', b + 'px'); box.style.setProperty('--fw-t', testa + 'px');
     box.classList.toggle('fw-su', su); root.classList.toggle('fw-giu', !su);

@@ -3,8 +3,7 @@
  * nell'Esito ci sono trofei appena sbloccati. Per ogni trofeo passa uno stacco «Trofeo sbloccato» (in coda, non
  * blocca niente, se ne va da solo, un clic lo salta) e sulla riga corrispondente cade il timbro «Nuovo».
  * In più, senza toccare ui.js:
- * - la lamina d'oro e la coppa diventano proprietà CSS (--fx-foil, --fx-coppa) per le carte leggendarie, il trofeo
- *   «Leggenda» e la testata della pagina; se le immagini mancano restano le sfumature;
+ * - la lamina d'oro diventa una proprietà CSS (--fx-foil) per le carte leggendarie; se l'immagine manca resta la sfumatura;
  * - nella pagina «Trofei» (#v-trofei) il contenuto entra a cascata solo quando si cambia scheda o si arriva sulla
  *   pagina (non quando la scheda si ridisegna per un clic), il conto dei trofei ha la sua barra, ogni categoria il
  *   suo «2/10», le carte dell'album si inclinano verso il puntatore e chi non ha una foto riceve il volto di riserva;
@@ -25,14 +24,13 @@
   const trofei = () => (G.LOS_BACHECA && G.LOS_BACHECA.TROFEI) || [];
 
   /* ---------- le immagini: l'emblema di ogni trofeo, la coppa e la lamina d'oro ---------- */
-  // l'emblema lo mette già ui.js nelle righe; qui serve per lo stacco. La coppa e la lamina vanno in CSS
+  // l'emblema lo mette già ui.js nelle righe; qui serve per lo stacco. La lamina va in CSS
   const FXA = () => (G.LOS_ASSETS && G.LOS_ASSETS.fx) || {};
   const emblema = (id) => { const T = FXA().trofei || {}; return T[id] || T.coppa || ''; };
   const cssUrl = (u) => 'url("' + String(u).replace(/["\\\n]/g, '') + '")';
   function assets() {
-    const fx = FXA(), T = fx.trofei || {};
+    const fx = FXA();
     if (fx.foil) root.style.setProperty('--fx-foil', cssUrl(fx.foil));
-    if (T.coppa) { root.style.setProperty('--fx-coppa', cssUrl(T.coppa)); root.classList.add('fx-trofei'); }
   }
   // chi non ha una foto riceve il volto di riserva (lo stesso che ha altrove), se c'è
   function face(av) {
@@ -45,12 +43,12 @@
 
   /* ---------- 1 · lo stacco «Trofeo sbloccato» ---------- */
   let coda = [], attivo = false, corrente = null;
-  // la sequenza di vittoria copre tutto: si aspetta che se ne vada (dopo 8 secondi si parte comunque)
+  // prima si festeggia chi ha vinto: l'avviso aspetta la fine del viaggio e della cerimonia (dopo 8 secondi parte comunque)
   function quandoLibero(fn) {
     const nato = Date.now();
     const prova = () => {
       const body = doc.getElementById('resBody');
-      const coperto = doc.querySelector('body > .pf') || (body && body.classList.contains('es-on') && !body.classList.contains('es-go'));
+      const coperto = doc.querySelector('.vg, #resBody .winhero.fn-play') || (body && body.classList.contains('es-on') && !body.classList.contains('es-go'));
       if (coperto && Date.now() - nato < 8000) { setTimeout(prova, 300); return; }
       fn();
     };
@@ -75,9 +73,9 @@
     if (v.t.desc) tx.appendChild(h('small', '', v.t.desc));
     const bar = h('i', 'tc-bar'); bar.style.setProperty('--tc-hold', tieni + 'ms');
     card.appendChild(ic); card.appendChild(tx); card.appendChild(bar); el.appendChild(card);
-    // sotto l'intestazione, mai sopra
-    const top = doc.querySelector('.top'), y = (top ? Math.max(0, top.getBoundingClientRect().bottom) : 0) + 10;
-    el.style.top = y + 'px';
+    // sul telefono sta sotto l'intestazione, mai sopra; sul computer in basso a destra (manifesto/60-trofei.css)
+    const top = doc.querySelector('.testa'), y = (top ? Math.max(0, top.getBoundingClientRect().bottom) : 0) + 10;
+    el.style.setProperty('--sotto', y + 'px');
     doc.body.appendChild(el);
     sfx('stamp'); safe(() => timbra(v.t.id));
     let fatto = false, t1 = 0;
@@ -170,7 +168,7 @@
     const go = () => {
       if (off) return;
       rest = rest.filter((a) => a.isConnected); if (!rest.length) { stop(); return; }
-      if (Date.now() - nato < 8000 && (doc.querySelector('body > .pf') || (body.classList.contains('es-on') && !body.classList.contains('es-go')))) return;
+      if (Date.now() - nato < 8000 && body.classList.contains('es-on') && !body.classList.contains('es-go')) return;
       rest = rest.filter((a) => {
         const r = a.getBoundingClientRect(); if (!r.height || r.top > G.innerHeight * 0.82 || r.bottom < 0) return true;
         a.classList.add('iv-go'); sfx('cut');
@@ -196,9 +194,7 @@
   function homeCount() {
     const b = doc.getElementById('homeBacheca'), PT = G.LOS_PARTITA, tot = trofei().length; if (!b || !PT || !PT.profilo || !tot) return;
     const p = PT.profilo() || {}, tro = p.trofei || {}, n = trofei().filter((t) => tro[t.id]).length;
-    let s = b.querySelector('.hb-n');
-    if (!s) { s = h('i', 'hb-n'); s.setAttribute('aria-hidden', 'true'); b.appendChild(s); }
-    s.textContent = n + '/' + tot;
+    const s = b.querySelector('small'); if (s) s.textContent = n + (n === 1 ? ' trofeo' : ' trofei') + ' su ' + tot + ', album e record';
   }
 
   function boot() {

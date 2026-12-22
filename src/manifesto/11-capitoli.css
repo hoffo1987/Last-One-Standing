@@ -1,0 +1,29 @@
+/* ================= I CAPITOLI DELLA HOME, IN MOVIMENTO =================
+ * Le strisce sbattono dai lati, i numeri salgono, le vignette si danno come carte, le fette d'arena si aprono a persiana.
+ * Le classi le mette 11-capitoli.js; senza classi (niente script, movimento ridotto) è tutto già al suo posto. */
+.hm-corpo { overflow-x: clip; }
+.hm-corpo .attesa { opacity: 0; }
+.hm-corpo > .attesa { opacity: 1; }
+.hm-corpo .cartello.entra > span { animation: cp-cartello .42s calc(var(--n, 0) * .09s) var(--e-fuori) backwards; } .cartello.entra > span + span { --n: 1; }
+.hm-mosse li.entra { animation: cp-sinistra .5s var(--e-fuori) backwards; } .hm-mosse li.entra:nth-child(even) { animation-name: cp-destra; }
+.hm-storie-t.entra { animation: cp-su .4s .1s var(--e-fuori) backwards; }
+.fact.entra { animation: cp-fatto .46s calc(var(--k) * .07s) var(--e-colpo) backwards; }
+.story.entra { animation: cp-carta .5s calc(var(--k) * .09s) var(--e-fuori) backwards; }
+.hm-pilastri > .entra { animation: cp-su .36s calc(var(--k) * .06s) var(--e-fuori) backwards; }
+.fetta.entra { animation: cp-fetta .55s calc(var(--k) * .045s) var(--e-fuori) backwards; }
+.hm-stagioni > .lastra.entra { animation: cp-destra .5s .1s var(--e-fuori) backwards; }
+/* ogni capitolo apre a modo suo: le mosse sbattono da sinistra (sopra), le storie cadono storte dall'alto, le arene si aprono
+ * con un taglio, le stagioni arrivano da destra */
+.hm-storie > .cartello.entra > span { animation-name: cp-cade; animation-duration: .4s; animation-timing-function: var(--e-colpo); }
+.hm-arene > .cartello.entra > span { animation-name: cp-taglio; animation-duration: .36s; }
+.hm-stagioni > .cartello.entra > span { animation-name: cp-cartello-d; }
+@keyframes cp-cartello { from { transform: translateX(-70vw) rotate(-6deg); } 66% { transform: translateX(10px) rotate(1deg); } }
+@keyframes cp-cartello-d { from { transform: translateX(104vw) rotate(6deg); } 66% { transform: translateX(-10px) rotate(-1deg); } }
+@keyframes cp-cade { from { transform: translateY(-90px) rotate(-11deg) scale(1.5); clip-path: inset(0 0 100% 0); } 30% { clip-path: inset(0); } }
+@keyframes cp-taglio { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); transform: translateX(-28px) skewX(-18deg); } 70% { transform: translateX(4px) skewX(3deg); } to { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
+@keyframes cp-sinistra { from { transform: translateX(-104vw) skewX(-12deg); } 68% { transform: translateX(12px) skewX(2deg); } }
+@keyframes cp-destra { from { transform: translateX(104vw) skewX(-12deg); } 68% { transform: translateX(-12px) skewX(2deg); } }
+@keyframes cp-su { from { opacity: 0; transform: translateY(46px); } }
+@keyframes cp-fatto { from { opacity: 0; transform: rotate(-3deg) translateY(80px) scale(.6); } }
+@keyframes cp-carta { from { opacity: 0; transform: translate(-16vw, 90px) rotate(-16deg); } }
+@keyframes cp-fetta { from { clip-path: inset(0 100% 0 0); } }

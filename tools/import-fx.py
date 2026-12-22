@@ -1,6 +1,7 @@
 """Importa gli asset del look generati con Midjourney (vedi docs-dev/look-persona.md e docs-dev/prompt-midjourney.md).
 
 Uso: python -I tools/import-fx.py cartella-con-le-immagini [--dry-run]
+     python -I tools/import-fx.py --piccole   rifà solo le copie ridotte per il file portatile
 
 Il nome del file decide il trattamento (estensioni .png, .jpg, .jpeg, .webp):
   forma-<nome>, impatto      -> maschera ritagliata: nero su carta diventa bianco su trasparente
@@ -10,7 +11,8 @@ Il nome del file decide il trattamento (estensioni .png, .jpg, .jpeg, .webp):
                                 assets/fx/volti.json se ne ricava anche occhi-<g>-<n> (fascia 5:1)
   fondale-<arena>            -> fondale a colori, solo ridotto
 <g> è il genere grammaticale del concorrente a cui si abbina: m, f oppure n.
-Le destinazioni sono assets/fx/ (maschere, fondali, volti, occhi) e assets/vincitori/.
+Le destinazioni sono assets/fx/ (maschere, fondali, volti, occhi) e assets/vincitori/. Di volti e vincitori si salva anche
+una copia ridotta (<nome>-p.webp): è quella che il build incorpora nel file portatile.
 """
 import json
 import re
@@ -96,7 +98,25 @@ def eyes_strip(im, y, ratio=5.0):
     return im.crop((0, top, w, top + sh))
 
 
+def piccola(im):
+    """La copia per il file portatile: basta per una tessera, una carta in 3D e il podio, e pesa una decina di KB."""
+    return (fit(im.convert('RGBA'), 560), 44) if 'A' in im.getbands() else (fit(im.convert('RGB'), 440), 46)
+
+
+def rifai_piccole():
+    n = 0
+    for f in sorted([*FX.glob('volto-?-?.webp'), *(ROOT / 'assets' / 'vincitori').glob('vincitore-?-?.webp')]):
+        with Image.open(f) as im:
+            p, q = piccola(im)
+        p.save(f.with_name(f.stem + '-p.webp'), 'WEBP', quality=q, method=6, alpha_quality=50)
+        n += 1
+    print(f'{n} copie ridotte. Poi: node tools/build.js.')
+    return 0
+
+
 def main(argv):
+    if argv and argv[0] == '--piccole':
+        return rifai_piccole()
     if not argv or argv[0].startswith('-'):
         print(__doc__)
         return 2
@@ -140,6 +160,9 @@ def main(argv):
                 skipped.append(f.name + ' (maschera vuota o piena: controlla lo sfondo)')
                 continue
         save(out, ROOT / 'assets' / folder / (stem + '.webp'), q, out.mode == 'RGBA')
+        if kind in ('gray', 'cutout'):
+            p, pq = piccola(out)
+            save(p, ROOT / 'assets' / folder / (stem + '-p.webp'), pq, False)
         if kind == 'gray' and stem in volti:
             strip = eyes_strip(fit(ImageOps.autocontrast(ImageOps.grayscale(full), cutoff=0.5), 1200), volti[stem]['occhi'])
             save(strip, FX / (stem.replace('volto-', 'occhi-') + '.webp'), 82, False)

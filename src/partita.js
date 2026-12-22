@@ -23,7 +23,8 @@
     if (open) open.close(null);
     return new Promise((resolve) => {
       const root = document.createElement('div');
-      root.className = 'sc' + (o.cls ? ' ' + o.cls : '');
+      // .tocca: le schede vestite da 76-scelte.css; «passa il telefono» (.sc-pass) sta in 74-festa.css
+      root.className = 'sc nuovo' + (/\bsc-pass\b/.test(o.cls || '') ? '' : ' tocca') + (o.cls ? ' ' + o.cls : '');
       if (o.pc) { root.style.setProperty('--pc', o.pc); root.classList.add('sc-player'); }
       root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'scT');
       const opts = o.options || [];
@@ -32,12 +33,13 @@
       root.innerHTML = '<div class="sc-back"></div><div class="sc-card" tabindex="-1">' +
         '<div class="sc-head">' + (o.kicker ? '<span class="sc-k">' + esc(o.kicker) + '</span>' : '') + '<h2 class="sc-t" id="scT">' + esc(o.title || '') + '</h2>' + (o.text ? '<p class="sc-x">' + o.text + '</p>' : '') + '</div>' +
         (o.faces ? '<div class="sc-faces">' + o.faces + '</div>' : '') +
-        '<div class="sc-opts' + (o.grid ? ' sc-grid' : '') + '" role="group" aria-label="' + esc(o.title || 'Scelte') + '">' + opts.map((x, k) =>
-          '<button type="button" class="sc-opt" data-k="' + k + '"' + (x.disabled ? ' disabled' : '') + '>' +
+        '<div class="sc-opts' + (o.grid ? ' sc-grid' : '') + '" style="--tot:' + opts.length + '" role="group" aria-label="' + esc(o.title || 'Scelte') + '">' + opts.map((x, k) =>
+          '<button type="button" class="sc-opt" style="--k:' + k + '" data-k="' + k + '"' + (x.disabled ? ' disabled' : '') + '>' +
           (k < 9 && !o.grid ? '<span class="sc-n" aria-hidden="true">' + (k + 1) + '</span>' : '') +
           (x.html || '<b class="sc-l">' + esc(x.label) + '</b>' + (x.sub ? '<small class="sc-s">' + esc(x.sub) + '</small>' : '')) +
           (x.cost != null ? '<em class="sc-cost">' + esc(x.cost) + '</em>' : '') + '</button>').join('') + '</div>' +
         (stake ? '<div class="sc-stake" role="group" aria-label="Posta"><span>Posta</span>' + stake.map((v) => '<button type="button" data-s="' + v + '" aria-pressed="' + (v === stakeV) + '"' + (o.credits != null && v > o.credits ? ' disabled' : '') + '>' + v + '</button>').join('') + (o.credits != null ? '<span class="sc-wallet">Crediti: <b>' + o.credits + '</b></span>' : '') + '</div>' : '') +
+        (!stake && o.credits != null ? '<span class="sc-wallet">Crediti <b>' + o.credits + '</b></span>' : '') +
         '<div class="sc-foot">' + (o.timer ? '<span class="sc-timer" aria-hidden="true"><i style="--sc-t:' + o.timer + 's"></i></span>' : '<span></span>') +
         '<button type="button" class="sc-skip">' + esc(o.skip || 'Lascia fare') + '</button></div></div>';
       document.body.appendChild(root);
@@ -55,10 +57,26 @@
         open = null;
         resolve(v);
       }
-      function pick(k) { const x = opts[k]; if (!x || x.disabled) return; root.querySelectorAll('.sc-opt')[k].classList.add('is-picked'); close({ value: x.value, stake: stakeV }); }
+      function pick(k) { const x = opts[k]; if (!x || x.disabled) return; const b = root.querySelectorAll('.sc-opt')[k]; punta(b); b.classList.add('is-picked'); close({ value: x.value, stake: stakeV }); }
+      // la voce puntata (.qui): ce n'è sempre una, ed è la stessa per mouse, fuoco e frecce, così Invio sceglie quella accesa
+      const attive = () => [...root.querySelectorAll('.sc-opt:not([disabled])')], centro = (b) => { const r = b.getBoundingClientRect(); return { b, x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; };
+      function punta(b) { if (!b || b.disabled || b.classList.contains('qui')) return; const v = root.querySelector('.sc-opt.qui'); if (v) v.classList.remove('qui'); b.classList.add('qui'); }
+      function freccia(key) {
+        const l = attive(); if (!l.length) return; const i = Math.max(0, l.indexOf(root.querySelector('.sc-opt.qui'))), indietro = key === 'ArrowUp' || key === 'ArrowLeft';
+        // con le puntate destra e sinistra cambiano la posta
+        if (stake && (key === 'ArrowLeft' || key === 'ArrowRight')) { const q = [...root.querySelectorAll('[data-s]:not([disabled])')], j = q.findIndex((x) => x.getAttribute('aria-pressed') === 'true'); if (q.length) q[(j + (indietro ? -1 : 1) + q.length) % q.length].click(); return; }
+        let n = l[(i + (indietro ? -1 : 1) + l.length) % l.length];
+        // su e giù: la riga accanto, e lì la voce più vicina; in cima e in fondo a una griglia ci si ferma
+        if (key === 'ArrowUp' || key === 'ArrowDown') {
+          const c = l.map(centro), q = c[i], riga = (a) => Math.abs(a.y - q.y) <= q.h * 0.4, oltre = c.filter((a) => !riga(a) && (indietro ? a.y < q.y : a.y > q.y));
+          if (oltre.length) { const d = Math.min(...oltre.map((a) => Math.abs(a.y - q.y))); n = oltre.filter((a) => Math.abs(a.y - q.y) < d + q.h * 0.4).sort((a, b) => Math.abs(a.x - q.x) - Math.abs(b.x - q.x))[0].b; } else if (!c.every(riga) && c.filter(riga).length > 1) return;
+        }
+        n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
       function onKey(e) {
         e.stopPropagation();
         if (e.key === 'Escape') { e.preventDefault(); close(null); return; }
+        if (/^Arrow/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); freccia(e.key); return; }
         const n = parseInt(e.key, 10);
         if (!o.grid && n >= 1 && n <= opts.length && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); pick(n - 1); return; }
         if (e.key === 'Tab') {
@@ -69,6 +87,8 @@
         e.stopPropagation();
       }
       document.addEventListener('keydown', onKey, true);
+      root.addEventListener('focusin', (e) => punta(e.target.closest('.sc-opt')));
+      root.addEventListener('pointermove', (e) => { const b = e.pointerType !== 'touch' && e.target.closest('.sc-opt:not([disabled]):not(.qui)'); if (b) b.focus({ preventScroll: true }); });
       root.addEventListener('click', (e) => {
         const b = e.target.closest('.sc-opt'); if (b) return pick(+b.dataset.k);
         const s = e.target.closest('[data-s]'); if (s && !s.disabled) { stakeV = +s.dataset.s; root.querySelectorAll('[data-s]').forEach((x) => x.setAttribute('aria-pressed', String(x === s))); return; }
@@ -77,7 +97,7 @@
       if (o.timer) timer = setTimeout(() => close(null), o.timer * 1000);
       // un tocco sul cartello ferma il timer: chi sta scegliendo non deve essere messo fretta
       if (o.timer) root.addEventListener('pointerdown', () => { clearTimeout(timer); root.classList.add('sc-hold'); }, { once: true });
-      const first = root.querySelector('.sc-opt:not([disabled])');
+      const first = root.querySelector('.sc-opt:not([disabled])'); punta(first);
       requestAnimationFrame(() => (first || root.querySelector('.sc-card')).focus({ preventScroll: true }));
       open = { close };
       if (G.LOS_PARTITA_FX && G.LOS_PARTITA_FX.card) try { G.LOS_PARTITA_FX.card(root, o); } catch (e) { /* solo grafica */ }
@@ -287,7 +307,7 @@
     if (open) open.close(null);
     return new Promise((resolve) => {
       const root = document.createElement('div');
-      root.className = 'sc sc-game sc-g-' + tipo;
+      root.className = 'sc nuovo tocca sc-game sc-g-' + tipo;
       if (o.pc) { root.style.setProperty('--pc', o.pc); root.classList.add('sc-player'); }
       root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'scT');
       root.innerHTML = '<div class="sc-back"></div><div class="sc-card" tabindex="-1"><div class="sc-head">' + (o.kicker ? '<span class="sc-k">' + esc(o.kicker) + '</span>' : '') +
@@ -323,7 +343,7 @@
       if (tipo === 'tempismo') {
         // un ago che va e viene; la fascia buona si restringe a ogni colpo
         const rounds = [0.2, 0.15, 0.11], hits = []; let r = 0, t0 = performance.now(), zone = null;
-        box.innerHTML = '<div class="mg-bar"><i class="mg-zone"></i><i class="mg-needle"></i></div><div class="mg-row"><span class="mg-round"></span><button type="button" class="mg-go">Ferma!</button></div><p class="mg-hint">Premi <kbd>Spazio</kbd> o il pulsante quando l’ago è nella fascia.</p>';
+        box.innerHTML = '<div class="mg-bar"><i class="mg-zone"></i><i class="mg-needle"></i></div><div class="mg-row"><span class="mg-round"></span><button type="button" class="mg-go">Ferma!</button></div><p class="mg-hint">' + (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'Tocca il pulsante quando l’ago è nella fascia.' : 'Premi <kbd>Spazio</kbd> o il pulsante quando l’ago è nella fascia.') + '</p>';
         const zEl = box.querySelector('.mg-zone'), nEl = box.querySelector('.mg-needle'), rEl = box.querySelector('.mg-round');
         const setRound = () => { const w = rounds[r]; const c = 0.2 + Math.random() * 0.6; zone = [c - w / 2, c + w / 2]; zEl.style.left = (zone[0] * 100) + '%'; zEl.style.width = (w * 100) + '%'; rEl.textContent = 'Colpo ' + (r + 1) + ' di 3'; t0 = performance.now(); };
         const pos = (now) => { const per = 1500 - r * 250, x = ((now - t0) % per) / per; return x < 0.5 ? x * 2 : 2 - x * 2; };
@@ -364,7 +384,12 @@
         const iv = setInterval(() => { left--; if (secEl) secEl.textContent = left; if (left <= 0) { clearInterval(iv); choose(-1); } }, 1000); timers.push(iv);
         const choose = (n) => { if (done || root.classList.contains('mg-chosen')) return; clearInterval(iv); root.classList.add('mg-chosen'); box.querySelectorAll('[data-d]').forEach((b) => { b.disabled = true; if (+b.dataset.d === safe) b.classList.add('ok'); else if (+b.dataset.d === n) b.classList.add('ko'); }); const sc = n === safe ? 1 : 0; finish(sc, n < 0 ? 'Tempo scaduto' : sc ? 'Via giusta!' : 'Via sbagliata'); };
         box.querySelector('.mg-doors').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) choose(+b.dataset.d); });
-        onKeyGame = (e) => { const n = parseInt(e.key, 10); if (n >= 1 && n <= 3) { e.preventDefault(); choose(n - 1); } };
+        onKeyGame = (e) => {
+          const n = parseInt(e.key, 10); if (n >= 1 && n <= 3) { e.preventDefault(); choose(n - 1); return; }
+          // le frecce spostano il fuoco da una porta all'altra
+          const v = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0; if (!v) return;
+          e.preventDefault(); const p = [...box.querySelectorAll('[data-d]')]; p[(Math.max(0, p.indexOf(document.activeElement)) + v + 3) % 3].focus({ preventScroll: true });
+        };
         requestAnimationFrame(() => box.querySelector('[data-d]').focus({ preventScroll: true }));
       }
       open = { close };

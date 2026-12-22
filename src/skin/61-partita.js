@@ -23,17 +23,30 @@
   const fine = () => !!(G.matchMedia && G.matchMedia('(hover: hover) and (pointer: fine)').matches);
 
   /* ---------- 1 · il cartello ---------- */
-  // il titolo entra parola per parola; il testo intero resta in aria-label
-  function words(el) {
+  // il titolo è stampato a strisce (.sc-r), parola per parola (.sc-w); il testo intero resta in aria-label
+  // quanto è larga una riga nel carattere dei titoli, in em: --n serve al foglio per farla grande quanto ci sta
+  const LARGO = { I: 0.26, M: 0.71, W: 0.73, F: 0.41, L: 0.43, E: 0.46, È: 0.46, '1': 0.37, ' ': 0.19, '!': 0.28, '.': 0.22, ',': 0.22, '’': 0.2, "'": 0.2, '%': 0.74 };
+  const largo = (t) => { let n = 0; for (const c of String(t).toUpperCase()) n += LARGO[c] || 0.5; return Math.max(1, Math.round(n * 100) / 100); };
+  const APPESE = /^(il|lo|la|i|gli|le|un|uno|una|a|al|di|da|in|con|su|per|tra|e|è|che|mi|ti|si|ci|vi)$/i;
+  // due strisce: la prima introduce, la seconda è quella che si urla (una dozzina di lettere); mai un articolo appeso in fondo alla prima
+  function righe(text) {
+    const w = text.trim().split(/\s+/), lung = (a) => a.join(' ').length, tot = lung(w); if (w.length < 2) return [w];
+    const frase = w.findIndex((x, i) => i < w.length - 1 && /[.!?:]$/.test(x)); if (frase >= 0) return [w.slice(0, frase + 1), w.slice(frase + 1)];
+    let best = null;
+    for (let i = 1; i < w.length; i++) {
+      const a = w.slice(0, i), b = w.slice(i), costo = Math.abs(lung(b) - 12) + (lung(b) > 19 ? 20 : 0) + (lung(a) < tot * 0.28 ? 8 : 0) + (APPESE.test(a[i - 1]) ? 6 : 0);
+      if (!best || costo < best.costo) best = { costo, r: [a, b] };
+    }
+    return best.r;
+  }
+  function words(el, strisce) {
     if (!el || el.querySelector('.sc-w')) return;
     const text = el.textContent; if (!text.trim()) return;
     el.setAttribute('aria-label', text); el.textContent = '';
     let i = 0;
-    text.split(/(\s+)/).forEach((part) => {
-      if (!part) return;
-      if (/^\s+$/.test(part)) { el.appendChild(doc.createTextNode(' ')); return; }
-      const w = h('span', 'sc-w', part); w.setAttribute('aria-hidden', 'true'); w.style.setProperty('--i', i++); el.appendChild(w);
-    });
+    const riempi = (dove, parole) => parole.forEach((p, k) => { if (k) dove.appendChild(doc.createTextNode(' ')); const w = h('span', 'sc-w', p); w.setAttribute('aria-hidden', 'true'); w.style.setProperty('--i', i++); dove.appendChild(w); });
+    if (!strisce) { riempi(el, text.trim().split(/\s+/)); return; }
+    righe(text).forEach((r) => { const s = h('span', 'sc-r'); s.setAttribute('aria-hidden', 'true'); s.style.setProperty('--n', largo(r.join(' '))); riempi(s, r); el.appendChild(s); });
   }
   // ritratto grande: chi non ha una foto riceve un volto di riserva tinto (lo stesso che ha altrove), se ci sono
   function face(av) {
@@ -46,13 +59,15 @@
   function card(el, opts) {
     if (!el) return;
     const o = opts || {};
-    // se arriva subito dopo un altro cartello aspetta che il colpo sulla scelta appena fatta si sia visto
-    if (!reduced() && doc.querySelector('.sc.sc-out')) el.style.setProperty('--sc-d', '150ms');
+    // se arriva subito dopo un altro cartello aspetta un attimo: il colpo sulla scelta si vede, e la lama nuova entra mentre il resto sta ancora cadendo
+    if (!reduced() && doc.querySelector('.sc.sc-out')) el.style.setProperty('--sc-d', '80ms');
     safe(() => el.querySelectorAll('.sc-opt').forEach((b, k) => b.style.setProperty('--k', o.grid ? Math.min(k, 22) : Math.min(k, 8))));
     if (/\bsc-(mentor|gift|interview|game)\b/.test(el.className)) safe(() => face(el.querySelector('.sc-faces .av')));
+    safe(() => el.querySelectorAll('.sc-l').forEach((l) => l.style.setProperty('--n', largo(l.textContent))));
     if (el.classList.contains('sc-regia')) safe(() => hand(el, o));
     if (o.game === 'tempismo') safe(() => pips(el));
-    if (!reduced()) safe(() => words(el.querySelector('.sc-t')));
+    // le strisce sono la forma del titolo, non un'animazione: ci sono anche col movimento ridotto
+    if (!el.classList.contains('sc-pass')) safe(() => words(el.querySelector('.sc-t'), true)); else if (!reduced()) safe(() => words(el.querySelector('.sc-t')));
     sfx('cut');
     // un soffio passando sulle scelte (solo mouse), la conferma quando si sceglie
     if (fine()) {
@@ -110,9 +125,10 @@
     sfx(good ? 'stamp' : 'tick');
     const cardEl = el.querySelector('.sc-card');
     if (reduced() || !good || !cardEl || !el.animate) return;
-    const r = cardEl.getBoundingClientRect(), o = el.getBoundingClientRect(); if (!r.width) return;
+    // la scheda è grande quanto lo schermo: le schegge partono dal bordo della parola e volano fuori
+    const vw = el.clientWidth, vh = el.clientHeight, r = { width: Math.min(vw * 0.9, 1500), height: Math.min(vh * 0.72, 900) }; if (!vw) return;
     const b = h('div', 'mg-burst'); b.setAttribute('aria-hidden', 'true');
-    b.style.left = (r.left - o.left + r.width / 2) + 'px'; b.style.top = (r.top - o.top + r.height / 2) + 'px';
+    b.style.left = (vw / 2) + 'px'; b.style.top = (vh / 2) + 'px';
     const N = great ? 16 : 9, T = 620;
     for (let k = 0; k < N; k++) {
       const a = (k / N) * Math.PI * 2 + Math.random() * 0.3, c = Math.cos(a), s = Math.sin(a), far = 70 + Math.random() * 90;
@@ -221,7 +237,7 @@
   function bet(b, hud) {
     if (!b) return;
     const kind = b.esito === 'vinta' ? 'vinta' : b.esito === 'persa' ? 'persa' : 'nulla';
-    const el = h('div', 'pt-stamp ' + kind); el.setAttribute('aria-hidden', 'true');
+    const el = h('div', 'pt-stamp nuovo ' + kind); el.setAttribute('aria-hidden', 'true');
     const big = h('b', '', kind === 'vinta' ? 'Vinta' : kind === 'persa' ? 'Persa' : 'Annullata');
     if (kind === 'vinta') big.appendChild(h('i', '', '+' + b.vincita));
     else if (kind === 'persa') big.appendChild(h('i', '', '−' + b.posta));
@@ -230,7 +246,7 @@
     doc.body.appendChild(el);
     // sulla barra se si vede, altrimenti sotto l'intestazione; mai fuori dallo schermo
     const r = hud && !hud.hidden ? hud.getBoundingClientRect() : null, w = el.offsetWidth, hh = el.offsetHeight, vw = root.clientWidth, vh = G.innerHeight;
-    const top = doc.querySelector('.top'), minY = (top ? Math.max(0, top.getBoundingClientRect().bottom) : 0) + 16;
+    const top = doc.querySelector('.testa'), minY = (top ? Math.max(0, top.getBoundingClientRect().bottom) : 0) + 16;
     const visible = r && r.bottom > minY + 10 && r.top < vh - 120;
     // sopra il fondo della fascia, dove non c'è testo; un secondo timbro si sposta un po' più in là
     let x = visible ? r.right - w - 46 : vw - w - 28, y = visible ? r.top + (r.height - hh) / 2 : minY;
@@ -260,7 +276,7 @@
     const last = rows[rows.length - 1];
     const tx = clamp(last ? last.left + last.width * 0.5 : vw / 2, 70, vw - 70), ty = clamp(last ? last.bottom + 6 : vh * 0.42, 150, Math.max(150, b.top - 90));
     const sx = b.left + b.width / 2, sy = b.top + 6, mx = sx + (tx - sx) * 0.45, my = Math.min(sy, ty) - Math.min(120, vh * 0.16);
-    const el = h('div', 'pt-drop'); el.setAttribute('aria-hidden', 'true');
+    const el = h('div', 'pt-drop nuovo'); el.setAttribute('aria-hidden', 'true');
     const inn = h('div', 'pt-drop-in'); inn.innerHTML = CASSA;
     inn.appendChild(h('span', 'pd-tag', NOMI[kind] || 'Dono'));
     el.appendChild(inn); doc.body.appendChild(el);
@@ -310,7 +326,7 @@
     const go = () => {
       if (off || !s.isConnected) { stop(); return; }
       // la sequenza di vittoria copre tutto: si aspetta che se ne vada (es-go lo mette 50-esito.js; dopo 8 secondi si parte comunque)
-      if (Date.now() - born < 8000 && (doc.querySelector('body > .pf') || (body && body.classList.contains('es-on') && !body.classList.contains('es-go')))) return;
+      if (Date.now() - born < 8000 && (body && body.classList.contains('es-on') && !body.classList.contains('es-go'))) return;
       const r = s.getBoundingClientRect(); if (!r.height || r.top > G.innerHeight * 0.9 || r.bottom < 0) return;
       stop(); s.classList.add('ps-go');
       s.querySelectorAll('.ps-st b').forEach((b, k) => countStat(b, 120 + k * 70));
@@ -329,7 +345,7 @@
     let off = false;
     const go = () => {
       if (off || !rg.isConnected) { stop(); return; }
-      if (Date.now() - born < 8000 && (doc.querySelector('body > .pf') || (body && body.classList.contains('es-on') && !body.classList.contains('es-go')))) return;
+      if (Date.now() - born < 8000 && (body && body.classList.contains('es-on') && !body.classList.contains('es-go'))) return;
       const r = rg.getBoundingClientRect(); if (!r.height || r.top > G.innerHeight * 0.84 || r.bottom < 0) return;
       stop(); rg.classList.add('rg-go');
       const b = rg.querySelector('h3 b'); if (b) countStat(b, 60);
@@ -349,5 +365,5 @@
 
   function boot() { safe(watchHud); safe(watchCast); safe(watchSide); safe(watchEsito); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
-  G.LOS_PARTITA_FX = { card(el, o) { safe(watchHud); safe(watchCast); safe(() => card(el, o)); }, bet(b, hud) { safe(watchHud); safe(() => bet(b, hud)); }, gift(t, k, btn) { safe(() => gift(t, k, btn)); }, game(el, s) { safe(() => game(el, s)); } };
+  G.LOS_PARTITA_FX = { largo, card(el, o) { safe(watchHud); safe(watchCast); safe(() => card(el, o)); }, bet(b, hud) { safe(watchHud); safe(() => bet(b, hud)); }, gift(t, k, btn) { safe(() => gift(t, k, btn)); }, game(el, s) { safe(() => game(el, s)); } };
 })(typeof window !== 'undefined' ? window : globalThis);

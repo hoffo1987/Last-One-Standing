@@ -1,15 +1,12 @@
-/* Last One Standing — il «look»: le parti del nuovo aspetto che chiedono codice.
+/* Last One Standing — il «look»: le parti dell'aspetto che chiedono codice.
  * - colore del testo sopra la tinta piena dell'arena (--key-ink), scelto per contrasto;
- * - il cursore di selezione che scivola tra le voci di navigazione e dei segmenti;
- * - il cut-in degli occhi di chi vince, alla fine della rivelazione dell'esito;
- * - l'audio: un piccolo mixer WebAudio con gli effetti del sito e la musica di sottofondo (vedi SUONI E MUSICA).
- * Si aggancia a LOS_ANIM avvolgendone wipe, card e stage: ui.js non cambia. Va caricato dopo anim.js e prima di ui.js. */
+ * - l'audio: un piccolo mixer WebAudio con gli effetti del sito e la musica di sottofondo (vedi SUONI E MUSICA);
+ * - gli asset dipinti: le maschere diventano variabili CSS, volti e figure di riserva si scelgono con pickFor.
+ * Va caricato dopo anim.js e prima di ui.js. */
 (function (G) {
   'use strict';
   if (typeof document === 'undefined') return;
-  const AN = G.LOS_ANIM || {};
   const root = document.documentElement;
-  const reduced = () => !!AN.reduced;
   const store = {
     get(k) { try { return G.localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { G.localStorage.setItem(k, v); } catch (e) { /* niente */ } },
@@ -25,7 +22,7 @@
   }
   let lastHue = null;
   function syncInk() {
-    const h = parseFloat(getComputedStyle(root).getPropertyValue('--h'));
+    const h = parseFloat(root.style.getPropertyValue('--h') || getComputedStyle(root).getPropertyValue('--h')); // quasi sempre è scritta sull'elemento: così non si ricalcola tutta la pagina
     if (isNaN(h) || h === lastHue) return;
     lastHue = h;
     const L = lum(((h % 360) + 360) % 360), onBlack = (L + 0.05) / 0.05, onPaper = 1.05 / (L + 0.05);
@@ -140,7 +137,7 @@
       kill() { (sample('heavy', { gain: 0.72 }) || voices.stamp()); duck(0.3, 2.2, 1400); },                // eliminazione
       disaster() { (sample('battle', { gain: 0.7 }) || voices.stamp()); duck(0.3, 3, 1100); },               // disastro
       finale() { (sample('heavy', { gain: 0.68, rate: 0.84 }) || voices.stamp()); duck(0.32, 3.2, 1200); },  // scontro finale
-      victory() { (sample('jazz', { gain: 0.66 }) || voices.confirm()); duck(0.12, 5.6, 900); },             // vittoria
+      victory(o) { (sample('jazz', { gain: 0.66, offset: (o && o.da) || 0 }) || voices.confirm()); duck(0.12, 5.6, 900); }, // vittoria: rullata, primo colpo a 1,3 s
     };
     const mark = () => { lastUser = Date.now(); };
     ['pointerdown', 'keydown'].forEach((e) => document.addEventListener(e, mark, true));
@@ -152,6 +149,9 @@
       if (c.state === 'suspended') c.resume().then(go, () => {}); else go();
     };
     ['pointerdown', 'keydown', 'touchend'].forEach((e) => document.addEventListener(e, unlock, true));
+    // aprire l'uscita audio ferma la pagina fino a un quarto di secondo: si fa da soli, a cose calme, e il primo tocco non aspetta
+    const scalda = () => { if (on && !ctx && !document.hidden) ensure(); }, calma = () => setTimeout(() => (G.requestIdleCallback ? G.requestIdleCallback(scalda, { timeout: 3000 }) : scalda()), 4500);
+    if (document.readyState === 'complete') calma(); else G.addEventListener('load', calma, { once: true });
     document.addEventListener('visibilitychange', () => {
       if (!ctx) return;
       if (document.hidden) { stopMusic(true); ctx.suspend && ctx.suspend(); }
@@ -173,10 +173,10 @@
         music: musicEl && { playing: !musicEl.paused, t: +musicEl.currentTime.toFixed(1), ready: musicEl.readyState, loop: musicEl.loop } }),
       // userOnly: suona solo se il cambio arriva da un tocco o un tasto appena premuto (non dai cambi automatici)
       play(name, opt) {
-        if (!on || !voices[name]) return;
+        if (!on || !voices[name] || (!ctx && !lastUser)) return; // prima di un gesto il browser non farebbe comunque uscire niente
         if (opt && opt.userOnly && Date.now() - lastUser > 700) return;
         const c = ensure(); if (!c) return; if (c.state === 'suspended') c.resume();
-        const run = () => { try { voices[name](); } catch (e) { /* audio non disponibile */ } };
+        const run = () => { try { voices[name](opt); } catch (e) { /* audio non disponibile */ } };
         if (opt && opt.at) setTimeout(run, opt.at); else run();
       },
     };
@@ -198,8 +198,8 @@
   }
   // il mixaggio dei comandi: conferma sui principali, un rintocco leggero sui secondari, un soffio al passaggio.
   // Navigazione e segmenti hanno già il loro suono (lo stacco, il cursore che scivola).
-  const OWN = '.steps a, .seg button, #sfxBtn, #musicBtn';
-  const SECONDARY = '.btn, .iconbtn, [role="tab"], summary, .chip, .poster-card, .tile, .av[data-prof], .pbtn';
+  const OWN = '.passi a, .seg button, #sfxBtn, #musicBtn';
+  const SECONDARY = '.btn, .iconbtn, .arnese, [role="tab"], summary, .chip, .voce, .fetta, .ar-voce, .an-zone button, .tvolto, .av[data-prof], .pbtn';
   document.addEventListener('click', (e) => {
     const t = e.target.closest && e.target.closest('.btn.primary, ' + SECONDARY); if (!t || t.disabled || t.closest(OWN)) return;
     SFX.play(t.matches('.btn.primary') ? 'confirm' : 'tick');
@@ -207,7 +207,7 @@
   if (G.matchMedia && G.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     let lastHover = null, lastAt = 0;
     document.addEventListener('pointerover', (e) => {
-      const t = e.target.closest && e.target.closest('.btn, .iconbtn, .steps a, [role="tab"], .poster-card, .tile, .pbtn');
+      const t = e.target.closest && e.target.closest('.btn, .iconbtn, .arnese, .passi a, [role="tab"], .fetta, .ar-voce, .tvolto, .pbtn');
       if (!t || t === lastHover || t.disabled) return;
       lastHover = t; const now = Date.now(); if (now - lastAt < 70) return; lastAt = now;
       SFX.play('hover');
@@ -215,51 +215,11 @@
     document.addEventListener('pointerout', (e) => { if (lastHover && !lastHover.contains(e.relatedTarget)) lastHover = null; }, true);
   }
 
-  /* ================= CURSORE DI SELEZIONE ================= */
-  const BOX = '.steps, .seg';
-  const SEL = ':scope > [aria-current="page"], :scope > [aria-pressed="true"]';
-  const EASE = 'cubic-bezier(.16,1,.3,1)';
-  function place(box, animate) {
-    let cur = box.querySelector(':scope > .sel-cursor');
-    if (!cur) { cur = document.createElement('span'); cur.className = 'sel-cursor'; cur.setAttribute('aria-hidden', 'true'); box.prepend(cur); }
-    const sel = box.querySelector(SEL);
-    if (!sel || !sel.offsetWidth) { box.classList.remove('has-cursor'); cur.__r = null; return; }
-    const r = { left: sel.offsetLeft, top: sel.offsetTop, width: sel.offsetWidth, height: sel.offsetHeight };
-    const px = (o) => ({ left: o.left + 'px', top: o.top + 'px', width: o.width + 'px', height: o.height + 'px' });
-    const prev = cur.__r;
-    const same = prev && prev.left === r.left && prev.top === r.top && prev.width === r.width && prev.height === r.height;
-    Object.assign(cur.style, px(r)); cur.__r = r; box.classList.add('has-cursor');
-    if (animate && prev && !same && !reduced() && cur.animate) {
-      cur.getAnimations().forEach((a) => a.cancel());
-      cur.animate([px(prev), px(r)], { duration: 210, easing: EASE });
-      cur.animate([{ rotate: (r.left >= prev.left ? '-4deg' : '4deg') }, { rotate: '0deg' }], { duration: 300, easing: EASE });
-    }
-  }
-  let pending = new Map(), raf = 0;
-  const queue = (box, animate) => {
-    pending.set(box, (pending.get(box) || false) || animate);
-    if (!raf) raf = requestAnimationFrame(() => { raf = 0; const p = pending; pending = new Map(); p.forEach((a, b) => b.isConnected && place(b, a)); });
-  };
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver((es) => es.forEach((e) => queue(e.target, false))) : null;
-  const watched = new WeakSet();
-  const adopt = (box) => { if (!watched.has(box)) { watched.add(box); if (ro) ro.observe(box); } queue(box, false); };
-  function scan(node) {
-    if (!node || node.nodeType !== 1) return;
-    if (node.matches(BOX)) adopt(node);
-    node.querySelectorAll(BOX).forEach(adopt);
-  }
+  /* ================= IL SUONO DELLE SCELTE ================= */
+  // quando in un gruppo di comandi (.seg) cambia quello premuto si sente uno scatto, solo se l'ha premuto qualcuno
   function watchSelection() {
-    scan(document.body);
-    new MutationObserver((ms) => ms.forEach((m) => {
-      if (m.type === 'attributes') {
-        const box = m.target.parentElement; if (!box || !box.matches(BOX)) return;
-        const isSel = m.target.getAttribute(m.attributeName) === 'true' || m.target.getAttribute(m.attributeName) === 'page';
-        queue(box, true); if (isSel) SFX.play('move', { userOnly: true });
-      } else m.addedNodes.forEach(scan);
-    })).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current', 'aria-pressed'] });
-    const all = () => document.querySelectorAll(BOX).forEach((b) => queue(b, false));
-    G.addEventListener('resize', all); G.addEventListener('hashchange', () => setTimeout(all, 50));
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(all);
+    new MutationObserver((ms) => { if (ms.some((m) => { const b = m.target; return b.parentElement && b.parentElement.matches('.seg') && b.getAttribute(m.attributeName) === 'true'; })) SFX.play('move', { userOnly: true }); })
+      .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
   }
 
   /* ================= ASSET DIPINTI ================= */
@@ -268,12 +228,10 @@
   const maskOk = (u) => !!u && (/^data:/.test(u) || (G.location && /^https?:$/.test(G.location.protocol)));
   const cssUrl = (u) => 'url("' + u + '")';
   function setupMasks() {
-    const F = FXA.forme || {}, names = ['stella', 'freccia', 'fulmine', 'strappo', 'fascia'];
+    const F = FXA.forme || {};
     // fendente e crepa sono facoltative: ognuna accende la sua classe solo se c'è, altrimenti resta il disegno procedurale
     ['fendente', 'crepa'].forEach((n) => { if (maskOk(F[n])) { root.style.setProperty('--fx-' + n, cssUrl(F[n])); root.classList.add('fx-' + n); } });
-    const all = names.map((n) => F[n]).concat([FXA.impatto, FXA.mezzitoni]);
-    if (!all.every(maskOk)) return;
-    names.forEach((n) => root.style.setProperty('--fx-' + n, cssUrl(F[n])));
+    if (![FXA.impatto, FXA.mezzitoni].every(maskOk)) return;
     root.style.setProperty('--fx-impatto', cssUrl(FXA.impatto));
     root.style.setProperty('--fx-mezzitoni', cssUrl(FXA.mezzitoni));
     root.classList.add('fx-forme');
@@ -285,110 +243,6 @@
     let h = 0; for (const c of String(key || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     return group[pool.sort()[h % pool.length]];
   }
-  // un volto di riserva dentro un avatar senza foto
-  function giveFace(av, group, cls) {
-    if (!av || av.querySelector('img') || av.classList.contains('has-volto')) return;
-    const u = pickFor(group, av.dataset.g, av.dataset.k || av.title); if (!u) return;
-    const im = document.createElement('img'); im.className = cls; im.alt = ''; im.src = u; im.decoding = 'async';
-    av.prepend(im); av.classList.add('has-volto');
-  }
-  /* ritagli che sfumano: le figure di Midjourney toccano spesso i bordi dell'immagine (a destra, in basso, a volte a
-   * sinistra) e lì il ritaglio è una linea dritta. Si misura su una miniatura quanta figura tocca ciascun bordo e si
-   * sfuma solo quel lato, tanto più quanto più è pieno; i lati già trasparenti restano intatti. */
-  const featherCache = new Map();
-  function measureEdges(img) {
-    const w = 48, h = Math.max(8, Math.round((48 * img.naturalHeight) / img.naturalWidth));
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h);
-    const a = g.getImageData(0, 0, w, h).data, at = (x, y) => a[(y * w + x) * 4 + 3];
-    // due pixel di profondità: il bordo antialiasato della miniatura non conta come vuoto
-    const cov = (n, f) => { let k = 0; for (let i = 0; i < n; i++) if (f(i) > 96) k++; return k / n; };
-    return {
-      t: cov(w, (x) => Math.max(at(x, 0), at(x, 1))), b: cov(w, (x) => Math.max(at(x, h - 1), at(x, h - 2))),
-      l: cov(h, (y) => Math.max(at(0, y), at(1, y))), r: cov(h, (y) => Math.max(at(w - 1, y), at(w - 2, y))),
-    };
-  }
-  function feather(img) {
-    if (!img) return;
-    const apply = () => {
-      try {
-        let e = featherCache.get(img.src); if (!e) { e = measureEdges(img); featherCache.set(img.src, e); }
-        const side = (cv, base, k) => (cv > 0.03 ? base + k * Math.min(1, cv) : 0).toFixed(1) + '%';
-        img.style.setProperty('--fl', side(e.l, 12, 18)); img.style.setProperty('--fr', side(e.r, 12, 18));
-        img.style.setProperty('--ft', side(e.t, 6, 10)); img.style.setProperty('--fb', side(e.b, 8, 14));
-      } catch (err) { /* immagine non leggibile (file locale): restano le sfumature generiche del foglio di stile */ }
-      img.classList.add('feather');
-    };
-    if (img.complete && img.naturalWidth) apply(); else img.addEventListener('load', apply, { once: true });
-  }
-  const fondaleOf = (arena) => (FXA.fondali && arena && FXA.fondali[arena]) || null;
-  // l'esito: fondale, mezzitoni, stella dietro il ritratto, volto e figura di riserva per chi vince senza foto
-  function decorateWin(wh) {
-    if (!wh || wh.__look) return; wh.__look = true;
-    const f = fondaleOf(root.dataset.arena);
-    if (f) { wh.style.setProperty('--fx-fondale-win', cssUrl(f)); const bg = document.createElement('div'); bg.className = 'fn-bg'; bg.setAttribute('aria-hidden', 'true'); wh.prepend(bg); wh.classList.add('has-fondale'); }
-    if (root.classList.contains('fx-forme')) {
-      const dots = document.createElement('i'); dots.className = 'fn-dots'; dots.setAttribute('aria-hidden', 'true'); wh.insertBefore(dots, wh.children[1] || null);
-      const por = wh.querySelector('.fn-portrait'); if (por) { const st = document.createElement('i'); st.className = 'fn-star'; st.setAttribute('aria-hidden', 'true'); por.prepend(st); }
-    }
-    const av = wh.querySelector('.fn-portrait .av');
-    if (av && !av.querySelector('img')) {
-      giveFace(av, FXA.volti, 'volto');
-      const u = pickFor(FXA.vincitori, av.dataset.g, av.dataset.k);
-      if (u) { const fig = document.createElement('img'); fig.className = 'fn-figure'; fig.alt = ''; fig.src = u; fig.decoding = 'async'; fig.setAttribute('aria-hidden', 'true'); wh.appendChild(fig); wh.classList.add('has-figure'); feather(fig); }
-    }
-  }
-  function watchWins() {
-    const check = (n) => { if (n.nodeType !== 1) return; if (n.matches('.winhero.finale')) decorateWin(n); n.querySelectorAll && n.querySelectorAll('.winhero.finale').forEach(decorateWin); };
-    check(document.body);
-    new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(check))).observe(document.body, { subtree: true, childList: true });
-  }
-
-  /* ================= CUT-IN DEGLI OCCHI ================= */
-  function cutin(host) {
-    if (!host || !host.isConnected || reduced()) return;
-    const av = host.querySelector('.fn-portrait .av'); if (!av) return;
-    const img = av.querySelector('img:not(.volto)'), ini = (av.querySelector('.ini') || av).textContent.trim();
-    host.querySelectorAll(':scope > .cutin').forEach((x) => x.remove());
-    const el = document.createElement('div'); el.className = 'cutin'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<i class="ci-flash"></i>' + (root.classList.contains('fx-forme') ? '<i class="ci-bolt"></i>' : '') + '<div class="ci-band"><i class="ci-line t"></i><div class="ci-eyes"></div><i class="ci-line b"></i></div>';
-    const eyes = el.querySelector('.ci-eyes'), reserve = !img && pickFor(FXA.occhi, av.dataset.g, av.dataset.k);
-    // gli occhi stanno in un pannello 5:1 al centro della fascia: allargati a tutta la fascia diventerebbero una macchia
-    const panel = (src, tint) => { const p = document.createElement('span'); p.className = 'ci-panel' + (tint ? ' tint' : ''); const im = document.createElement('img'); im.alt = ''; im.src = src; p.appendChild(im); eyes.appendChild(p); };
-    if (img) panel(img.currentSrc || img.src, false);
-    else if (reserve) panel(reserve, true);
-    else { const s = document.createElement('b'); s.className = 'ci-ini'; s.textContent = ini; eyes.appendChild(s); }
-    host.appendChild(el);
-    SFX.play('slash'); SFX.play('stamp', { at: 140 });
-    const end = () => el.remove();
-    setTimeout(end, 1150);
-    host.addEventListener('pointerdown', end, { once: true });
-  }
-
-  /* ================= AGGANCI A LOS_ANIM ================= */
-  function wrap(name, fn) { const orig = AN[name]; if (typeof orig !== 'function') return; AN[name] = function () { fn.apply(this, arguments); return orig.apply(this, arguments); }; }
-  // (gli stacchi hanno i loro suoni in regia.js, che sostituisce LOS_ANIM.wipe)
-  // i cartelli piccoli della diretta: se il palco li trasforma in un cartello a tutto schermo, suona quello e non questo
-  wrap('card', (host, html, cls) => {
-    if (reduced() || !host) return;
-    setTimeout(() => { if (document.querySelector('body > .pb')) return; SFX.play('cut'); SFX.play('stamp', { at: /stc-day|stc-cal/.test(cls || '') || /stc-cal/.test(html || '') ? 680 : 360 }); }, 20);
-  });
-  function after(name, fn) { const orig = AN[name]; if (typeof orig !== 'function') return; AN[name] = function () { const r = orig.apply(this, arguments); try { fn.apply(this, arguments); } catch (e) { /* solo decorazione */ } return r; }; }
-  // la lastra di tinta dello stacco prende il fondale dell'arena di arrivo
-  after('wipe', (swap, opt) => {
-    const st = document.querySelector('body > .stacco'); if (!st) return;
-    const f = fondaleOf(opt && opt.arena);
-    if (f) { root.style.setProperty('--fx-wf', cssUrl(f)); st.classList.add('has-fondale'); } else st.classList.remove('has-fondale');
-  });
-  // nel cartello dello scontro finale chi non ha foto riceve una fascia sugli occhi di riserva
-  after('card', (host) => { if (host) host.querySelectorAll(':scope > .stc .stc-faces .av').forEach((av) => giveFace(av, FXA.occhi, 'volto')); });
-  wrap('stage', (el, cls) => {
-    if (cls !== 'fn-play' || reduced() || !el) return;
-    // il cut-in arriva quando la rivelazione ha finito di entrare; un tocco che salta la regia lo annulla
-    let skipped = false; const skip = () => { skipped = true; };
-    el.addEventListener('pointerdown', skip, { once: true }); document.addEventListener('keydown', skip, { once: true });
-    setTimeout(() => { el.removeEventListener('pointerdown', skip); document.removeEventListener('keydown', skip); if (!skipped && !(G.LOS_PALCO && G.LOS_PALCO.finale)) cutin(el); }, 1850); // con il palco la vittoria ha la sua sequenza a tutto schermo
-  });
 
   function start() {
     syncInk();
@@ -396,9 +250,8 @@
     setupMasks();
     bindSfxButton();
     watchSelection();
-    watchWins();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  G.LOS_LOOK = { sfx: SFX, cutin, place, pickFor, feather, fx: FXA };
+  G.LOS_LOOK = { sfx: SFX, pickFor, fx: FXA };
 })(typeof window !== 'undefined' ? window : globalThis);

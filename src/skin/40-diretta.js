@@ -1,5 +1,4 @@
 /* PELLE · DIRETTA: piccole decorazioni che il solo CSS non può fare, senza toccare ui.js.
- *  - la linea di avanzamento sul controller (--dx-prog), solo se la durata totale non è nascosta;
  *  - il cambio di piano del pannello laterale quando si cambia scheda (classe .dx-swap, con la direzione);
  *  - i suggerimenti dei tasti sui comandi di riproduzione.
  * Tutto è decorazione: ogni passo è protetto e non fa nulla se l'elemento atteso manca. */
@@ -9,13 +8,6 @@
   const D = G.document;
   const safe = (fn) => function () { try { return fn.apply(this, arguments); } catch (e) { /* solo decorazione */ } };
   const reduced = () => D.documentElement.hasAttribute('data-reduced-motion') || (G.matchMedia && G.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-  // «Fase 7 di 31» → 7/31; con le fasi future nascoste («Fase 7») la linea resta spenta
-  const progress = safe(() => {
-    const p = D.getElementById('bcPhase'), bar = D.querySelector('#v-diretta .playerin'); if (!p || !bar) return;
-    const m = p.textContent.match(/(\d+)\D+(\d+)/);
-    if (m && +m[2] > 0) bar.style.setProperty('--dx-prog', Math.max(0, Math.min(1, +m[1] / +m[2])).toFixed(4)); else bar.style.removeProperty('--dx-prog');
-  });
 
   // cambio di scheda: il contenuto entra dal lato verso cui ci si sposta
   let lastTab = null, swapTimer = 0;
@@ -61,9 +53,8 @@
   });
 
   const start = safe(() => {
-    const ph = D.getElementById('bcPhase'), st = D.querySelector('#v-diretta .stabs');
+    const st = D.querySelector('#v-diretta .stabs');
     if (typeof MutationObserver === 'undefined') return;
-    if (ph) { new MutationObserver(progress).observe(ph, { childList: true, characterData: true, subtree: true }); progress(); }
     if (st) { new MutationObserver(tabs).observe(st, { attributes: true, subtree: true, attributeFilter: ['aria-selected'] }); tabs(); }
     const feed = D.getElementById('phBody');
     if (feed) new MutationObserver((ms) => { const rows = []; ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1 && n.parentNode === feed) rows.push(n); })); if (rows.length) moments(rows); }).observe(feed, { childList: true });

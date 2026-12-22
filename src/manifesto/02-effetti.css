@@ -1,0 +1,58 @@
+/* ================= I PICCOLI EFFETTI =================
+ * Quello che il codice mette in pagina al volo e poi toglie da solo: la scintilla sotto al dito (palco.js), gli scoppi di segni
+ * sulle righe del racconto, le lettere dei titoli, i dadi delle prove, i coriandoli senza 3D e le scene dipinte (anim.js).
+ * Qui c'è solo come si vedono: tempi e quantità li decide il codice. */
+
+/* la scintilla: schegge della tinta e d'inchiostro, con un filo di lastra attorno perché si leggano su tutto */
+.pk-spark { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; z-index: 9500; pointer-events: none; overflow: visible; }
+.pk-spark polygon { stroke: var(--lastra); stroke-width: 1.5; paint-order: stroke; stroke-linejoin: miter; } .pk-spark .k1 { fill: var(--key); } .pk-spark .k2 { fill: var(--scritta); }
+
+/* gli scoppi: ogni segno è una forma tagliata, con la sua ombra d'inchiostro dietro. Partono piccoli, schizzano via e si chiudono
+ * (mai sopra al testo: sulle righe della diretta 41-diretta-moto.js li mette sul bordo). Tutto in 360 ms. */
+.dom-burst { position: fixed; z-index: 65; width: 22px; height: 22px; pointer-events: none; animation: ef-vola .36s linear both; }
+.dom-burst::before, .dom-burst::after { content: ''; position: absolute; inset: 0; clip-path: var(--segno); }
+.dom-burst::before { inset: -5px; background: #0a0a0c; } .dom-burst::after { background: var(--tono, var(--key)); }
+.dom-burst:nth-of-type(3n) { width: 32px; height: 32px; } .dom-burst:nth-of-type(3n + 1) { width: 15px; height: 15px; }
+.dom-burst.dm-bordo, .dom-burst.dm-bordo:nth-of-type(n) { width: 18px; height: 18px; } .dom-burst.dm-bordo:nth-of-type(3n) { width: 24px; height: 24px; } .dom-burst.dm-bordo::before { inset: -3px; }
+.db-hearts { --segno: polygon(50% 100%, 0 44%, 3% 14%, 24% 2%, 50% 22%, 76% 2%, 97% 14%, 100% 44%); }
+.db-skulls { --segno: polygon(0 16%, 16% 0, 50% 34%, 84% 0, 100% 16%, 66% 50%, 100% 84%, 84% 100%, 50% 66%, 16% 100%, 0 84%, 34% 50%); --tono: hsl(356 87% 54%); }
+.db-heal { --segno: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%); --tono: #f7f5f0; }
+.db-stars { --segno: polygon(50% 0, 62% 35%, 98% 35%, 69% 57%, 80% 92%, 50% 71%, 20% 92%, 31% 57%, 2% 35%, 38% 35%); }
+.db-sparks { --segno: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); --tono: #f7f5f0; }
+@keyframes ef-vola {
+  0% { opacity: 1; transform: scale(0) rotate(calc(var(--rot) * -2)); animation-timing-function: var(--e-fuori); }
+  45% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1.15) rotate(var(--rot)); } 62% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot)); animation-timing-function: var(--e-dentro); }
+  100% { opacity: 1; transform: translate(calc(var(--dx) * 1.2), calc(var(--dy) * 1.2)) scale(0) rotate(calc(var(--rot) * 1.6)); }
+}
+
+/* le lettere del titolo di una fase: --i è il posto, --r la sua storta, --j lo sfasamento, --dopo l'attesa del cartellone */
+.kc { animation: ef-cade .4s var(--e-fuori) backwards; animation-delay: calc(var(--dopo, 0ms) + var(--i) * 24ms + var(--j, 0ms)); }
+.kc-shake { animation-name: ef-botta; animation-duration: .46s; } .kc-fade { animation-name: ef-sorge; animation-duration: .6s; animation-delay: calc(var(--dopo, 0ms) + var(--i) * 34ms + var(--j, 0ms)); }
+@keyframes ef-cade { from { opacity: 0; transform: translateY(-.62em) rotate(calc(var(--r, 0deg) * 1.6)) scale(1.5); } 55% { opacity: 1; transform: translateY(.05em) rotate(calc(var(--r, 0deg) * -.2)) scale(.97); } }
+@keyframes ef-botta { 0% { opacity: 0; transform: scale(2.1) rotate(var(--r, 0deg)); } 32% { opacity: 1; transform: none; } 46% { transform: translate(5px, -3px); } 60% { transform: translate(-4px, 2px); } 76% { transform: translate(2px, -1px); } }
+@keyframes ef-sorge { from { clip-path: inset(100% -20% -10% -20%); transform: translateY(.5em) rotate(calc(var(--r, 0deg) * .5)); } to { clip-path: inset(-20% -20% -20% -20%); } }
+
+/* giorno e notte: il foglio nuovo passa sopra al vecchio con un taglio in diagonale, e davanti al taglio corre una lama di tinta
+ * (le istantanee le fa il browser: startViewTransition in ui.js). I comandi restano toccabili anche mentre passa. */
+.tm-lama { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(100deg, #0a0a0c 0 34%, var(--key) 34% 78%, #f7f5f0 78%); clip-path: polygon(38% 0, 52% 0, 32% 100%, 18% 100%); view-transition-name: lama; }
+.cambia-tema::view-transition { pointer-events: none; }
+.cambia-tema::view-transition-old(root) { animation: none; } .cambia-tema::view-transition-image-pair(root) { isolation: auto; }
+.cambia-tema::view-transition-new(root) { mix-blend-mode: normal; animation: tm-taglio .66s cubic-bezier(.6, 0, .2, 1) both; }
+.cambia-tema::view-transition-group(lama) { animation: tm-lama .66s cubic-bezier(.6, 0, .2, 1) both; } .cambia-tema::view-transition-new(lama) { animation: none; }
+@keyframes tm-taglio { from { clip-path: polygon(130% 0, 130% 0, 110% 100%, 110% 100%); } to { clip-path: polygon(-10% 0, 130% 0, 110% 100%, -30% 100%); } }
+@keyframes tm-lama { from { transform: translateX(85vw); } to { transform: translateX(-55vw); } }
+
+/* i dadi: la cifra gira, poi batte sul numero e una cornice storta timbra l'esito (tinta se va bene, rosso se va male) e se ne va */
+/* il dado resta nel suo spazio: gira e batte solo in verticale, e la cornice è aperta dal lato della soglia («15/13»: il «/13» non è mai coperto) */
+.why.rolling .roll { display: inline-block; transform-origin: 50% 100%; animation: ef-gira .1s steps(2, end) infinite; } @keyframes ef-gira { 50% { transform: translateY(-3px) scale(1, 1.12); } }
+.why:is(.won, .lost) .roll { position: relative; display: inline-block; transform-origin: 50% 100%; } .why:is(.won, .lost) .roll::after { content: ''; position: absolute; inset: -.2em 0 -.16em -.3em; border: 3px solid var(--key-scritta); border-right: 0; pointer-events: none; transform-origin: 100% 50%; animation: ef-timbro .52s linear both; } .why.lost .roll::after { border-color: var(--rosso); }
+.why.won .roll { animation: ef-vinta .3s linear; } @keyframes ef-vinta { 0% { transform: scale(.88, 1.55); animation-timing-function: var(--e-dentro); } 38% { transform: scale(1.04, .8); animation-timing-function: var(--e-fuori); } }
+.why.lost .roll { animation: ef-persa .34s linear; } @keyframes ef-persa { 0% { transform: scale(.88, 1.5); animation-timing-function: var(--e-dentro); } 34% { transform: translateY(3px) scale(1.04, .78); } 60% { transform: translateY(3px) scale(1, .86); animation-timing-function: var(--e-fuori); } }
+@keyframes ef-timbro { 0% { clip-path: inset(50%); transform: scale(1.9) rotate(-14deg); } 22% { clip-path: inset(50%); transform: scale(1.9) rotate(-14deg); } 23% { clip-path: inset(-20%); transform: scale(1.9) rotate(-14deg); animation-timing-function: var(--e-dentro); } 42% { transform: scale(1) rotate(-5deg); } 74% { clip-path: inset(-20%); transform: scale(1) rotate(-5deg); animation-timing-function: var(--e-dentro); } 100% { clip-path: inset(-20% 120% -20% -20%); transform: scale(1) rotate(-5deg); } }
+
+/* coriandoli della vittoria (solo senza 3D: con il 3D cadono nel mondo) e scene dipinte nella guida delle arene */
+.confetti { position: fixed; inset: 0; z-index: 70; width: 100%; height: 100%; pointer-events: none; }
+.fx-field { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: screen; }
+
+:root[data-reduced-motion] :is(.pk-spark, .dom-burst, .confetti, .fx-field) { display: none; }
+@media (prefers-reduced-motion: reduce) { .pk-spark, .dom-burst, .confetti, .fx-field { display: none; } }
