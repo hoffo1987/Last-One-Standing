@@ -91,6 +91,11 @@ test('isola, schieramento, podio e sala hanno le pose e i posti che il sito chie
   const isola = M.luoghi.isola; [24, 23, 10, 1, 0].forEach((n) => isola.vivo.lumi(n, 24)); pulito('isola');
 });
 
+test('i colossi sono interi: nessun pezzo staccato dal corpo, nessun arto tagliato nel vuoto', () => {
+  const g = require('./mondo/giunture.js'), W = g.mondo();
+  for (const id of [...Object.keys(W.arene), ...Object.keys(W.scenari)]) { const r = g.esamina(W, id, [null, 2.3, 7.3, 13.1, 21.7]); uguali(r.map((x) => x.tipo + ' ' + x.righe[0] + ' in ' + x.c.map(Math.round)), [], id); }
+});
+
 test('le parti del mondo chiamate dalla regia esistono', () => {
   for (const f of ['vai', 'posa', 'finestra', 'proietta', 'terra', 'ogni', 'sporca', 'costruisci', 'libera', 'avvia', 'spegni', 'pedine', 'figura', 'polvere', 'parola', 'fascio', 'kit']) assert.equal(typeof M[f], 'function', 'manca M.' + f);
   for (const f of ['taglio', 'colpo', 'scossa', 'lampo', 'velo']) assert.equal(typeof M.effetti[f], 'function', 'manca M.effetti.' + f);

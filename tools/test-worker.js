@@ -5,10 +5,12 @@ const src = path.join(__dirname, '..', 'src');
 const engine = ['data-core.js', 'data-themes.js', ...fs.readdirSync(path.join(src, 'content')).filter(f => f.endsWith('.js')).sort().map(f => 'content/' + f), 'engine-systems.js', 'engine-geography.js', 'engine.js'].map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n;\n');
 const main = vm.createContext({}); vm.runInContext(engine, main);
 const moduleCode = fs.readFileSync(path.join(src, 'simulator.js'), 'utf8');
-function context(withWorker) {
+const accesi = [];
+function context(withWorker, rapido) {
   const urls = new Map(); let serial = 0;
   class BrowserWorker {
     constructor(url) {
+      accesi.push(this); if (withWorker === 'muto') { this.ready = new Promise(() => {}); return; }
       this.ready = urls.get(url).text().then(source => {
         if (this.stopped) return;
         this.thread = new Worker("const {parentPort}=require('node:worker_threads');globalThis.self=globalThis;self.postMessage=x=>parentPort.postMessage(x);parentPort.on('message',data=>self.onmessage({data}));\n" + source, { eval: true });
@@ -18,7 +20,7 @@ function context(withWorker) {
     postMessage(data) { this.ready.then(() => { if (!this.stopped) this.thread.postMessage(data); }); }
     terminate() { this.stopped = true; if (this.thread) this.thread.terminate(); }
   }
-  const c = { LOS: main.LOS, structuredClone, setTimeout, Blob,
+  const c = { LOS: main.LOS, structuredClone, setTimeout: rapido ? (f, ms) => setTimeout(f, ms / 100) : setTimeout, Blob,
     URL: { createObjectURL: b => { const id = 'blob:' + ++serial; urls.set(id, b); return id; }, revokeObjectURL: id => urls.delete(id) },
     document: { getElementById: () => ({ textContent: engine }) }, Worker: withWorker ? BrowserWorker : null };
   vm.createContext(c); vm.runInContext(moduleCode, c); return c.LOS_SIMULATOR;
@@ -42,5 +44,10 @@ function context(withWorker) {
     const saved = fallback.simulate(small); small.cast[0].name = 'Cambiato dopo l’avvio';
     assert.deepEqual(JSON.parse(JSON.stringify(await saved)), expected);
     console.log('OK: ripiego senza Worker e configurazione acquisita prima dell’attesa');
-  } finally { worker.cancel(); }
+    const prima = accesi.length; await worker.simulate(copy); worker.cancel(); await worker.simulate(copy);
+    assert.equal(accesi.length, prima, 'senza calcoli da annullare il worker si riusa');
+    const muto = context('muto', true);
+    assert.deepEqual(JSON.parse(JSON.stringify(await muto.simulate(copy))), expected); assert.ok(accesi.at(-1).stopped);
+    console.log('OK: il worker si riusa tra una partita e l’altra, e se non risponde si calcola nella pagina');
+  } finally { accesi.forEach((w) => w.terminate()); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -1,6 +1,6 @@
 /* Last One Standing — Arena Classica (src/mondo/arene/classico.js).
  * Il colosso: l'Arciere. Un cacciatore alto come una collina, chiuso nel cappuccio, tiene la Cornucopia sotto tiro: arco teso,
- * freccia lunga mezza isola, un occhio solo aperto. Un colpo l'ha già tirato: è piantato nella palude.
+ * freccia lunga mezza isola, un occhio solo aperto. Gomiti tondi (nocca), tunica che finisce a lembi. Un colpo l'ha già tirato: è piantato nella palude.
  * Tutto il tiro si modella in un riferimento solo: cocca nell'origine, x lungo la freccia, y lungo l'arco, z dove guarda il petto. */
 (function (G) {
   'use strict';
@@ -40,7 +40,7 @@
           k.arto([[-5.5, 2.88, 2.17], [-5.72, 2.93, 2.24]], [[3.2, 2.7], [3.2, 2.7]], { t: 'nero', lati: 9, su: [0, 0, 1], linea: 0 });
           k.arto([[-5.2, 2.79, 2.07], [-5.66, 2.92, 2.22]], [[3.75, 3.2], [3.85, 3.3]], { t: 'carta/nero', lati: 9, su: [0, 0, 1] }); k.arto([[-5.6, 2.9, 2.2], [-5.74, 2.94, 2.25]], [[3.2, 2.7], [3.2, 2.7]], { t: 'nero', lati: 9, su: [0, 0, 1], linea: 0 });
           // dalla bocca spuntano aste e lame: il fondo non si vede
-          for (const [y, z, l, a, t] of [[4.1, 2.2, 2.8, 0.3, 'carta'], [3, 3.6, 2.2, 0.02, 'tinta'], [3.6, 0.9, 2.4, 0.16, 'carta']]) k.gruppo({ x: -5.4, y, z, rz: PI / 2 + a - 0.24, ry: -0.3 }, () => { k.arto([[0, 0, 0], [0, l, 0]], 0.12, { t: 'tinta/nero', lati: 4 }); k.sagoma([[-0.4, l], [0.4, l], [0, l + 1.5]], 0.12, { t }); }); });
+          for (const [y, z, l, a, t] of [[4.1, 2.2, 2.8, 0.3, 'carta'], [3, 3.6, 2.2, 0.02, 'tinta'], [3.6, 0.9, 2.4, 0.16, 'carta']]) k.gruppo({ x: -5.4, y, z, rz: PI / 2 + a - 0.24, ry: -0.3 }, () => { k.arto([[0, -1.4, 0], [0, l, 0]], 0.12, { t: 'tinta/nero', lati: 4 }); k.sagoma([[-0.4, l], [0.4, l], [0, l + 1.5]], 0.12, { t }); }); });
         // il bottino che ne cola: casse con le cinghie, zaini, uno scudo, le frecce sparse
         k.oggetto({ x: -2.7, z: -2.6, ry: 0.4, m: 'assi' }, () => { k.box(2, 1.3, 1.5, { t: 'tinta/nero' }); for (const x of [-0.6, 0.6]) k.box(0.22, 1.36, 1.58, { x, t: 'nero', m: 'liscia', linea: 0.5 }); k.box(1.4, 1, 1.2, { x: 0.2, y: 1.3, ry: 0.4, t: 'carta/tinta' }); });
         for (const [x, z, a, t] of [[-0.7, -2, 0.3, 'carta/tinta'], [5.6, 1.4, -0.6, 'tinta/nero']]) k.oggetto({ x, z, ry: a }, () => { k.pelle([[[-0.62, 0, 0.42], [0.62, 0, 0.42], [0.62, 0, -0.42], [-0.62, 0, -0.42]], [[-0.7, 0.7, 0.55], [0.7, 0.7, 0.55], [0.66, 0.7, -0.45], [-0.66, 0.7, -0.45]], [[-0.4, 1.35, 0.3], [0.4, 1.35, 0.3], [0.4, 1.35, -0.3], [-0.4, 1.35, -0.3]]], { t, m: 'stoffa' }); k.box(0.9, 0.5, 0.24, { y: 0.14, z: 0.56, t: 'nero/scuro', linea: 0.6 }); k.arto([[-0.72, 1.3, 0], [0, 1.6, 0.1], [0.72, 1.3, 0]], [[0.24, 0.2], [0.26, 0.22], [0.24, 0.2]], { t: 'carta/nero', lati: 5, linea: 0.6 }); });
@@ -136,26 +136,41 @@
       });
     },
     vivo(A) {
-      const L = A.L, [cx, cz] = W(COCCA[0], COCCA[2]), v3 = (a, b, t) => a + (b - a) * t;
+      const L = A.L, [cx, cz] = W(COCCA[0], COCCA[2]), v3 = (a, b, t) => a + (b - a) * t, tra = (a, b, e) => a.map((v, i) => v3(v, b[i], e));
+      // la testa tonda di un osso nel gomito g: omero e avambraccio finiscono tutti e due così, nello stesso centro, e la piega resta piena
+      const nocca = (g, da, r) => { const l = Math.hypot(...g.map((v, i) => v - da[i])), f = (q) => g.map((v, i) => v + ((v - da[i]) / l) * r * q); return [[f(0.97), r * 0.24], [f(0.74), r * 0.68], [f(0.36), r * 0.94], [g, r]]; };
       // IL CORPO: busto, mantella, il braccio che regge l'arco e l'arco stesso. Il resto è appeso a lui
       const corpo = A.mobile(-1, { x: cx, y: COCCA[1], z: cz, ry: AZ + YAW, rz: GIU, s: S, bordo: 2.4 }, (k) => {
-        k.arto([[4, -40, -10], [1, -20, -6], [-0.5, -10, -4.4], [-0.5, -5, -4], [-0.8, -1, -3.6], [-1, 2, -3]], [[9, 5.4], [8.4, 5], [8.8, 5.2], [8.6, 4.6], [5, 3.4], [2, 2]], { t: BUIO, lati: 9, su: [0, 0, 1], m: 'stoffa' });
-        // mantella: scende dalle spalle e finisce a punte
-        const an = (y, a, b, cxx, czz, d) => Array.from({ length: 14 }, (_, i) => { const g = (i / 14) * 2 * PI; return [cxx + Math.sin(g) * a, y - (d || 0) * (i % 2), czz + Math.cos(g) * b]; });
-        k.pelle([an(-9, 10, 6.6, -0.6, -3.8, 4.4), an(-5.4, 10, 6.2, -0.6, -3.8), an(-2.4, 7.8, 5, -0.6, -3.6), an(1, 3.4, 3, -1, -3)], { t: PANNO, m: 'stoffa' });
-        // l'orlo impunturato, una toppa, la faretra sulla schiena con le frecce che restano
-        for (let i = 3; i < 12; i++) { const g = ((i + 0.5) / 14) * 2 * PI - PI, x = -0.6 + Math.sin(g) * 10.1, z = -3.8 + Math.cos(g) * 6.5; k.gruppo({ x, y: -7.4 + (i % 2) * 0.3, z, ry: g }, () => k.segno([[-0.62, 0], [0.62, 0.1], [0.62, 0.42], [-0.62, 0.32]], { z: 0.14, t: 'carta' })); }
-        k.arto([[-3.4, -9, -9.4], [-6.6, 4.6, -9.6]], [[2, 1.7], [2.5, 2.1]], { t: 'nero/scuro', lati: 7, su: [0, 0, 1] }); k.arto([[-6.3, 3.4, -9.6], [-6.6, 4.8, -9.6]], [[2.8, 2.4], [2.8, 2.4]], { t: 'carta/tinta', lati: 7, su: [0, 0, 1] });
-        for (const [a, l, t] of [[-0.16, 7.4, 'carta/nero'], [0.1, 8.6, 'tinta/nero'], [0.36, 7, 'carta/nero']]) k.gruppo({ x: -6.6 - a * 4, y: 4.2, z: -9.6, rz: 0.1 + a }, () => { k.arto([[0, 0, 0], [0, l, 0]], 0.28, { t: 'nero', lati: 4 }); k.sagoma([[-0.2, l - 3.6], [-1.3, l - 2.6], [-1.3, l + 0.3], [0, l - 0.6], [1.3, l + 0.3], [1.3, l - 2.6], [0.2, l - 3.6]], 0.24, { t, m: 'tratti' }); });
-        const cinghia = [[-7.4, -2.2, 1.2], [-3, -5, 2.6], [2, -8.6, 2.8], [5.6, -12, 1.4]]; k.arto(cinghia, [[0.9, 0.3], [0.9, 0.3], [0.9, 0.3], [0.9, 0.3]], { t: 'nero', su: [0, 0, 1], lati: 4 }); k.prisma(6, 1, 0.8, 0.5, { x: -0.8, y: -6.6, z: 2.6, rx: PI / 2, t: 'carta/scuro' }); k.prisma(6, 0.55, 0.4, 0.3, { x: -0.8, y: -6.6, z: 3.1, rx: PI / 2, t: 'tinta/nero' });
+        // le misure del busto: [quota, mezza larghezza, mezza profondità, centro x, centro z]; su() dà il punto della stoffa a un angolo (0 = petto)
+        const BUSTO = [[1.6, 3.2, 2.8, -1, -3], [-1, 6.2, 4.4, -0.8, -3.3], [-3, 8.9, 5.6, -0.6, -3.6], [-5.8, 10, 6.2, -0.6, -3.8], [-9.4, 9.8, 6.4, -0.6, -3.8], [-14, 8.3, 5, 0.3, -4.7], [-20, 8.6, 5.4, 1, -6]];
+        const su = (g, y, f) => { let j = 0; while (j < BUSTO.length - 2 && BUSTO[j + 1][0] > y) j++; const a = BUSTO[j], b = BUSTO[j + 1], e = M.clamp((y - a[0]) / (b[0] - a[0]), 0, 1), [w, d, x, z] = [1, 2, 3, 4].map((i) => v3(a[i], b[i], e)); return [x + Math.sin(g) * (w + (f || 0)), y, z + Math.cos(g) * (d + (f || 0))]; };
+        const giro = (n, y, a, b, x, z, d, cade) => Array.from({ length: n }, (_, i) => { const g = (i / n) * 2 * PI, q = 1 + (d || 0) * (i % 2 ? 1 : -1); return [x + Math.sin(g) * a * q, y - (cade ? cade(i) : 0), z + Math.cos(g) * b * q]; });
+        // la tunica: scende a pieghe, si apre e finisce a lembi strappati; sotto, un secondo strato nero che si perde a punte
+        const L1 = [0, 7, 1.4, 10.5, 0.6, 5.4, 2, 8.6, 0.2, 6.2], L2 = [2, 11, 1, 15.5, 3, 9.5, 0.4, 13];
+        k.pelle([giro(20, -8, 8, 4.8, -0.4, -4), giro(20, -14, 8.2, 4.9, 0.3, -4.7, 0.02), giro(20, -20, 8.6, 5.3, 1, -6, 0.04), giro(20, -27, 9.6, 6.3, 2.1, -7.6, 0.08), giro(20, -31.5, 10.8, 7.4, 2.9, -8.6, 0.09, (i) => L1[i % 10]), giro(20, -29, 0, 0, 2.4, -8)], { t: BUIO, m: 'stoffa' });
+        k.pelle([giro(16, -24, 6.6, 3.8, 1.6, -7), giro(16, -31, 7.6, 4.8, 2.8, -8.6, 0.08), giro(16, -36, 5.6, 3.8, 3.4, -9.6, 0.16, (i) => L2[i % 8]), giro(16, -33, 0, 0, 3, -8.8)], { t: 'nero/nero', m: 'stoffa' });
+        // la cintura larga, con la fibbia
+        k.pelle([giro(16, -17.2, 8.75, 5.5, 0.65, -5.4), giro(16, -15.2, 8.65, 5.4, 0.45, -5)], { t: 'nero', m: 'liscia' }); k.box(2.6, 2.7, 0.7, { x: 1.4, y: -17.6, z: 0.2, t: 'carta/tinta' }); k.box(1.4, 1.4, 0.7, { x: 1.4, y: -16.9, z: 0.36, t: 'nero', linea: 0.5 });
+        // mantella: scende dalle spalle tonde e finisce a punte
+        k.pelle([giro(16, -9.4, 9.8, 6.4, -0.6, -3.8, 0, (i) => (i % 2) * 4.2), ...BUSTO.slice(0, 4).reverse().map((b) => giro(16, ...b))], { t: PANNO, m: 'stoffa' }); k.arto([[-0.8, -2, -3.4], [-1.2, 3.6, -2.8]], [[3, 2.8], [2.6, 2.4]], { t: BUIO, lati: 8 });
+        // l'orlo impunturato, tutto intorno
+        for (let i = 0; i < 16; i++) { const g = ((i + 0.5) / 16) * 2 * PI, p = su(g, -7.6, -0.16); if (Math.abs(g - PI - 0.45) > 0.3) k.gruppo({ x: p[0], y: p[1] + (i % 2) * 0.3, z: p[2], ry: Math.atan2(Math.sin(g) * 6.3, Math.cos(g) * 9.9) }, () => k.segno([[-0.62, 0], [0.62, 0.1], [0.62, 0.42], [-0.62, 0.32]], { z: 0.02, t: 'carta' })); }
+        // la faretra sulla schiena, col fondo cucito, e le frecce che restano
+        const FA = (e) => [v3(-2.9, -6.6, e), v3(-10, 4.6, e), v3(-9.2, -9.1, e)], fr = (e) => [v3(1.95, 2.5, e), v3(1.6, 2.05, e)], anel = (a, b, piu, t, linea) => k.arto([FA(a), FA(b)], [fr(a), fr(b)].map((r) => r.map((q) => q + piu)), { t, lati: 8, su: [0, 0, 1], linea });
+        k.arto([FA(-0.13), FA(-0.09), FA(0), FA(1)], [[0.7, 0.6], [1.6, 1.3], fr(0), fr(1)], { t: 'nero/scuro', lati: 8, su: [0, 0, 1] }); anel(0.93, 1.02, 0.32, 'carta/tinta'); anel(0.99, 1.025, 0, 'nero', 0); for (const e of [0.02, 0.66]) anel(e, e + 0.05, 0.16, 'carta/tinta', 0.6);
+        for (const [a, l, t] of [[-0.16, 7.4, 'carta/nero'], [0.1, 8.6, 'tinta/nero'], [0.36, 7, 'carta/nero']]) k.gruppo({ x: -6.6 - a * 4, y: 4.2, z: -9.1, rz: 0.1 + a }, () => { k.arto([[0, -1, 0], [0, l, 0]], 0.28, { t: 'nero', lati: 4 }); k.sagoma([[-0.2, l - 3.6], [-1.3, l - 2.6], [-1.3, l + 0.3], [0, l - 0.6], [1.3, l + 0.3], [1.3, l - 2.6], [0.2, l - 3.6]], 0.24, { t, m: 'tratti' }); });
+        // la cinghia fa il giro intero: dalla faretra sopra la spalla, sul petto, sotto il braccio e di nuovo alla faretra
+        const passi = [[-2.62, -1.4], [-2.1, -0.5], [-1.5, -0.3], [-0.95, -1.5], [-0.5, -4], [0, -6.8], [0.4, -9.2], [0.85, -11.6], [1.4, -13.4], [2, -13.6], [2.6, -12.4], [3.1, -10.8], [3.5, -9.4]], cin = passi.map(([g, y]) => su(g, y, 0.24));
+        k.pelle(cin.map((p, i) => { const g = passi[i][0], a = new M.T.Vector3(...cin[Math.max(0, i - 1)]), d = new M.T.Vector3(...cin[Math.min(cin.length - 1, i + 1)]).sub(a).normalize(), n = new M.T.Vector3(Math.sin(g) * 0.7, passi[i][1] > -3 ? 0.9 : 0.1, Math.cos(g)).normalize(), l = new M.T.Vector3().crossVectors(d, n).normalize(); return [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([u, w]) => p.map((v, q) => v + l.getComponent(q) * u * 0.72 + n.getComponent(q) * w * 0.26)); }), { t: 'nero', m: 'liscia' });
+        k.prisma(6, 1, 0.8, 0.5, { x: -0.8, y: -6.6, z: 2.7, rx: PI / 2, t: 'carta/scuro' }); k.prisma(6, 0.55, 0.4, 0.3, { x: -0.8, y: -6.6, z: 3.2, rx: PI / 2, t: 'tinta/nero' });
         // appesi alla cinghia: due tasche con la patta, un corno, un coltello
         for (const [x, y, z] of [[1, -9.4, 2.8], [3.6, -11.6, 2.3]]) k.gruppo({ x, y, z, rz: -0.5 }, () => { k.box(2.1, 1.9, 1.1, { t: PANNO, m: 'stoffa' }); k.sagoma([[-1.15, 2.1], [1.15, 2.1], [1.15, 1.1], [0, 0.6], [-1.15, 1.1]], 0.3, { z: 0.66, t: 'carta/tinta' }); k.prisma(5, 0.2, 0.2, 0.2, { y: 1.1, z: 0.8, rx: PI / 2, t: 'nero', linea: 0 }); });
-        // braccio dell'arco, bracciale, pugno
-        k.arto([[4.5, -4.2, -3.8], [7.6, -3.8, -2.6], [10.6, -2.6, -1.6], [12.6, -1.6, -1], [15.6, -0.3, -0.5]], [[3.3, 3], [3, 2.8], [2.1, 2.1], [2.4, 2.3], [1.3, 1.4]], { t: BUIO, lati: 7, m: 'stoffa' });
-        k.arto([[10.6, -2.5, -1.5], [14.8, -0.6, -0.6]], [2.75, 1.75], { t: 'carta/tinta', lati: 7 }); for (const q of [0.14, 0.4, 0.66, 0.9]) { const e = (u, v) => u + (v - u) * q; k.arto([[e(10.6, 14.8), e(-2.5, -0.6), e(-1.5, -0.6)], [e(10.6, 14.8) + 0.34, e(-2.5, -0.6) + 0.15, e(-1.5, -0.6) + 0.07]], [e(2.75, 1.75) + 0.1, e(2.75, 1.75) + 0.06], { t: 'nero', lati: 7, linea: 0 }); }
-        k.gruppo({ x: IMP - 18.5 }, () => { k.arto([[16.6, -0.3, -0.7], [18.2, 0, -0.7], [19, 0, -0.6]], [[1.7, 1.1], [2.3, 1.2], [2, 0.9]], { t: PANNO, su: [0, 0, 1] });
-          for (let i = 0; i < 4; i++) { const y = 1.5 - i * 1.02; k.arto([[18.4, y, -1], [20.1, y, -0.9], [20.4, y - 0.05, 0.5], [19.3, y - 0.1, 1.25], [18.4, y - 0.1, 1]], [0.56, 0.58, 0.56, 0.5, 0.3], { t: PANNO, lati: 5 }); }
-          k.arto([[17.6, 1.6, -0.6], [18.4, 2.5, 0.5], [19.6, 2.3, 1.2]], [0.7, 0.58, 0.35], { t: PANNO, lati: 5 }); });
+        // il braccio dell'arco, tutto d'un pezzo dalla spalla al polso, col bracciale di cuoio fasciato
+        k.membro([[3, -5, -4], [6.8, -5.3, -3.5], [10, -4.1, -2.1], [13, -1.5, -1.4], [14.2, -1, -1.35]], [[3.4, 3], [3.1, 2.8], [2.25, 2.2], [1.25, 1.15], [1.1, 0.95]], { t: BUIO, lati: 9, m: 'stoffa' });
+        const BA = (e) => [v3(9.9, 13.7, e), v3(-4.1, -1.12, e), v3(-2.15, -1.36, e)], br = (e) => v3(2.75, 1.42, e); k.arto([BA(-0.06), BA(0), BA(1)], [br(0) - 0.25, br(0), br(1)], { t: 'carta/tinta', lati: 9 }); for (const q of [0.06, 0.32, 0.58, 0.86]) k.arto([BA(q), BA(q + 0.09)], [br(q) + 0.08, br(q + 0.09) + 0.08], { t: 'nero', lati: 9, linea: 0 });
+        // il pugno sull'impugnatura: il palmo dietro il legno, l'indice sopra la freccia, tre dita sotto, il pollice che chiude
+        const P1 = [13.3, -0.94, -1.35], S1 = 3.9, a1 = (p) => [(P1[1] - p[1]) / S1, (P1[2] - p[2]) / S1, (p[0] - P1[0]) / S1];
+        k.mano({ polso: P1, verso: [1, 0, 0], dorso: [0, 0, -1], lato: -1, s: S1, t: PANNO, dita: [0.98, -0.98, -2, -2.9].map((y, i) => [[17.1, y, -1.35], [18.45, y, -0.95], [18.6, y, 0.45], [17.5, y, 1.2], [16.4, y, 1.15 - i * 0.08]].map(a1)), pollice: [[15, 0.7, -0.9], [15.8, 1.7, 0.35], [17.2, 1.95, 1.3]].map(a1) });
         // l'arco: due lame piatte
         k.gruppo({ x: IMP + 0.6 }, () => { for (const s of [1, -1]) k.sagoma([[-0.6, 0], [0.7, 0], [1.5, 2.6 * s], [1.3, 6.6 * s], [-0.8, 10.8 * s], [-4.6, 14 * s], [-5.4, 17 * s], [-6.8, 13.8 * s], [-3.2, 9.8 * s], [-1.3, 6 * s], [-0.6, 2.6 * s]], 0.9, { t: 'nero/scuro', m: 'legno' }); k.box(1.5, 5, 1.3, { y: -2.5, t: 'nero' }); for (let i = 0; i < 3; i++) for (const s of [1, -1]) k.box(1.7, 0.2, 1.5, { y: s * (2.7 + i * 0.6) - 0.1, rz: 0.16, t: 'tinta', linea: 0.4 });
           // piume e un dente appesi alla punta bassa
@@ -164,13 +179,13 @@
       // LA TESTA: cappuccio a goccia, buio dentro, un occhio aperto
       const goccia = [[0, 1.25], [0.56, 0.82], [0.92, 0.26], [0.95, -0.36], [0.66, -0.9], [0, -1.12], [-0.66, -0.9], [-0.95, -0.36], [-0.92, 0.26], [-0.56, 0.82]];
       const testa = A.mobile(-1, { x: -1.4, y: 4.6, z: -2.6, ry: PI / 2 - 0.42, dove: corpo, bordo: 2.4 }, (k) => {
-        const g = (z, w, h, y, x) => goccia.map((p) => [p[0] * w + (x || 0), p[1] * h + y, z - p[1] * 0.5]);
-        k.pelle([g(2.2, 2.9, 3.4, 0), g(3.8, 3.7, 4.3, 0.1), g(1.8, 4.5, 4.9, 0.3), g(-1.4, 4.6, 4.9, 1, -0.3), g(-4.2, 3.2, 3.6, 2.8, -1.2), g(-6.6, 1.5, 2, 4.6, -2.6)], { t: PANNO, m: 'stoffa' });
-        // l'orlo del cappuccio ribattuto, con i punti; e il cordino coi due capi
-        for (let i = 0; i < goccia.length; i++) { const a = goccia[i], b = goccia[(i + 1) % goccia.length], q = (u, w, h) => [u[0] * w, u[1] * h + 0.05, 3.86 - u[1] * 0.5]; k.arto([q(a, 3.72, 4.32), q(b, 3.72, 4.32)], 0.26, { t: 'tinta/nero', lati: 4, linea: 0.8 }); const m = [0, 1].map((e) => (a[e] + b[e]) / 2); k.gruppo({ x: m[0] * 4.15, y: m[1] * 4.72 + 0.2, z: 3 - m[1] * 0.5, rz: Math.atan2(m[1], m[0]) }, () => k.box(0.9, 0.24, 0.24, { t: 'nero', linea: 0 })); }
-        for (const x of [-0.9, 0.9]) k.arto([[x * 0.6, -4.5, 4.2], [x, -6.2, 4.5], [x * 1.2, -7.4, 4.1]], [0.16, 0.16, 0.3], { t: 'carta', lati: 4, linea: 0.6 });
+        // la gola del cappuccio rientra (avanti): sotto il mento restano libere la cocca e le dita
+        const orlo = (z, b) => z - b * (b > 0 ? 0.5 : -0.75), g = (z, w, h, y, x) => goccia.map((p) => [p[0] * w + (x || 0), p[1] * h * (p[1] < 0 && z > 0 ? 0.94 : 1) + y, z > 0 ? orlo(z, p[1]) : z - p[1] * 0.5]);
+        k.pelle([g(2.2, 2.9, 3.4, 0), g(3.8, 3.7, 4.3, 0.1), g(1.8, 4.5, 4.9, 0.3), g(-1.4, 4.6, 4.9, 1, -0.3), g(-4.2, 3.2, 3.6, 2.8, -1.2), g(-6.8, 1.5, 1.9, 4.6, -2.4), g(-9.4, 0.25, 0.4, 5.8, -3.6)], { t: PANNO, m: 'stoffa' });
+        // l'orlo del cappuccio ribattuto, con i punti
+        for (let i = 0; i < goccia.length; i++) { const a = goccia[i], b = goccia[(i + 1) % goccia.length], q = (u, w, h) => [u[0] * w, u[1] * h * (u[1] < 0 ? 0.94 : 1) + 0.05, orlo(3.86, u[1])]; k.arto([q(a, 3.72, 4.32), q(b, 3.72, 4.32)], 0.26, { t: 'tinta/nero', lati: 4, linea: 0.8 }); const m = [0, 1].map((e) => (a[e] + b[e]) / 2); k.gruppo({ x: m[0] * 4.06, y: m[1] * (m[1] < 0 ? 4.35 : 4.6) + 0.2, z: orlo(2.9, m[1]), rz: Math.atan2(m[1] / 4.6, m[0] / 4) }, () => k.box(0.24, 0.26, 0.9, { y: -0.13, t: 'nero', linea: 0 })); }
         k.sagoma(goccia.map((p) => [p[0] * 2.95, p[1] * 3.45]), 0.2, { z: 2.5, rx: 0.14, t: 'nero', linea: 0 });
-        k.arto([[0, -3.3, 2.3], [0, -1.7, 2.8], [0, 0.2, 3], [0, 1.7, 2.9], [0, 2.5, 2.6]], [[1, 0.8], [2, 1.2], [2.55, 1.3], [2.4, 1.2], [1.6, 0.8]], { t: 'scuro/nero', lati: 10, su: [0, 0, 1], linea: 0.6 });
+        k.arto([[0, -3.3, 2.3], [0, -1.7, 2.8], [0, 0.2, 3], [0, 1.7, 2.9], [0, 2.6, 2.6], [0, 3, 2.2]], [[1, 0.8], [2, 1.2], [2.55, 1.3], [2.4, 1.2], [1.5, 0.8], [0.4, 0.2]], { t: 'scuro/nero', lati: 10, su: [0, 0, 1], linea: 0.6 });
         k.facce([[[-0.55, -1, 3.9], [0.55, -1, 3.9], [0, -0.8, 5.3]], [[-0.55, -1, 3.9], [0, -0.8, 5.3], [0, 1.2, 4.3]], [[0, -0.8, 5.3], [0.55, -1, 3.9], [0, 1.2, 4.3]]], { t: 'tinta/nero', linea: 0.6 });
         k.gruppo({ x: -1.35, y: 0.45, z: 4.12, ry: -0.3 }, () => { k.sagoma([[-1.35, 0.35], [-0.6, -0.5], [0.45, -0.55], [1, -0.2], [0.5, 0.35], [-0.5, 0.75]], 0.3, { t: 'carta', linea: 0, luce: 1 }); k.prisma(8, 0.36, 0.36, 0.12, { x: 0.1, y: -0.03, z: 0.12, rx: PI / 2, t: 'nero', linea: 0 }); k.sagoma([[-1.7, 0.75], [-0.5, 0.75], [1.15, -0.1], [1.2, 0.5], [-0.4, 1.5], [-1.7, 1.35]], 0.6, { z: 0.15, t: 'nero', linea: 0 }); });
         k.sagoma([[0.75, 1.9], [1.15, 1.7], [1.9, -1.4], [1.7, -1.5]], 0.3, { z: 4.05, ry: 0.2, t: 'carta', linea: 0, luce: 0.6 });      // l'altro è una cicatrice
@@ -179,12 +194,16 @@
       const manto = M.telo(L, { nu: 9, nv: 7, dove: corpo, tono: 'nero/nero', rovescio: 'scuro/nero', bordo: 2.4, forma(u, v, t, p) { const o = Math.sin(t * 1.5 - u * 4.4 + v * 2.2), punta = 1 - 0.3 * Math.abs(Math.sin(v * PI * 3.5)) * u; p[0] = -5 + v * 3 - u * (22 - v * 9) * punta; p[1] = -3.5 - v * 17 - u * (2 + v * 3) + o * u * 1.6; p[2] = -6.5 + u * 3 + o * u * 1.6; } });
       // IL BRACCIO CHE TIRA: omero, avambraccio, tre dita agganciate alla corda
       const tiro = A.mobile(-1, { dove: corpo, bordo: 2.4 }, (k) => {
-        k.arto([[-5.6, -4.4, -3.4], [-9.4, -0.6, -1.6], [-12.4, 3.2, 0.6]], [3, 2.6, 1.8], { t: PANNO, lati: 7, m: 'stoffa' });
-        k.arto([[-13, 3.7, 0.8], [-9.6, 2.8, 1.5], [-6, 1.4, 1.5], [-3, 0.35, 1.2]], [[1.5, 1.6], [2.2, 2.2], [1.7, 1.7], [1.1, 1.2]], { t: BUIO, lati: 7 }); k.arto([[-8.4, 2.35, 1.55], [-5, 1.1, 1.4]], [2.15, 1.7], { t: 'carta/tinta', lati: 7 }); for (const q of [0.12, 0.5, 0.88]) k.arto([[-8.4 + 3.4 * q, 2.35 - 1.25 * q, 1.55 - 0.15 * q], [-8.08 + 3.4 * q, 2.23 - 1.25 * q, 1.54 - 0.15 * q]], [2.24 - 0.45 * q, 2.24 - 0.45 * q], { t: 'nero', lati: 7, linea: 0 });
-        // la mano: dorso verso chi guarda, tre dita ad artiglio sulla corda e il pollice contro la mandibola
-        k.arto([[-3.6, 0.5, 1.2], [-2.2, 0.2, 1.4], [-0.6, 0, 1.5]], [[1.4, 0.9], [2, 0.95], [2.1, 0.7]], { t: PANNO, su: [0, 0, 1], lati: 8 });
-        for (let i = 0; i < 4; i++) { const y = 1.55 - i * 1.02; k.arto([[-1, y, 1.6], [0.7, y * 1.06, 1.75], [1.5, y * 1.06, 0.8], [0.9, y * 1.02, -0.3]], [0.6, 0.6, 0.52, 0.24], { t: PANNO, lati: 5 }); if (i < 3) k.arto([[0.1, y * 1.04, 1.7], [0.42, y * 1.05, 1.73]], 0.68, { t: 'nero', lati: 5, linea: 0 }); }
-        k.arto([[-2.6, 1.6, 1], [-1.2, 2.9, 0.7], [0.2, 3.1, 0.2]], [0.72, 0.58, 0.28], { t: PANNO, lati: 5 });
+        // un pezzo solo dalla spalla, dentro la mantella, al gomito e al polso; sopra l'omero la manica, che finisce con l'orlo
+        const G = [-13, 3.1, 0.4], O = [-4.6, -5.4, -3.8], P2 = [-4.7, -0.5, 2], osso = nocca(G, O, 2), osso2 = nocca(G, P2, 2);
+        k.arto([O, tra(O, G, 0.5), ...osso.slice().reverse().map((q) => q[0])], [2.9, 2.5, ...osso.slice().reverse().map((q) => q[1])], { t: BUIO, lati: 10, m: 'stoffa' });
+        k.arto([...osso2.map((q) => q[0]), tra(G, P2, 0.34), tra(G, P2, 0.72), P2, tra(G, P2, 1.08)], [...osso2.map((q) => q[1]), 2.12, 1.6, 1.02, 0.8], { t: BUIO, lati: 10, m: 'stoffa' });
+        k.membro([[-3.4, -5.6, -4], [-6.8, -3.8, -3], tra(O, G, 0.62)], [[4.2, 4], [3.5, 3.4], [2.85, 2.75]], { t: PANNO, lati: 10, m: 'stoffa', n: 2 }); k.arto([tra(O, G, 0.57), tra(O, G, 0.64)], [3.1, 2.98], { t: 'tinta/nero', lati: 10 });
+        const BB = (e) => tra(G, P2, 0.36 + e * 0.56), bb = (e) => v3(2.36, 1.34, e); k.arto([BB(0), BB(1)], [bb(0), bb(1)], { t: 'carta/tinta', lati: 10 }); for (const q of [0.06, 0.44, 0.82]) k.arto([BB(q), BB(q + 0.1)], [bb(q) + 0.08, bb(q + 0.1) + 0.08], { t: 'nero', lati: 10, linea: 0 });
+        // la mano: dorso verso chi guarda; l'indice sopra la cocca, due dita sotto, agganciate alla corda; il mignolo a riposo, il pollice alla mandibola
+        const S2 = 3.6, a2 = (p) => [(p[1] - P2[1]) / S2, (p[2] - P2[2]) / S2, (p[0] - P2[0]) / S2];
+        k.mano({ polso: P2, verso: [1, 0, 0], dorso: [0, 0, 1], lato: 1, s: S2, t: PANNO, dita: [...[0.86, -0.86, -1.8].map((y) => [[-1.2, y, 1.9], [0.45, y, 1.5], [0.6, y, 0.3], [0.1, y, -0.5], [-0.8, y, -0.5]].map(a2)), 0.95], pollice: [[-3, 0.9, 1.3], [-1.9, 2, 0.9], [-0.6, 2.4, 0.5]].map(a2),
+          finite: (k, d) => { for (let i = 0; i < 3; i++) { const p = d[i].p, a = p[1], b = p[2], q = (e) => a.map((v, j) => v3(v, b[j], e)); k.arto([q(0.42), q(0.72)], 0.158, { t: 'nero', lati: 6, linea: 0 }); } } });
       });
       const dardo = A.mobile(-1, { dove: corpo, bordo: 2.2 }, (k) => freccia(k, LL));
       // la corda vera: dalle punte dell'arco alla cocca, segue la mano
@@ -196,13 +215,13 @@
         const a = W(salto[0] - 1.6, salto[1]), b = W(salto[0] + 1.6, salto[1] - 0.2), c = W(salto[0] - 1.9, salto[1] + 0.5), d = W(salto[0] + 1.9, salto[1] + 0.3); k.facce([[[a[0], 0.09, a[1]], [c[0], -0.7, c[1]], [d[0], -0.7, d[1]], [b[0], 0.09, b[1]]], [[c[0], -0.7, c[1]], [c[0], -7, c[1]], [d[0], -7, d[1]], [d[0], -0.7, d[1]]]]); });
       const [rx, rz] = W(2.6, -3.5), ruota = A.mobile(2, { x: rx, y: 3.5, z: rz, ry: AZ + 0.36, bordo: 2 }, (k) => { for (const z of [-0.8, 0.8]) k.anello(2.7, 0.24, { z, t: 'carta/nero', giri: 16, lati: 4 }); for (let i = 0; i < 8; i++) k.gruppo({ rz: (i * PI) / 4 }, () => { k.box(0.34, 3.3, 0.3, { t: 'carta/tinta' }); k.box(1.1, 0.22, 2.2, { y: 2.9, t: 'tinta/nero' }); }); });
       // UN DONO DEGLI SPONSOR: il paracadute che scende dondolando, la cassetta con la spia accesa
-      const [dx, dz] = W(15, -9), dono = A.mobile(-1, { x: dx, y: 26, z: dz, ry: AZ, bordo: 2 }, (k) => { const n = 8, P = (i, q, y) => { const a = (i / n) * 2 * PI; return [Math.sin(a) * q, y, Math.cos(a) * q]; };
+      const [dx, dz] = W(15, -9), dono = A.mobile(-1, { x: dx, y: 26, z: dz, ry: AZ, bordo: 2 }, (k) => k.gruppo({ libero: 1 }, () => { const n = 8, P = (i, q, y) => { const a = (i / n) * 2 * PI; return [Math.sin(a) * q, y, Math.cos(a) * q]; };
         for (let i = 0; i < n; i++) { const t = i % 2 ? 'carta/tinta' : 'tinta/nero', f = [[P(i, 3.4, 0), P(i + 1, 3.4, 0), P(i + 1, 2.6, 1.5), P(i, 2.6, 1.5)], [P(i, 2.6, 1.5), P(i + 1, 2.6, 1.5), P(i + 1, 0, 2.5)]]; k.facce(f, { t }); k.facce(f.map((g) => g.slice().reverse()), { t: 'nero', linea: 0 }); k.cavo(P(i, 3.4, 0), P(i, 0.5, -4.4), 0, 0.05, { tratti: 1 }); }
-        k.box(1.5, 1.2, 1.5, { y: -5.6, t: 'carta/tinta', m: 'lamiera' }); k.box(1.6, 0.26, 1.6, { y: -5.1, t: 'nero', linea: 0.5 }); k.prisma(6, 0.22, 0.22, 0.2, { y: -4.4, t: 'carta', luce: 1, linea: 0.5 }); });
+        k.box(1.5, 1.2, 1.5, { y: -5.6, t: 'carta/tinta', m: 'lamiera' }); k.box(1.6, 0.26, 1.6, { y: -5.1, t: 'nero', linea: 0.5 }); k.prisma(6, 0.22, 0.22, 0.2, { y: -4.4, t: 'carta', luce: 1, linea: 0.5 }); }));
       return {
         aggiorna(dt, t) {
           dono.position.y = 25 + Math.sin(t * 0.42) * 1.3; dono.rotation.z = Math.sin(t * 0.8) * 0.12; dono.rotation.y = AZ + t * 0.16;
-          x0 = -0.5 - Math.sin(t * 0.7) * 0.7; const f = Math.sin(t * 17) * 0.004 + Math.sin(t * 1.3) * 0.006;
+          x0 = -0.1 - Math.sin(t * 0.7) * 0.4; const f = Math.sin(t * 17) * 0.004 + Math.sin(t * 1.3) * 0.006;
           tiro.position.x = dardo.position.x = x0; dardo.rotation.set(0, f, Math.sin(t * 13) * 0.004); corda.aggiorna(t); coda.aggiorna(t); manto.aggiorna(t);
           corpo.rotation.z = GIU + Math.sin(t * 0.35) * 0.012; testa.rotation.x = Math.sin(t * 0.5) * 0.04; ruota.rotation.z = t * 0.5;
         },

@@ -1,6 +1,7 @@
 /* Esegue lo stesso motore in background, anche nella versione HTML portatile. */
 (function (G) {
   'use strict';
+  const PAZIENZA = 5000; // su un computer carico il worker può non partire: oltre questo tempo si calcola nella pagina
   let worker = null, workerUrl = null, disabled = false, serial = 0;
   const jobs = new Map();
   const abortError = () => Object.assign(new Error('Calcolo annullato.'), { name: 'AbortError' });
@@ -43,9 +44,11 @@
       const id = ++serial, job = { cfg: input, resolve, reject }; jobs.set(id, job);
       const target = getWorker();
       if (!target) return fallback(id, job);
-      try { target.postMessage({ id, cfg: input }); } catch (e) { jobs.delete(id); reject(e); }
+      try { target.postMessage({ id, cfg: input }); } catch (e) { jobs.delete(id); reject(e); return; }
+      G.setTimeout(() => { if (jobs.get(id) !== job) return; dispose(); jobs.forEach((j, k) => fallback(k, j)); }, PAZIENZA);
     });
   }
-  function cancel() { dispose(); jobs.forEach((job) => job.reject(abortError())); jobs.clear(); }
+  // se non c'è niente da annullare il worker resta pronto: la partita dopo parte subito
+  function cancel() { if (!jobs.size) return; dispose(); jobs.forEach((job) => job.reject(abortError())); jobs.clear(); }
   G.LOS_SIMULATOR = { simulate, cancel };
 })(typeof window === 'object' ? window : globalThis);

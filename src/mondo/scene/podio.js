@@ -11,8 +11,8 @@
 
   /* un dito: parte da p e segue tre direzioni, una per falange. pal: da che parte sta il polpastrello. Nocche larghe, falangi
    * magre, le pieghe nere all'interno, l'unghia che sporge dalla punta */
-  const dito = (k, p, dir, lun, r, pal, o) => {
-    const D = dir.map(norma), pts = [piu(p, D[0], -r * 0.9), p], rag = [[r * 0.8, r * 0.7], [r * 1.12, r * 1.08]]; let q = p; const nodi = [], nor = (d) => norma(piu(pal, d, -sca(pal, d)));
+  const dito = (k, p, dir, lun, r, pal, o) => {   // o.da: da dove viene l'osso, dentro il palmo (senza: dritto dietro la nocca)
+    const D = dir.map(norma), pts = [o.da || piu(p, D[0], -r * 0.9), p], rag = [[r * (o.da ? 1 : 0.8), r * 0.7], [r * 1.12, r * 1.08]]; let q = p; const nodi = [], nor = (d) => norma(piu(pal, d, -sca(pal, d)));
     D.forEach((d, i) => { const l = lun[i], w = r * (1 - i * 0.13), n = nor(d);
       pts.push(piu(piu(q, d, l * 0.42), n, w * 0.1)); rag.push([w * 0.88, w * 0.86]);
       if (i < D.length - 1) { pts.push(piu(q, d, l * 0.82)); rag.push([w * 0.9, w * 0.84]); q = piu(q, d, l); pts.push(piu(q, n, -w * 0.12)); rag.push([w * 1.04, w * 1.02]); nodi.push([q, norma(piu(d, D[i + 1], 1)), w]); }
@@ -41,7 +41,9 @@
   const pelle = (i, j, su) => { const a = Math.min(9, Math.floor(i)), b = Math.min(4, Math.floor(j)), u = i - a, v = j - b, g = (BRACCIO[a][3] * (1 - u) + BRACCIO[a + 1][3] * u) * gr, q = [0, 1, 2].map((c) => (SEZ[a][b][c] * (1 - v) + SEZ[a][b + 1][c] * v) * (1 - u) + (SEZ[a + 1][b][c] * (1 - v) + SEZ[a + 1][b + 1][c] * v) * u); return [q[0], q[1] + su * sin(g), q[2] + su * cos(g)]; };
   // una linea della mano: un solco d'inchiostro che si assottiglia alle due estremità
   const solco = (k, pts, w) => { const f = [], n = pts.length - 1, P = []; for (let q = 0; q <= n; q++) for (let h = 0; h < (q < n ? 3 : 1); h++) { const e = h / 3, a = pts[q], b = pts[Math.min(n, q + 1)]; P.push([a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]); } for (let q = 0; q < P.length - 1; q++) { const L = (x) => w * sin(PI * (x / (P.length - 1))), a = P[q], b = P[q + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / d, ny = -(b[0] - a[0]) / d, A = L(q) + 0.004, B = L(q + 1) + 0.004, g = [pelle(a[0] - nx * A, a[1] - ny * A, 0.13), pelle(a[0] + nx * A, a[1] + ny * A, 0.13), pelle(b[0] + nx * B, b[1] + ny * B, 0.13), pelle(b[0] - nx * B, b[1] - ny * B, 0.13)]; f.push(g, g.slice().reverse()); } k.facce(f, { t: 'nero', linea: 0 }); };
-  const braccio = (k, t, tp) => { k.pelle(SEZ, { t });
+  const braccio = (k, t, tp) => { k.pelle(SEZ, { t, aperto: 1 });   // finisce aperto venti unità sotto il pelo dell'inchiostro
+    // il dorso: quattro tendini dalle nocche al polso, sottili, che si leggono anche nel nero
+    for (const [j, x] of [[7.25, 3.4], [8.15, 1.1], [8.85, -1.3], [9.75, -3.8]]) { const g = (i, u) => { const a = Math.floor(i), v = i - a, b = Math.floor(u), w = u - b, q = [0, 1, 2].map((c) => (SEZ[a][b][c] * (1 - w) + SEZ[a][b + 1][c] * w) * (1 - v) + (SEZ[a + 1][b][c] * (1 - w) + SEZ[a + 1][b + 1][c] * w) * v), e = (BRACCIO[a][3] * (1 - v) + BRACCIO[a + 1][3] * v) * gr; return [q[0], q[1] - 0.04 * sin(e), q[2] - 0.04 * cos(e)]; }, m = 8.5 + (j - 8.5) * 0.8; k.arto([g(9.55, j), g(8, j), g(6.5, (j + m) / 2), g(5.4 + abs(x) * 0.1, m)], [[0.1, 0.05], [0.24, 0.12], [0.18, 0.1], [0.02, 0.02]], { t: t === PELLE ? 'tinta/scuro' : 'scuro/scuro', lati: 4, linea: 0, su: [0, 1, -0.4] }); }
     for (const a of [-0.9, 0.75]) k.arto([[a * 0.6 + 0.4, 0.4, 7.35], [a + 0.5, -2, 7.66], [a * 1.1 + 1, -4.8, 7.72]], [0.02, [0.12, 0.16], 0.02], { t: 'nero', lati: 4, linea: 0, su: [0, 0, 1] });   // i tendini del polso
     // il palmo in piena luce: una pezza più chiara che non arriva ai bordi, così si legge che è un piano e non una parete
     if (tp) { const f = [], n = 9, R = (x) => [1.35 + 1.1 * Math.pow(1 - x, 4), 4.75 - 0.95 * Math.pow(1 - x, 3)], g = (a, b) => { const x = a / n, [l, m] = R(x); return pelle(6.25 + x * 3.6, l + (m - l) * b / 6, 0.07); }; for (let a = 0; a < n; a++) for (let b = 0; b < 6; b++) f.push([g(a, b), g(a, b + 1), g(a + 1, b + 1), g(a + 1, b)]); k.facce(f, { t: tp, linea: 0 }); }
@@ -53,7 +55,7 @@
    * Il primo è il palmo grande, gli altri le mani attorno. A ogni esito il sito chiama
    * vivo.vincitori(n): salgono solo le mani che reggono qualcuno, le altre restano basse, tra le onde */
   const AZ = -0.28, vista = (l, y, d) => [l * cos(AZ) + d * sin(AZ), y, d * cos(AZ) - l * sin(AZ)];      // AZ: da dove si guarda chi ha vinto; vista: di lato e in profondità, viste da lì
-  const gradini = [[0, 3.55, 0.2], vista(-7.7, 1.9, 4.4), vista(7.9, 1.3, 4.8), vista(-12.6, 4.6, -3), vista(12.4, 3.7, -4.6)], TAGLIA = [1, 0.58, 0.58, 0.6, 0.6];
+  const gradini = [[0, 3.55, 0.2], vista(-8.7, 1.6, 5.6), vista(8.9, 1, 6), vista(-12.6, 4.6, -3), vista(12.4, 3.7, -4.6)], TAGLIA = [1, 0.58, 0.58, 0.6, 0.6];
 
   /* le onde: tre sipari di lame ricurve attorno al palco, ognuno un arco che scorre lungo se stesso. r: raggio; y: piede; h: altezza;
    * n: quante lame. CRESTA: una lama sola, per colonne: [piede, orlo x, orlo y, cima x, cima y]; tra orlo e cima c'è la schiuma */
@@ -80,17 +82,21 @@
       const B = [0, 3.8, -4.4], dita = S.mobile({ x: B[0], y: B[1], z: B[2], bordo: 2.2 }, (k) => DITA.forEach((g, i) => k.gruppo({ vento: 0.16, rit: i * 0.2 }, () => { k.st.perno = piu(g.p, B, -1); indice(k, i, B, PELLE); })));
       const pol = S.mobile({ x: POLLICE.p[0], y: POLLICE.p[1], z: POLLICE.p[2], bordo: 2.2 }, (k) => pollice(k, POLLICE.p, PELLE));
       // le altre quattro mani: stesso corpo, più piccole, girate e specchiate; ognuna sale solo se c'è qualcuno da reggere
-      const mani = [1, 2, 3, 4].map((i) => S.mobile({ bordo: 2 }, (k) => { const p = gradini[i], s = TAGLIA[i], d = i % 2 ? 1 : -1; k.gruppo({ x: p[0], y: p[1] - 3.45 * s, z: p[2], ry: AZ + d * 0.1, sx: s * -d, sy: s, sz: s }, () => { braccio(k, OMBRA); for (let j = 0; j < 4; j++) indice(k, j, [0, 0, 0], OMBRA, [4, -5, 6, -2][(j + i) % 4]); pollice(k, [0, 0, 0], OMBRA); polsino(k, 1, -4.4, 5.6, 3.1, 3.4, 9, 'carta/tinta'); }); }));
+      const mani = [1, 2, 3, 4].map((i) => S.mobile({ bordo: 2 }, (k) => { const p = gradini[i], s = TAGLIA[i], d = i % 2 ? 1 : -1; k.gruppo({ x: p[0], y: p[1] - 3.45 * s, z: p[2], ry: AZ + d * 0.1, sx: s * -d, sy: s, sz: s, libero: 1 }, () => { braccio(k, OMBRA); for (let j = 0; j < 4; j++) indice(k, j, [0, 0, 0], OMBRA, [4, -5, 6, -2][(j + i) % 4]); pollice(k, [0, 0, 0], OMBRA); polsino(k, 1, -4.4, 5.25, 3.5, 3.4, 10, 'carta/tinta'); }); }));
       const GIU = [-7.4, -7.9, -9.6, -9.2], meta = GIU.slice(), quota = GIU.slice(), posa = (n, subito) => GIU.forEach((g, i) => { meta[i] = n > i + 1 ? 0 : g; if (subito) { quota[i] = meta[i]; mani[i].position.y = quota[i]; M.ombreNuove(S.L, 2); } });
       posa(1, true);
       // LA MANO DALL'ALTO — nera, esce dal bordo e lascia scendere la corona
-      const cala = S.mobile({ x: 0.4, y: 14.8, z: 0, bordo: 2.2, ombra: false }, (k) => { const t = OMBRA, su = [0.3, 0.1, 1];
-        k.arto([[7.4, 22, -3], [6, 14, -2.2], [5, 10.4, -1.6], [4.1, 7.6, -1.2], [3.1, 5, -0.8]], [[2.4, 2], [1.9, 1.6], [1.6, 1.3], [2.5, 1.2], [2.35, 0.95]], { t, lati: 8, su });
-        dito(k, [1.4, 4.9, -0.2], [[-0.62, -0.62, 0.1], [-0.42, -0.9, 0.1], [-0.05, -1, 0.05]], [2.5, 1.9, 1.5], 0.72, [0.4, -0.3, -1], { t }); dito(k, [2.7, 4.3, -0.5], [[-0.2, -0.9, -0.2], [-0.2, -1, -0.1], [0.05, -1, 0.1]], [2.7, 2, 1.6], 0.74, [0, -0.2, -1], { t });
-        dito(k, [4, 4.5, -0.9], [[0.2, -0.95, -0.2], [0.1, -1, 0], [-0.15, -1, 0.1]], [2.5, 1.9, 1.5], 0.7, [-0.2, -0.2, -1], { t }); dito(k, [5.1, 5.2, -1.2], [[0.55, -0.8, -0.1], [0.35, -0.95, 0], [0.1, -1, 0]], [1.9, 1.4, 1.2], 0.6, [-0.4, -0.2, -1], { t });
-        dito(k, [2, 7.2, 0.3], [[-0.85, -0.4, 0.5], [-0.7, -0.75, 0.3]], [2.5, 2.2], 0.8, [0.6, -0.6, -0.5], { t });
-        k.gruppo({ x: 5, y: 10.6, z: -1.6, rz: PI - 0.2 }, () => polsino(k, 0, -1.6, 0, 2.2, 2.6, 10, 'carta/tinta')); });
-      const corona = S.mobile({ dove: cala, bordo: 2.4, ombra: false }, (k) => { const R = 3.05, n = 8, g = (a, r, y) => [sin(a) * r, y, cos(a) * r]; for (let i = 0; i < n; i++) { const a0 = (i / n) * PI * 2 + 0.07, a1 = ((i + 1) / n) * PI * 2 - 0.07, h = i % 2 ? 1.5 : 2.3, A = [0, 1, 2, 3, 4].map((j) => a0 + (a1 - a0) * j / 4), H = [0.72, 0.8, h, 0.8, 0.72];
+      const cala = S.mobile({ x: 0.4, y: 14.8, z: 0, bordo: 2.2, ombra: false }, (k) => { const t = OMBRA, su = [0.3, 0.1, 1]; k.st.libero = 1;   // un corpo a sé: scende dal cielo, non tocca niente
+        k.membro([[8, 23, -3.2], [6, 14, -2.2], [5, 10.2, -1.6], [4.1, 7.5, -1.2], [3.2, 5.1, -0.8], [3, 4.5, -0.7]], [[2, 1.7], [2, 1.7], [1.42, 1.2], [2.3, 1.25], [2.45, 1.05], [2.1, 0.75]], { t, lati: 10, su, n: 2 });
+        // le quattro dita: ogni osso parte dal polso e si vede sul dorso; il pollice nasce da un monte di carne
+        const D = [[[1.4, 4.9, -0.2], [[-0.62, -0.62, 0.1], [-0.42, -0.9, 0.1], [-0.05, -1, 0.05]], [2.5, 1.9, 1.5], 0.72, [0.4, -0.3, -1]], [[2.7, 4.3, -0.5], [[-0.2, -0.9, -0.2], [-0.2, -1, -0.1], [0.05, -1, 0.1]], [2.7, 2, 1.6], 0.74, [0, -0.2, -1]], [[4, 4.5, -0.9], [[0.2, -0.95, -0.2], [0.1, -1, 0], [-0.15, -1, 0.1]], [2.5, 1.9, 1.5], 0.7, [-0.2, -0.2, -1]], [[5.1, 5.2, -1.2], [[0.55, -0.8, -0.1], [0.35, -0.95, 0], [0.1, -1, 0]], [1.9, 1.4, 1.2], 0.6, [-0.4, -0.2, -1]]];
+        D.forEach(([p, d, l, r, pal], i) => { const o = [3.95 + i * 0.32, 8.7 - i * 0.1, -0.55 - i * 0.12], m = piu(o, [p[0] - o[0], p[1] - o[1], p[2] + 0.2 - o[2]], 0.62); m[2] += 0.22; k.arto([o, m, p], [[0.1, 0.1], [r * 0.62, r * 0.6], [r * 1.02, r * 0.98]], { t, lati: 6, su, linea: 0.7 }); dito(k, p, d, l, r, pal, { t }); });
+        k.membro([[4.7, 10, -1.3], [3.3, 8.6, -0.4], [2, 7.2, 0.3], [1.5, 6.9, 0.6]], [[1, 0.9], [1.25, 1], [0.95, 0.9], [0.6, 0.6]], { t, lati: 8, su, n: 2 }); dito(k, [2, 7.2, 0.3], [[-0.85, -0.4, 0.5], [-0.7, -0.75, 0.3]], [2.5, 2.2], 0.8, [0.6, -0.6, -0.5], { t, da: [3.2, 8.3, -0.4] });
+        k.gruppo({ x: 5, y: 10.6, z: -1.6, rz: PI - 0.2 }, () => polsino(k, 0, -1.6, 0, 2.2, 2.6, 10, 'carta/tinta'));
+        // da dove viene: una manica d'inchiostro strappata che sale, si assottiglia e svanisce fuori dal quadro
+        k.membro([[6.2, 15.2, -2.3], [7.4, 20.5, -3], [10, 29, -4.5], [15, 37, -7], [22, 42.5, -11]], [[2.75, 2.45], [3.3, 3], [2.8, 2.5], [1.5, 1.4], 0.03], { t: 'nero/scuro', lati: 10, su, n: 3 }); k.gruppo({ x: 6.35, y: 16, z: -2.4, rz: PI - 0.24 }, () => { polsino(k, 0, -0.4, 0, 2.55, 3, 11, 'nero/scuro'); });
+        for (const [a, b, l] of [[2.6, 0.6, 9], [-2.3, -0.4, 12], [0.4, -2.4, 7]]) k.arto([[7.4 + a * 0.5, 19, -3 + b * 0.5], [9.4 + a * 1.5, 20 + l * 0.55, -4 + b * 1.6], [12.4 + a * 1.7, 20 + l, -5.4 + b * 2.1]], [[0.9, 0.7], [0.55, 0.45], 0.02], { t: 'nero/scuro', lati: 5 }); });
+      const corona = S.mobile({ dove: cala, bordo: 2.4, ombra: false }, (k) => { k.st.libero = 1; const R = 3.05, n = 8, g = (a, r, y) => [sin(a) * r, y, cos(a) * r]; for (let i = 0; i < n; i++) { const a0 = (i / n) * PI * 2 + 0.07, a1 = ((i + 1) / n) * PI * 2 - 0.07, h = i % 2 ? 1.5 : 2.3, A = [0, 1, 2, 3, 4].map((j) => a0 + (a1 - a0) * j / 4), H = [0.72, 0.8, h, 0.8, 0.72];
         const q = A.map((a, j) => [g(a, R, -0.5), g(a, R + (j === 2 ? 0.34 : 0), H[j]), g(a, R - 0.42 + (j === 2 ? 0.34 : 0), H[j]), g(a, R - 0.42, -0.5)]); k.pelle(q, { t: 'chiaro/scuro' }); } });
       // IL MARE — il fondo che ribolle e i tre sipari di lame
       const punto = (o) => (u, v, t, p) => { const q = Math.round(u * o.n * NP), i = Math.floor(q / NP), f = CRESTA[q % NP], c = t * abs(o.v), salto = Math.floor(c), s = o.v > 0 ? 1 : -1, forza = 0.7 + 0.3 * sin((i - salto) * 2.4 + o.r), r = v < 0.25 ? 0 : v < 0.75 ? 1 : 3;

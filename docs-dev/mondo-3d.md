@@ -145,6 +145,12 @@ livello di qualità 0. `finestre` di notte si accende. Volti, dischi e qualche g
 - Corpi: `arto([[x, y, z]…], raggi, { su, lati })` una membra che segue i punti (un raggio per punto, oppure `[largo, spesso, giro]`; raggio
   quasi zero = punta) · `pelle([[[x, y, z]…]…], { aperta })` una pelle tesa su anelli di punti, per teste, busti, elmi ·
   `fette([[y, rx, rz, cx, cz]…], n, { pieno, tono })` una figura tagliata in lastre staccate.
+- Braccia e mani: `membro(punti, raggi, { n, su, lati })` un arto tutto d'un pezzo, con la curva morbida per spalla, gomito e polso
+  (niente due cilindri accostati) · `mano({ polso, verso, dorso, s, lato, dita: [indice…mignolo], pollice, apre, t, unghie, finite })` una mano
+  intera: il palmo nasce dentro il polso e le dita dentro il palmo; ogni dito è una chiusura da 0 a 1 oppure i suoi punti ·
+  `punto(o, [x, y, z])` dove sta, visto da fuori, un punto di un gruppo messo con `o`: serve a far finire un braccio proprio sulla sua mano.
+- Giunture: chi arriva entra in chi riceve di almeno mezzo raggio, coi diametri simili; un salto si copre con una cosa vera (polsino,
+  ghiera, bracciale). La scena si gira a mano a 360°: un colosso deve reggere da ogni lato, non solo dalla posa di base.
 - Stoffa viva: `S.telo({ nu, nv, forma(u, v, t, p), tono, rovescio, spessore })` → `{ mesh, aggiorna(t) }`, per sciarpe, mantelli, onde
   (nelle arene `M.telo(A.L, …)`).
 - A terra: `macchia([[x, z]…])` · `chiazza(r)` · `nastro([[x, z]…], w)` · `corona(r1, r2, a0, a1)`.
@@ -257,6 +263,11 @@ Il banco disegna un luogo senza il resto del sito. Con un server statico sulla c
 `node tools/test-mondo.js` costruisce tutto in Node, senza scheda video: controlla che ogni arena abbia le stesse zone e gli stessi
 passaggi del gioco, che triangoli e parti mobili restino sotto i limiti della sezione 5 e che senza WebGL2 nessuna chiamata si
 blocchi. Il tempo di costruzione lo stampa soltanto: dipende dal computer.
+
+`node tools/mondo/giunture.js [luogo…] [--zone]` controlla le giunture dei colossi in cinque istanti dell'animazione: segnala i pezzi
+che non toccano il corpo (STACCATO) e gli arti che finiscono con la faccia tagliata in vista (MONCONE), con file e riga. Quello che è
+voluto si dichiara sul pezzo o sul gruppo: `libero: 1` (un satellite, dei fogli in volo) o `aperto: 1` (una manica vuota); un'arena
+fatta apposta di fette mette `fessura` nella sua definizione. `test-mondo.js` pretende zero difetti.
 
 `node tools/test-regia.js [partite] [seme]` fa girare la diretta vera sul banco (`tools/mondo/banco.js`): partite intere con mosse
 a caso (avanti veloce, passi indietro, salti, cambi di pagina, zone toccate, schede aperte) e alla fine di ogni mossa i conti

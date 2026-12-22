@@ -33,7 +33,7 @@
     /* ---------- struttura ---------- */
     gruppo(o, fn) { // sposta quello che c'è dentro; eredita tono, vento, linea se indicati
       const m0 = this.m, s0 = this.st; this.m = m0.clone().multiply(matrice(o)); this.st = Object.assign({}, s0);
-      if (o.t != null) this.st.t = toni(o.t); for (const c of ['linea', 'luce', 'vento', 'zona', 'lastra']) if (o[c] != null) this.st[c] = o[c];
+      if (o.t != null) this.st.t = toni(o.t); for (const c of ['linea', 'luce', 'vento', 'zona', 'lastra', 'libero', 'aperto']) if (o[c] != null) this.st[c] = o[c];
       if (o.m != null) this.st.m = materia(o.m); if (o.rit != null) this.st.rit = o.rit;
       try { fn(this); } finally { this.m = m0; this.st = s0; } return this;
     }
@@ -44,6 +44,7 @@
     /* ---------- triangoli ----------
      * v: elenco piatto di vertici, tre per triangolo, in senso antiorario visti da fuori */
     triangoliDa(v, o) {
+      if (M.registra) this.nota(v, o); // solo nelle prove: tools/mondo/giunture.js
       o = o || {}; const loc = o.x || o.y || o.z || o.rx || o.ry || o.rz || o.s != null || o.sx != null || o.sy != null || o.sz != null;
       const m = loc ? new T.Matrix4().copy(this.m).multiply(matrice(o)) : this.m, e = m.elements, st = this.st;
       const t = o.t != null ? toni(o.t) : st.t, luce = o.luce != null ? o.luce : st.luce, linea = o.linea != null ? o.linea : st.linea, vento = o.vento != null ? o.vento : st.vento, mat = o.m != null ? materia(o.m) : st.m;
@@ -66,6 +67,8 @@
       }
       return this;
     }
+    // chi è questo pezzo e da dove viene: serve al controllo delle giunture (pezzi staccati, arti che finiscono nel vuoto)
+    nota(v, o) { (this.pezzi = this.pezzi || []).push({ da: this.P.length / 9, n: v.length / 9, zona: this.st.zona, libero: (o && o.libero) || this.st.libero || 0, aperto: (o && o.aperto) || this.st.aperto || 0, capi: (o && o.capi) || null, riga: (new Error().stack.match(/(?:arene|scene)\/[\w-]+\.js:\d+:\d+/) || [''])[0] }); }
     // poligoni convessi: ognuno è un elenco di punti [x,y,z] in senso antiorario visto da fuori
     facce(lista, o) { const v = []; for (const f of lista) for (let i = 1; i < f.length - 1; i++) v.push(...f[0], ...f[i], ...f[i + 1]); return this.triangoliDa(v, o); }
     /* ---------- pezzi semplici (la base poggia a y = 0) ---------- */
@@ -113,6 +116,7 @@
       for (let i = 0; i < anelli.length - 1; i++) for (let j = 0; j < n; j++) { const k = (j + 1) % n; quad(anelli[i][j], anelli[i][k], anelli[i + 1][k], anelli[i + 1][j]); }
       const tappo = (l, giro) => { const c = [0, 1, 2].map((q) => l.reduce((x, y) => x + y[q], 0) / n); if (l.every((q) => vicini(q, c))) return; for (let j = 0; j < n; j++) { const a = l[j], b = l[(j + 1) % n]; if (giro) tri(c, b, a); else tri(c, a, b); } };
       if (!(o && o.aperta)) { tappo(anelli[0], true); tappo(anelli[anelli.length - 1], false); }
+      if (M.registra) o = Object.assign({}, o, { capi: this.capiDi(anelli, o) });
       let vol = 0; for (let i = 0; i < v.length; i += 9) vol += v[i] * (v[i + 4] * v[i + 8] - v[i + 5] * v[i + 7]) - v[i + 1] * (v[i + 3] * v[i + 8] - v[i + 5] * v[i + 6]) + v[i + 2] * (v[i + 3] * v[i + 7] - v[i + 4] * v[i + 6]);
       if (vol < 0) for (let i = 0; i < v.length; i += 9) for (let q = 0; q < 3; q++) { const t = v[i + 3 + q]; v[i + 3 + q] = v[i + 6 + q]; v[i + 6 + q] = t; }
       return this.triangoliDa(v, o);
@@ -125,6 +129,37 @@
       return this.pelle(A.map((p, i) => { const d = dir[i], lato = new T.Vector3().crossVectors(su, d); if (lato.lengthSq() < 0.002) lato.set(1, 0, 0); lato.normalize(); const alto = new T.Vector3().crossVectors(d, lato).normalize(); su = alto.clone();
         const r = Array.isArray(raggi) ? raggi[i] : raggi, a = Array.isArray(r) ? r[0] : r, b = Array.isArray(r) ? r[1] : r, g = Array.isArray(r) ? r[2] || 0 : 0;
         return Array.from({ length: n }, (_, j) => { const q = (j / n) * Math.PI * 2 + fase, x = Math.cos(q) * a, y = Math.sin(q) * b, c = Math.cos(g), s = Math.sin(g); return p.clone().addScaledVector(lato, x * c - y * s).addScaledVector(alto, x * s + y * c).toArray(); }); }), o);
+    }
+    capiDi(anelli, o) { const m = new T.Matrix4().copy(this.m).multiply(matrice(o || {})), n = anelli.length; return [anelli[0], anelli[1], anelli[n - 1], anelli[n - 2]].map((l) => l.map((p) => new T.Vector3(...p).applyMatrix4(m).toArray())); }
+    // il punto p di un gruppo messo con o, letto da fuori: così un braccio finisce proprio dove comincia la sua mano
+    punto(o, p) { return new T.Vector3(...p).applyMatrix4(new T.Matrix4().copy(matrice(o))).toArray(); }
+    /* un membro tutto d'un pezzo: la curva morbida che passa per i punti (spalla, gomito, polso…), con i raggi in mezzo. n: quante
+     * sezioni tra un punto e l'altro; gomiti e polsi vengono tondi e non c'è niente da incollare. Le altre opzioni: vedi arto */
+    membro(punti, raggi, o) { o = o || {}; const n = o.n || 3, c = new T.CatmullRomCurve3(punti.map((p) => new T.Vector3(...p)), false, 'centripetal'), m = punti.length - 1, P = [], R = [], r = (i) => { const q = Array.isArray(raggi) ? raggi[i] : raggi; return Array.isArray(q) ? q : [q, q]; };
+      for (let i = 0; i <= m * n; i++) { const j = Math.min(m - 1, Math.floor(i / n)), e = i / n - j, f = e * e * (3 - 2 * e), a = r(j), b = r(j + 1); P.push(c.getPoint(i / (m * n)).toArray()); R.push([M.lerp(a[0], b[0], f), M.lerp(a[1], b[1], f), M.lerp(a[2] || 0, b[2] || 0, f)]); } return this.arto(P, R, o); }
+    /* una mano intera, attaccata al polso. o.polso: dov'è; o.verso: dove puntano le dita; o.dorso: da che parte guarda il dorso; o.s: lunga
+     * quanto il palmo; o.lato: 1 o −1, da che parte sta il pollice. Il palmo entra nell'avambraccio e le dita entrano nel palmo: niente fessure.
+     * Dentro: x verso il pollice, y verso il dorso, z verso le dita, il palmo lungo 1.
+     * o.dita: quattro voci (indice → mignolo), ognuna una chiusura (0 dritta, 1 pugno) oppure i punti [x,y,z] dalla nocca alla punta;
+     * o.pollice: una chiusura o i punti; o.apre: quanto si allargano; o.grosse: spessore delle dita; o.t, o.tDita, o.unghie (tono), o.lati.
+     * o.finite(k, dita): per aggiungere anelli, cuciture, nocche; dita[i] = { p: punti, r: raggi }, l'ultimo è il pollice */
+    mano(o) {
+      const V = (p) => new T.Vector3(...p), z = V(o.verso).normalize(), x0 = new T.Vector3().crossVectors(V(o.dorso), z).normalize(), y = new T.Vector3().crossVectors(z, x0), l = o.lato || 1, e = new T.Euler().setFromRotationMatrix(new T.Matrix4().makeBasis(x0, y, z), 'YXZ'), s = o.s || 1, g = o.grosse || 1, t = o.t || 'carta/tinta', nd = o.lati || 6;
+      return this.gruppo({ x: o.polso[0], y: o.polso[1], z: o.polso[2], rx: e.x, ry: e.y, rz: e.z, s }, () => {
+        const w = o.largo || 1, dita = [];
+        this.arto([[0, 0, -0.42], [0, 0, -0.05], [l * 0.02, 0.01, 0.3], [l * 0.01, 0.01, 0.72], [0, 0, 1.02]], [[0.25 * w, 0.2], [0.27 * w, 0.2], [0.43 * w, 0.23], [0.51 * w, 0.2], [0.47 * w, 0.13]], { t, lati: 10, fase: 0, su: [0, 1, 0] });
+        const NX = [0.36, 0.12, -0.125, -0.355], NZ = [0.94, 1.02, 0.98, 0.86], LU = [0.94, 1.06, 0.98, 0.76], R = [0.135, 0.142, 0.136, 0.118];
+        const dito = (p, r) => { // sezioni più fitte alle giunture: la piega resta piena anche a pugno chiuso
+          const P = [], Q = []; p.forEach((q, i) => { if (!i || i === p.length - 1) { P.push(q); Q.push(r[i]); return; } const a = p[i - 1], b = p[i + 1], k = 0.2; P.push(q.map((v, j) => v + (a[j] - v) * k), q.map((v, j) => v + (b[j] - v) * k)); Q.push(r[i], r[i] * 0.97); });
+          const n = p.length, a = p[n - 1], b = p[n - 2], d = V(a).sub(V(b)).normalize(); P.push(V(a).addScaledVector(d, r[n - 1] * 0.55).toArray()); Q.push(r[n - 1] * 0.5); this.arto(P, Q, { t: o.tDita || t, lati: nd, su: [0, 1, 0] });
+          if (o.unghie) { const su = V([0, 1, 0]).addScaledVector(d, -d.y); if (su.lengthSq() < 0.01) su.set(0, 0, -1).addScaledVector(d, d.z); su.normalize(); const c = V(a).addScaledVector(d, -r[n - 1] * 0.2).addScaledVector(su, r[n - 1] * 0.62); this.arto([c.clone().addScaledVector(d, -r[n - 1] * 0.5).toArray(), c.clone().addScaledVector(d, r[n - 1] * 0.6).toArray(), c.clone().addScaledVector(d, r[n - 1] * (o.artigli || 1)).toArray()], [[r[n - 1] * 0.62, r[n - 1] * 0.4], [r[n - 1] * 0.6, r[n - 1] * 0.36], [r[n - 1] * 0.2, r[n - 1] * 0.1]], { t: o.unghie, lati: 5, su: su.toArray(), linea: 0.6 }); }
+          dita.push({ p, r }); };
+        for (let i = 0; i < 4; i++) { const r = [1.02, 1.08, 1.04, 0.92, 0.8].map((q) => q * R[i] * g), d = (o.dita || [])[i], x = NX[i] * l * w, base = [x * 0.94, -0.01, NZ[i] - 0.3];
+          if (Array.isArray(d)) { dito([base, ...d], [base, ...d].map((_, j) => r[Math.min(4, j)])); continue; }
+          const c = d || 0, a = [0.12 + c * 1.35, c * 1.6, c * 1.15], ap = (o.apre != null ? o.apre : 0.16) * (1 - c * 0.7) * (1.5 - i) * l, p = [base, [x, 0.02, NZ[i]]]; let g0 = 0, q = p[1]; for (let j = 0; j < 3; j++) { g0 += a[j]; const h = LU[i] * [0.45, 0.31, 0.24][j], f = Math.cos(g0) * h; q = [q[0] + Math.sin(ap) * f, q[1] - Math.sin(g0) * h, q[2] + Math.cos(ap) * f]; p.push(q); } dito(p, r); }
+        const c = Array.isArray(o.pollice) ? 0 : o.pollice || 0, po = Array.isArray(o.pollice) ? o.pollice : [[l * 0.52 * w, -0.1 - c * 0.12, 0.46], [l * (0.72 - c * 0.42), -0.18 - c * 0.24, 0.82], [l * (0.76 - c * 0.78), -0.24 - c * 0.32, 1.12 - c * 0.12]];
+        dito([[l * 0.12, -0.03, 0.08], ...po], [0.17, 0.185, 0.155, 0.125, 0.11].map((q) => q * g)); if (o.finite) o.finite(this, dita);
+      });
     }
     /* una figura affettata: profilo [[y, rx, rz, cx, cz], …] dal basso in alto, tagliato in n lastre staccate. o.pieno: quanta
      * parte del passo è lastra (0–1); o.tono(i, e): tono di ogni lastra, e: quota da 0 a 1 */
@@ -208,6 +243,7 @@
       const g = new T.BufferGeometry(), n = this.P.length / 3; const i8 = (a, w) => { const o = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) o[i * 4 + j] = Math.round(a[i * 3 + j] * 127); if (w) for (let i = 0; i < n; i++) o[i * 4 + 3] = w[i]; return o; };
       g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.P), 3)); g.setAttribute('normal', new T.BufferAttribute(i8(this.N), 4, true)); g.setAttribute('aLiscia', new T.BufferAttribute(i8(this.L, this.Ma), 4, true));
       g.setAttribute('aTono', new T.BufferAttribute(new Float32Array(this.To), 4)); g.setAttribute('aPerno', new T.BufferAttribute(new Float32Array(this.Pe), 4)); g.setAttribute('aMoto', new T.BufferAttribute(new Float32Array(this.Mo), 4));
+      if (this.pezzi) { g.userData.pezzi = this.pezzi; this.pezzi = null; }
       this.P = this.N = this.L = this.Ma = this.To = this.Pe = this.Mo = []; return g;
     }
   }
