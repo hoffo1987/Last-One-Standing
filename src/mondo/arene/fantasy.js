@@ -1,300 +1,180 @@
-/* Scenario «fantasy»: il regno spezzato sotto la luna. Dietro il picco nero con il drago morto arrotolato attorno, al centro
- * il lago con la mano che regge la spada, davanti la torre rotta, il cerchio di spade e le fauci della miniera.
- * 0 Torre in rovina · 1 Foresta elfica · 2 Lago nebbioso · 3 Miniere · 4 Palude stregata · 5 Picco del drago · 6 Altare delle armi */
+/* Last One Standing — Reame Incantato (src/mondo/arene/fantasy.js).
+ * Il colosso: un drago vivo, lungo come tutto il mondo. Il corpo gira sotto l'isola e la stringe: davanti riemerge in un'ansa, a
+ * destra sbuca la coda, dietro si alza il collo e la testa cornuta scruta la Torre. Con un artiglio tiene la guglia del Picco.
+ * Il drago è nero con ventre, corna e denti di carta. Davanti, ogni zona è una cosa sola, enorme. */
 (function (G) {
   'use strict';
-  const M = G.LOS_MONDO; if (!M || !M.arena) return;
-  const { sin, cos, PI } = Math;
-  /* una spada gigante: la punta è a y = 0 (piantata: si affonda con y negativo), l'elsa in alto */
-  const spada = (k, h, o) => k.oggetto(o, () => { const w = h * 0.064, g = h * 0.72;
-    k.sagoma([[0, 0], [w * 0.8, h * 0.1], [w, g], [-w, g], [-w * 0.8, h * 0.1]], w * 0.5, { t: o.lama || 'carta/chiaro' });
-    k.box(w * 0.34, g - h * 0.16, w * 0.56, { y: h * 0.14, t: o.sguscio || 'chiaro/tinta', linea: 0, luce: o.luce || 0 });
-    k.sagoma([[-w * 2.6, g], [w * 2.6, g], [w * 3.6, g - w * 1.2], [w * 3.2, g + w * 0.9], [-w * 3.2, g + w * 0.9], [-w * 3.6, g - w * 1.2]], w * 0.9, { t: 'nero' });
-    k.prisma(6, w * 0.5, w * 0.42, h * 0.19, { y: g + w * 0.9, t: o.manico || 'tinta/nero' });
-    k.prisma(4, 0, w * 0.95, w * 0.9, { y: g + w * 0.9 + h * 0.19, t: 'nero' }); k.prisma(4, w * 0.95, 0, w * 1.1, { y: g + w * 1.8 + h * 0.19, t: 'nero' });
-  });
-  /* un cristallo: fusto a sei lati con la punta */
-  const cristallo = (k, h, r, o) => k.gruppo(o, () => { k.prisma(6, r * 0.8, r, h * 0.72, {}); k.prisma(6, r, 0, h * 0.28, { y: h * 0.72 }); });
-  /* i conci: pietre che sporgono a file sfalsate dalle otto facce di un fusto che si stringe (r0 sotto, r1 sopra) */
-  const conci = (k, r0, r1, y0, h, righe, seme) => { for (let j = 0; j < righe; j++) for (let i = 0; i < 8; i++) { const q = (i * 7 + j * 5 + seme) % 11; if (q > 5) continue; const e = (j + 0.5) / righe, r = M.lerp(r0, r1, e) * 0.924, lw = r * 0.83, hh = (h / righe) * 0.62;
-    k.gruppo({ ry: ((i + 0.5) / 8) * PI * 2 }, () => k.box(lw * (q % 2 ? 0.5 : 0.36), hh, 0.2, { x: ((q % 3) - 1) * lw * 0.24, y: y0 + e * h - hh / 2, z: r - 0.07, t: q % 3 ? 'chiaro/scuro' : 'carta/tinta', linea: 0.7 })); } };
-  /* una finestra ad arco accesa, con cornice e davanzale: sta sulla faccia a distanza d dall'asse */
-  const finestra = (k, y, d) => { k.sagoma([[-0.46, 0], [0.46, 0], [0.46, 0.8], [0, 1.45], [-0.46, 0.8]], 0.12, { y: y - 0.1, z: d - 0.06, t: 'chiaro/scuro' }); k.sagoma([[-0.3, 0], [0.3, 0], [0.3, 0.75], [0, 1.2], [-0.3, 0.75]], 0.16, { y, z: d - 0.02, t: 'nero', linea: 0, luce: 1 }); k.box(1.1, 0.14, 0.3, { y: y - 0.22, z: d, t: 'nero' }); };
-  /* la riva del lago, in pianta (serve a chi costruisce e all'acqua) */
-  const RIVA = [[-6.2, -3.2], [-6.3, 2.6], [-4.2, 5.6], [-1.6, 5.2], [-0.6, 2.6], [0.4, -0.2], [3.6, -1.8], [5.4, -3.6], [3, -5.8], [-1.6, -7], [-4.8, -5.8]];
-  const inAcqua = (x, y) => { let c = false; for (let i = 0, j = RIVA.length - 1; i < RIVA.length; j = i++) { const a = RIVA[i], b = RIVA[j]; if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-  /* un albero colossale: tronco che si avvita, radici a zampa, chioma a palchi taglienti come ombrelli impilati */
-  const colosso = (k, h, r, o) => k.oggetto(o, () => { const q = k.rnd, P = [], R = [], n = 8, f = q() * 6, toni = o.toni || ['tinta/scuro', 'chiaro/tinta', 'tinta/nero'], np = o.palchi || 4;
-    for (let i = 0; i <= n; i++) { const e = i / n; P.push([sin(e * 5 + f) * r * 0.9 * sin(e * PI), e * h * 0.84, cos(e * 4 + f) * r * 0.9 * sin(e * PI)]); R.push(r * (1 - e * 0.74) * (i ? 1 : 1.6)); }
-    k.tubo(P, R, { lati: 6, t: 'nero' });
-    for (let i = 0; i < 5; i++) { const a = f + i * 1.26, l = r * q.tra(2, 3.1); k.tubo([[sin(a) * r * 0.5, r * 1.5, cos(a) * r * 0.5], [sin(a) * l * 0.6, r * 0.7, cos(a) * l * 0.6], [sin(a + 0.3) * l, -0.1, cos(a + 0.3) * l]], [r * 0.45, r * 0.32, r * 0.1], { lati: 4, t: 'nero' }); }
-    for (let j = 0; j < np; j++) { const e = j / (np - 1 || 1), y = h * (0.5 + e * 0.36), c = P[Math.min(n, Math.round((y / (h * 0.84)) * n))], rr = h * (0.25 - e * 0.13), a = f + j * 2.3, d = rr * (j ? 0.3 : 0.12);
-      k.gruppo({ x: c[0] + sin(a) * d, y, z: c[2] + cos(a) * d, ry: q() * 6, rz: q.tra(-0.09, 0.09), vento: 0.35 }, () => { k.prisma(7, rr * 0.3, rr, h * 0.04, { t: 'nero' }); k.prisma(7, rr, rr * 0.42, h * 0.055, { y: h * 0.04, t: toni[j % 3] });
-        if (j < np - 1) for (let l = 0; l < 3; l++) { const b = l * 2.1 + j; k.tubo([[sin(b) * rr * 0.86, 0.1, cos(b) * rr * 0.86], [sin(b) * rr * 0.86, -h * 0.06, cos(b) * rr * 0.86]], 0.03, { lati: 3, t: 'nero', linea: 0.5 }); k.prisma(4, 0.16, 0.22, 0.42, { x: sin(b) * rr * 0.86, y: -h * 0.06 - 0.42, z: cos(b) * rr * 0.86, t: 'carta', luce: 1 }); } }); }
-    k.prisma(6, h * 0.05, 0, h * 0.14, { x: P[n][0], y: h * 0.9, z: P[n][2], t: toni[0] });
-  });
-  /* una casetta sull'albero: pedana, capanna tonda, tetto a punta troppo lungo, lanterna appesa */
-  const nido = (k, s, o) => k.gruppo(o, () => {
-    k.prisma(7, s * 1.25, s * 1.4, s * 0.16, { t: 'nero' }); k.prisma(7, s * 0.8, s * 0.9, s * 0.95, { y: s * 0.16, t: 'carta/chiaro' });
-    k.tubo([[0, s * 1.05, 0], [0, s * 1.9, 0], [s * 0.2, s * 2.9, 0], [s * 0.55, s * 3.5, 0]], [s * 1.25, s * 0.6, s * 0.22, 0.02], { lati: 7, t: 'tinta/nero' });
-    k.box(s * 0.34, s * 0.5, 0.1, { y: s * 0.36, z: s * 0.82, t: 'nero', linea: 0, luce: 1 }); k.gruppo({ ry: 2 }, () => k.box(s * 0.3, s * 0.36, 0.1, { y: s * 0.5, z: s * 0.82, t: 'nero', linea: 0, luce: 1 }));
-    k.tubo([[s * 1.15, s * 0.1, s * 0.5], [s * 1.15, -s * 0.7, s * 0.5]], 0.03, { lati: 3, t: 'nero', linea: 0.6 }); k.prisma(5, s * 0.16, s * 0.22, s * 0.4, { x: s * 1.15, y: -s * 1.1, z: s * 0.5, t: 'carta', luce: 1 });
-  });
+  const M = G.LOS_MONDO; if (!M || !M.T) return;
+  const T = M.T, AZ = 0.62, PI = Math.PI, SQUAMA = 'scuro/nero', OSSO = 'carta/chiaro', VENTRE = 'carta/chiaro';
+  // il drago si disegna nel riquadro della camera di base: x a destra, y in alto, z verso chi guarda. W porta un punto nel mondo
+  const W = (x, y, z) => ({ x: x * Math.cos(AZ) + z * Math.sin(AZ), y, z: -x * Math.sin(AZ) + z * Math.cos(AZ) });
+  const V = (a) => new T.Vector3(...a);
+
+  /* un tratto di serpente: pts punti di passaggio, raggi e dorso (da che parte sta la cresta) per ogni punto.
+   * o: n sezioni, lama quanto sono alte le lame della cresta (0: niente), passo ogni quante sezioni, ventre false per niente piastre */
+  function serpe(k, pts, raggi, dorso, o) {
+    o = o || {}; const n = o.n || 24, m = pts.length - 1, c = new T.CatmullRomCurve3(pts.map(V), false, 'centripetal'), P = [], R = [], D = [], Q = [];
+    for (let i = 0; i <= n; i++) { const t = i / n, g = Math.min(m - 1, Math.floor(t * m)), f = t * m - g; P.push(c.getPoint(t)); R.push(M.lerp(raggi[g], raggi[g + 1], f)); D.push(V(dorso[g]).lerp(V(dorso[g + 1]), f)); }
+    for (let i = 0; i <= n; i++) { const t = P[Math.min(n, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize(); D[i].addScaledVector(t, -D[i].dot(t)).normalize(); Q.push({ t, l: new T.Vector3().crossVectors(D[i], t) }); }
+    pezzi(k, P, R, D, Q, o); return { P, R, D, Q };
+  }
+  // un'ansa chiusa: una ruota di corpo che, girando di una piastra, sembra scorrere
+  function ansa(k, r, sp, n, o) {
+    const P = [], R = [], D = [], Q = []; for (let i = 0; i <= n; i++) { const a = (i / n) * PI * 2, d = V([Math.sin(a), Math.cos(a), 0]); P.push(d.clone().multiplyScalar(r)); R.push(sp); D.push(d); const t = V([Math.cos(a), -Math.sin(a), 0]); Q.push({ t, l: new T.Vector3().crossVectors(d, t) }); }
+    pezzi(k, P, R, D, Q, o || {});
+  }
+  function pezzi(k, P, R, D, Q, o) {
+    const n = P.length - 1, pt = (i, a, q) => P[i].clone().addScaledVector(Q[i].l, Math.cos(a) * R[i] * q * 0.92).addScaledVector(D[i], Math.sin(a) * R[i] * q * (Math.sin(a) > 0 ? 1.12 : 0.96)).toArray();
+    k.pelle(P.map((_, i) => Array.from({ length: 9 }, (_, j) => pt(i, PI / 2 + (j / 9) * PI * 2, 1))), { t: o.t || SQUAMA });
+    if (o.ventre !== false) for (let i = 0; i < n; i++) { const an = []; for (let j = 0; j <= 4; j++) { const a = -PI / 2 + (j / 2 - 1) * 0.82; an.push([pt(i, a, 0.86), pt(i, a, 1.02), pt(i + 1, a, 1.15), pt(i + 1, a, 0.86)]); } k.pelle(an, { t: VENTRE, linea: 0.8 }); }
+    // le scaglie sul fianco: rombi staccati, sui due lati
+    for (let i = 1; i < n; i += 2) for (const l of [PI - 0.42, 0.42]) { const u = [P[i - 1], P[i + 1]].map((p) => P[i].clone().lerp(p, 0.72).addScaledVector(Q[i].l, Math.cos(l) * R[i] * 0.9).addScaledVector(D[i], Math.sin(l) * R[i] * 1.05).toArray()), g = (d, q) => pt(i, l + d, q);
+      k.pelle([[u[0], u[0], u[0], u[0]], [g(0.25, 1.02), g(0, 1.09), g(-0.25, 1.02), g(0, 0.9)], [u[1], u[1], u[1], u[1]]], { t: 'tinta/scuro', linea: 0.6 }); }
+    const passo = o.passo || 2, L = o.lama != null ? o.lama : 1.1;
+    if (L) for (let i = 1; i < n; i += passo) { const r = R[i], b = P[i].clone().addScaledVector(D[i], r * 0.8), s = P[i].distanceTo(P[i + 1]) * passo; const h = L * r;
+      k.arto([b.toArray(), b.clone().addScaledVector(D[i], h * 0.6).addScaledVector(Q[i].t, -h * 0.12 * (o.verso || 1)).toArray(), b.clone().addScaledVector(D[i], h * 1.25).addScaledVector(Q[i].t, -h * 0.75 * (o.verso || 1)).toArray()], [[r * 0.2, s * 0.44], [r * 0.12, s * 0.3], 0], { t: o.cresta || OSSO, lati: 4, fase: 0, su: Q[i].t.toArray() }); }
+  }
+  // un artiglio: palmo e tre dita davanti, una dietro, che si chiudono verso il basso attorno a qualcosa di raggio q
+  function artiglio(k, q) {
+    k.arto([[0, 1.2, -q - 2.2], [0, 1.7, -q * 0.4], [0, 1, q * 0.7]], [[1.3, 1.1], [2, 1.2], [1.9, 0.8]], { t: SQUAMA, lati: 7 });
+    for (const [a, l] of [[-1.25, 0.85], [-0.42, 1.08], [0.4, 1.12], [1.2, 0.9], [3, 0.9]]) { const s = Math.sin(a), c = Math.cos(a), p = (r, y) => [s * r, y, c * r];
+      k.arto([p(q * 0.5, 1.3), p(q + 1.3, 1.5), p(q + 1.6, -0.9 * l), p(q + 0.7, -2.7 * l)], [0.8, 0.8, 0.62, 0.52], { t: SQUAMA, lati: 6 }); k.arto([p(q + 0.7, 1.8), p(q + 1.3, 2.4), p(q + 1, 3.1)], [[0.45, 0.45], [0.26, 0.26], 0], { t: OSSO, lati: 4 });
+      k.arto([p(q + 0.85, -2.2 * l), p(q + 1.15, -3.9 * l), p(q - 0.1, -6.2 * l)], [[0.66, 0.66], [0.52, 0.56], 0], { t: OSSO, lati: 5 }); }
+  }
+  // un'ala piegata: dal polso partono le lame; tra una e l'altra la membrana, tagliata dentro
+  function ala(k, polso, punte, spalla, gomito) {
+    const [x, y] = polso, f = (p, q, e) => [M.lerp(p[0], q[0], e), M.lerp(p[1], q[1], e)];
+    for (let i = 0; i < punte.length - 1; i++) { const a = punte[i], b = punte[i + 1], m = f(f(a, b, 0.5), polso, 0.3); k.sagoma([[x, y], a, f(f(a, b, 0.22), polso, 0.17), m, f(f(a, b, 0.78), polso, 0.14), b], 0.4, { z: -i * 0.5, t: i % 2 ? 'nero' : SQUAMA }); }
+    punte.forEach((p, i) => k.arto([[x, y, 0.3 - i * 0.4], [M.lerp(x, p[0], 0.55), M.lerp(y, p[1], 0.55) + 0.8, 0.5 - i * 0.4], [p[0] + (p[0] - x) * 0.09, p[1] + (p[1] - y) * 0.09, 0.2 - i * 0.4]], [0.75, 0.5, 0], { t: 'nero', lati: 5 }));
+    k.arto([spalla, gomito, [x, y, 0.4], [x + (x - gomito[0]) * 0.2, y + 3.4, 0.6]], [2, 1.5, 1.1, 0], { t: 'nero', lati: 6 });
+  }
 
   M.arena('fantasy', {
-    terra: 'chiaro/scuro', bordo: 'carta/tinta', fianco: 'scuro/nero', fianco2: 'tinta/scuro', sentiero: 'nero', ponte: 'carta/scuro',
-    cielo: { disco: [0.3, 0.24, 0.3], disegno: 'fasce' }, sole: [0.5, 0.6, 0.42], luna: [-0.42, 0.55, 0.5],
-    pose: { base: { o: [0, 2.4, 0], r: 98, az: 0.62, el: 0.56, fov: 30, asp: 1.32 } },
+    terra: 'scuro/nero', bordo: 'carta/chiaro', fianco: 'nero', fianco2: 'scuro/nero', sentiero: 'carta', ponte: 'carta/scuro', segno: 'carta', bandiere: ['tinta/nero', 'carta/chiaro'], linea: 2.2,
+    cielo: { dipinto: null, disegno: 'fasce', disco: [0.03, 0.17, 0.35] }, sole: [0.72, 0.55, 0.28], luna: [-0.35, 0.6, 0.62],
+    pose: { base: { o: [-4.3, 5.6, -6.1], r: 113.5, az: AZ, el: 0.42, fov: 30, asp: 1.36 }, bassa: { o: [-3, 5, -4], r: 90, az: 0.44, el: 0.22, fov: 30, asp: 1.3 }, alta: { o: [-1, 0, -2], r: 100, az: AZ, el: 0.95, fov: 30, asp: 1.2 } },
     zone: [
-      { alta: -0.8, terra: 'carta/chiaro', bordo: 'carta/chiaro', piazza: [0.6, 6.6, 3.2], cartello: 5, distanza: 40 },
-      { alta: 2.8, terra: 'tinta/scuro', bordo: 'chiaro/tinta', fianco: 'tinta/scuro', fianco2: 'scuro/nero', piazza: [0.8, 5.4, 3], distanza: 40 },
-      { alta: 0.9, terra: 'carta/chiaro', bordo: 'carta/chiaro', peso: 36, piazza: [2.3, 2.3, 2.6], distanza: 40 },
-      { alta: 0.5, terra: 'scuro/nero', bordo: 'chiaro/tinta', segno: 'chiaro', piazza: [1.6, 4.6, 3], distanza: 38 },
-      { alta: 4, terra: 'nero', bordo: 'chiaro/tinta', segno: 'chiaro', piazza: [1.2, 2.2, 3], distanza: 38 },
-      { alta: 6, terra: 'chiaro/tinta', bordo: 'carta/chiaro', piazza: [1.4, 2.4, 2.8], cartello: 5.4, distanza: 46, sguardo: 0.36 },
-      { alta: -1.6, terra: 'scuro/nero', bordo: 'chiaro/tinta', segno: 'chiaro', piazza: [4.4, 3.6, 3], distanza: 38 },
+      { alta: -0.6, terra: 'carta/chiaro', segno: 'nero', bordo: 'tinta/nero', piazza: [1.6, 3.4, 3.1], sguardo: 0.34, distanza: 40 },    // Torre in rovina
+      { alta: 2.2, terra: 'scuro/nero', piazza: [2.6, 1, 2.9], sguardo: 0.36, distanza: 38, lato: -0.95 },                                              // Foresta elfica
+      { alta: -0.8, terra: 'nero', piazza: [1.4, 1.4, 2.7], sguardo: 0.42, distanza: 36 },                                                 // Lago nebbioso
+      { alta: 1.4, terra: 'nero', piazza: [-1.2, 1.2, 2.9], sguardo: 0.34, distanza: 38 },                                                 // Miniere
+      { alta: 3.4, terra: 'carta/scuro', segno: 'nero', piazza: [1.6, -1.6, 2.9], sguardo: 0.4, distanza: 38, lato: -0.18 },                              // Palude stregata
+      { alta: 4.4, terra: 'tinta/nero', segno: 'nero', piazza: [0, 1.4, 3], sguardo: 0.4, distanza: 40, lato: -0.42 },                                 // Picco del drago
+      { alta: 0, terra: 'tinta/scuro', segno: 'nero', piazza: [2, 1, 3], sguardo: 0.36, distanza: 38 },                                    // Altare delle armi
     ],
     costruisci(k, A) {
-      /* 0 · la torre in rovina, su una lastra di carta: fusto di conci con contrafforti, finestre ad arco accese e una scala
-       * a chiocciola che gli gira attorno; spezzata di sbieco, la cima galleggia storta sopra al troncone (è in vivo) con i
-       * mattoni sospesi in mezzo, e la scala continua da sola nel vuoto */
+      const qui = (x, z, o, fn) => k.oggetto(Object.assign({ x: x * Math.cos(AZ) + z * Math.sin(AZ), z: -x * Math.sin(AZ) + z * Math.cos(AZ), ry: AZ }, o), fn);   // x, z visti dalla camera
+      // TORRE IN ROVINA — tagliata in verticale come una casa di bambola: dentro gira la scala
       A.zona(0, (z) => {
-        z.segni({ n: 46, r: 14, t: 'chiaro', verso: 0.9, lungo: 0.9 }); z.segni({ n: 14, r: 14, t: 'tinta', verso: 0.9, lungo: 0.5, largo: 0.06 });
-        k.chiazza(4.2, { x: 6.6, z: 2.6, t: 'chiaro/tinta', lati: 13 });
-        const rT = (y) => M.lerp(2.6, 2.1, M.clamp((y - 1.4) / 6.6, 0, 1));
-        k.oggetto({ x: 6.6, z: 2.6, rz: -0.05, ry: 0.5, rit: 0.5 }, () => {
-          k.prisma(8, 3.3, 3, 0.9, { t: 'nero' }); k.prisma(8, 2.9, 2.72, 0.5, { y: 0.9, t: 'chiaro/scuro' });
-          k.prisma(8, 2.6, 2.1, 6.6, { y: 1.4, t: 'carta/scuro' }); conci(k, 2.6, 2.1, 1.4, 6.6, 9, 0);
-          [3.8, 6.1].forEach((y) => k.prisma(8, rT(y) + 0.14, rT(y) + 0.1, 0.22, { y, t: 'nero', linea: 0.6 }));
-          // i contrafforti: quattro speroni a gradoni
-          for (let i = 0; i < 4; i++) k.gruppo({ ry: ((i * 2 + 1.5) / 8) * PI * 2 - PI / 2 }, () => { k.sagoma([[2.1, 0], [3.9, 0], [3.8, 0.9], [3, 2.7], [2.85, 4.4], [2.1, 5.1]], 0.8, { t: 'chiaro/scuro' }); k.box(0.9, 0.24, 0.95, { x: 3.45, y: 0.9, rz: -0.2, t: 'nero', linea: 0.6 }); k.box(0.5, 0.2, 0.95, { x: 2.75, y: 4.55, rz: -0.6, t: 'nero', linea: 0.6 }); });
-          // la porta con i suoi gradini, le finestre accese che salgono a spirale
-          k.gruppo({ ry: (6.5 / 8) * PI * 2 }, () => { k.scala(1.4, 1.4, 1.7, 5, { z: 3.15, t: 'chiaro/scuro' }); k.sagoma([[-0.5, 0], [0.5, 0], [0.5, 1.2], [0, 1.9], [-0.5, 1.2]], 0.2, { y: 1.4, z: 2.36, t: 'nero', linea: 0, luce: 0.6 }); k.arco(1, 1.75, 0.2, { y: 1.4, z: 2.42, prof: 0.24, t: 'chiaro/scuro' }); });
-          [[0, 2.5], [2, 3.4], [4, 4.5], [6, 4.4], [2, 6.2], [0, 6]].forEach(([f, y]) => k.gruppo({ ry: ((f + 0.5) / 8) * PI * 2 }, () => finestra(k, y, rT(y + 0.6) * 0.924)));
-          // la chiocciola: gradini a sbalzo e corrimano nero
-          const riga = []; for (let i = 0; i < 28; i++) { const a = 0.6 + i * 0.26, y = 0.9 + i * 0.235, q = rT(y) * 0.96 + 0.6;
-            k.box(1.3, 0.15, 0.62, { x: sin(a) * q, z: cos(a) * q, y, ry: a - PI / 2, t: i % 2 ? 'chiaro/scuro' : 'carta/scuro', linea: 0.7 }); riga.push([sin(a) * (q + 0.58), y + 1, cos(a) * (q + 0.58)]);
-            if (i % 3 === 0) k.box(0.08, 0.95, 0.08, { x: sin(a) * (q + 0.58), z: cos(a) * (q + 0.58), y: y + 0.1, t: 'nero', linea: 0 }); }
-          k.tubo(riga, 0.06, { lati: 3, t: 'nero', linea: 0.6 });
-          // lo spacco: di sbieco, alto da una parte e raso dall'altra
-          [3.2, 2.3, 1.2, 0.4, 0, 0.5, 1.5, 2.6].forEach((h, i) => { if (h) k.gruppo({ ry: ((i + 0.5) / 8) * PI * 2 + 1 }, () => k.tronco(1.6, 0.4, i % 2 ? 0.2 : 0.8, 0.3, h, { y: 8, z: 1.8, t: i % 2 ? 'carta/scuro' : 'chiaro/scuro' })); });
-          k.prisma(8, 2.1, 2.1, 0.08, { y: 8, t: 'nero', linea: 0 });
-          // i gradini che restano per aria: sempre più staccati, sempre più storti
-          for (let i = 0; i < 8; i++) { const a = 0.6 + 28 * 0.26 + i * 0.42, y = 7.7 + i * 0.5, q = 2.75 + i * 0.2; k.box(1.25 - i * 0.04, 0.15, 0.6, { x: sin(a) * q, z: cos(a) * q, y, ry: a - PI / 2 + i * 0.07, rz: ((i % 3) - 1) * i * 0.05, rx: i * 0.03, t: i % 2 ? 'chiaro/scuro' : 'carta/scuro' }); }
-        });
-        // quel che resta del recinto e i rocchi caduti dalla spaccatura
-        k.muro([[3.4, -3.6], [5.6, -4.4]], 1.5, 0.6, { merli: true, t: 'chiaro/scuro' }); k.muro([[0.4, -5.6], [-2.4, -4.8]], 1.2, 0.6, { merli: true, t: 'chiaro/scuro' }); k.muro([[-5.2, 0.6], [-5.8, 3]], 0.9, 0.6, { merli: true, t: 'chiaro/scuro' });
-        z.semina({ n: 12, r: 9, x: 2, z: 0, passo: 1.4, evita: [[6.6, 2.6, 4.4]] }, (x, y, i, r) => k.oggetto({ x, z: y, ry: r() * 3, rx: r.tra(-0.3, 0.3), rz: r.tra(-0.3, 0.3) }, () => (i % 3 ? k.box(r.tra(0.5, 1.1), r.tra(0.4, 0.7), r.tra(0.5, 1), { t: i % 2 ? 'chiaro/scuro' : 'nero' }) : k.prisma(8, 0.5, 0.45, r.tra(0.6, 1.4), { rx: 1.4, y: 0.4, t: 'chiaro/tinta' }))));
-        k.bandiera(3.6, { x: -4.8, z: 4.6, t: 'tinta/scuro' });
+        qui(-1.6, -3.6, { rz: 0.05 }, () => { const alte = [4.6, 6.4, 8.2, 9.2, 10.4, 10, 8.6, 9.4, 7, 5.2], n = alte.length, da = 4.4 / n, a0 = PI - 1.95;
+          alte.forEach((h, i) => { const a = a0 + i * da, b = a + da, m = (a + b) / 2, muro = (R, r, t, q) => k.estrudi([[Math.sin(a) * R, Math.cos(a) * R], [Math.sin(b) * R, Math.cos(b) * R], [Math.sin(b) * r, Math.cos(b) * r], [Math.sin(a) * r, Math.cos(a) * r]], h - q, { t, linea: q ? 0 : 1 }); muro(3.2, 2.7, 'scuro/nero', 0.3); muro(2.72, 2.6, 'tinta/tinta', 0.3); k.gruppo({ y: h - 0.32 }, () => k.estrudi([[Math.sin(a) * 3.3, Math.cos(a) * 3.3], [Math.sin(b) * 3.3, Math.cos(b) * 3.3], [Math.sin(b) * 2.55, Math.cos(b) * 2.55], [Math.sin(a) * 2.55, Math.cos(a) * 2.55]], 0.36, { t: 'carta/carta', linea: 0.8 }));
+            if (i % 2 && h > 6) k.box(0.7, 1.6, 0.16, { x: Math.sin(m) * 2.56, z: Math.cos(m) * 2.56, y: 4.6 + (i % 4) * 0.5, ry: m, t: 'nero', linea: 0, luce: 1 }); });
+          for (const [i, h] of [[0, 4.6], [n, 5.2]]) { const a = a0 + i * da; k.box(0.36, h, 0.8, { x: Math.sin(a) * 2.92, z: Math.cos(a) * 2.92, ry: a, t: 'carta/carta' }); }
+          k.prisma(6, 0.4, 0.4, 9.2, { t: 'nero' }); for (let i = 0; i < 17; i++) k.gruppo({ y: 0.3 + i * 0.5, ry: i * 0.5 - 1.9 }, () => k.tronco(0.8, 1.95, 1.2, 1.95, 0.3, { z: 1.1, t: 'carta/carta', linea: 0.9 }));
+          k.prisma(10, 3.9, 3.6, 0.5, { t: 'nero' }); });
+        z.segni({ n: 24, t: 'nero', lungo: 1.3, largo: 0.15 });
       });
-
-      /* 1 · la foresta elfica: tre alberi colossali dai tronchi che si avvitano, casette a punta sui rami, lanterne,
-       * un ponte di corda teso tra due tronchi */
+      // FORESTA ELFICA — un albero solo, immenso: la chioma è un ventaglio di lame, nel tronco porte di luce
       A.zona(1, (z) => {
-        z.segni({ n: 70, r: 14, t: 'nero', lungo: 0.6, largo: 0.07 });
-        colosso(k, 15, 1.2, { x: -2.6, z: -6.4, rit: 0.55, palchi: 5 }); colosso(k, 10.5, 0.95, { x: 1.8, z: -2.6, rit: 0.5, toni: ['chiaro/tinta', 'tinta/scuro', 'tinta/nero'] }); colosso(k, 12.5, 1.05, { x: -4.6, z: 0.6, rit: 0.6, toni: ['tinta/nero', 'tinta/scuro', 'chiaro/tinta'] });
-        nido(k, 1.15, { x: -1.3, y: 4.4, z: -5.3, ry: 0.6 }); nido(k, 0.95, { x: 2.9, y: 3.2, z: -1.8, ry: 0.9 }); nido(k, 1, { x: -3.5, y: 3.8, z: 1.6, ry: 0.3 });
-        // il ponte di corda: assi appese a due funi che fanno la pancia
-        const a = [-0.4, 4.5, -4.5], b = [2.1, 3.3, -2.5]; for (const s of [-0.38, 0.38]) k.tubo(Array.from({ length: 7 }, (_, i) => { const e = i / 6; return [M.lerp(a[0], b[0], e) + s * 0.45, M.lerp(a[1], b[1], e) - sin(e * PI) * 0.8 + 0.75, M.lerp(a[2], b[2], e) - s * 0.9]; }), 0.04, { lati: 3, t: 'nero', linea: 0.6 });
-        for (let i = 0; i <= 10; i++) { const e = i / 10; k.box(0.34, 0.07, 1.05, { x: M.lerp(a[0], b[0], e), y: M.lerp(a[1], b[1], e) - sin(e * PI) * 0.8, z: M.lerp(a[2], b[2], e), ry: 1.1, t: i % 2 ? 'carta/scuro' : 'chiaro/scuro' }); }
-        for (let i = 0; i < 16; i++) { const a = (i / 16) * PI * 2 + 0.1, x = z.piazza[0] + sin(a) * 4, y = z.piazza[1] + cos(a) * 4; if (i % 4 !== 1 && z.dentro(x, y, 0.5)) k.oggetto({ x, z: y }, () => { const s = 0.3 + (i % 3) * 0.08; k.prisma(4, s * 0.2, s * 0.14, s * 1.1, { t: 'carta' }); k.prisma(6, s * 0.9, 0.05, s * 0.6, { y: s * 1.05, t: 'carta/chiaro', luce: 1 }); }); }
-        // sottobosco: funghi giganti e felci, bassi davanti
-        z.semina({ n: 12, r: 12, passo: 1.4, evita: [[-2.6, -6.4, 2.8], [1.8, -2.6, 2.4], [-4.6, 0.6, 2.4]] }, (x, y, i, r) => k.oggetto({ x, z: y, ry: r() * 6 }, () => { const s = r.tra(0.5, 1.1); if (i % 3 === 0) { k.roccia(s * 0.8, { t: 'scuro/nero' }); return; } k.tubo([[0, 0, 0], [s * 0.1, s * 0.6, 0], [0, s * 1.1, 0]], s * 0.13, { lati: 4, t: 'carta/chiaro' }); k.tornito([[s * 0.75, s * 1.05], [s * 0.5, s * 1.4], [0, s * 1.6]], 6, { t: i % 2 ? 'tinta/nero' : 'carta/tinta', luce: i % 2 ? 0 : 0.6 }); k.prisma(6, s * 0.75, s * 0.2, 0.04, { y: s * 1.02, t: 'nero', linea: 0 }); }));
+        qui(-5.4, -3.4, { s: 1.16 }, () => { const t = 'chiaro/scuro';
+          k.arto([[0, -0.4, 0], [0.3, 2.4, 0], [-0.3, 5.6, 0], [0.5, 9, 0], [0.2, 11.4, 0]], [2.9, 1.8, 1.4, 1.3, 0.5], { t, lati: 8, su: [0, 0, 1] });
+          for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.5; k.arto([[Math.sin(a) * 1, 1.5, Math.cos(a) * 1], [Math.sin(a) * 2.8, 0.6, Math.cos(a) * 2.8], [Math.sin(a + 0.2) * 4.4, -0.2, Math.cos(a + 0.2) * 4.4]], [0.9, 0.6, 0.1], { t, lati: 5 }); }
+          for (let g = 0; g < 3; g++) { const n = [9, 7, 5][g]; for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2 + g * 0.5, l = 8.8 - g * 2, y = 8.2 + g * 2.1; k.arto([[Math.sin(a) * 0.4, y + 0.6, Math.cos(a) * 0.4], [Math.sin(a) * l * 0.5, y + 2.4, Math.cos(a) * l * 0.5], [Math.sin(a) * l, y + 0.9 - (i % 2) * 1.2, Math.cos(a) * l]], [[0.8, 0.5], [2.3 - g * 0.3, 0.6], 0], { t: ['tinta/scuro', 'nero/nero', 'tinta/scuro'][g], lati: 4, fase: 0 }); } }
+          for (const s of [-1, 1]) k.arto([[s * 0.6, 4.6, 0.3], [s * 2.2, 6.4, 0.9], [s * 4.4, 8.6, 0.6]], [0.75, 0.6, 0.3], { t, lati: 5 });
+          for (const [a, y, h, r, i] of [[0.15, 0.3, 3.1, 2.62, -0.34], [-0.55, 3.6, 1.7, 1.66, -0.12], [0.5, 4.6, 1.5, 1.52, -0.08]]) k.sagoma([[-0.2, 0], [0.2, 0], [0.22, 0.5], [0.13, 0.8], [0, 1], [-0.13, 0.8], [-0.22, 0.5]].map((v) => [v[0] * h, v[1] * h]), 0.7, { x: Math.sin(a) * r * 0.98, z: Math.cos(a) * r * 0.98, y, ry: a, rx: i, t: 'nero', luce: 1 }); });
+        z.segni({ n: 22, t: 'carta', lungo: 1, largo: 0.12 });
       });
-
-      /* 2 · il lago nebbioso: una lastra larga, riva bianca e acqua nera e ferma; ne esce un braccio di pietra grande come
-       * una casa, bracciale al polso e dita strette attorno a una spada puntata alla luna; cerchi sull'acqua, pietre da guado */
-      A.zona(2, (z) => {
-        k.macchia(RIVA.map(([x, y]) => [(x + 0.8) * 1.08 - 0.8, (y + 0.8) * 1.08 - 0.8]), { t: 'chiaro/tinta', alta: 0.04 }); k.macchia(RIVA, { t: 'nero', alta: 0.07 });
-        const mano = [-1.9, -1.9];
-        k.oggetto({ x: mano[0], z: mano[1], ry: 0.7, rz: 0.08, s: 1.45, rit: 0.5 }, () => {
-          k.tubo([[0.1, -0.5, 0], [0.2, 1.4, 0], [0.05, 2.9, 0]], [1.2, 0.95, 0.85], { lati: 6, t: 'carta/tinta' });
-          // il bracciale: fascia nera, filo chiaro, borchie
-          k.prisma(6, 1.2, 1.14, 0.66, { x: 0.17, y: 0.86, t: 'nero' }); k.prisma(6, 1.27, 1.27, 0.12, { x: 0.17, y: 1.13, t: 'carta', linea: 0, luce: 0.5 });
-          for (let i = 0; i < 6; i++) k.prisma(4, 0.16, 0, 0.3, { x: 0.17 + sin(i * 1.047 + 0.52) * 1.02, y: 1.3, z: cos(i * 1.047 + 0.52) * 1.02, rx: 1.2, ry: i * 1.047 + 0.52, t: 'chiaro/tinta' });
-          k.tronco(1.75, 1.2, 2.15, 1.45, 1.9, { x: 0.05, y: 2.7, t: 'carta/tinta' }); // il palmo
-          // quattro dita a falangi chiuse attorno all'elsa, il pollice di traverso
-          for (let i = 0; i < 4; i++) { const y = 2.95 + i * 0.44, l = i === 3 ? 0.78 : i === 0 ? 0.9 : 1; k.tubo([[1, y, 0.3], [1 * l, y + 0.03, 1.32], [0.12 * l, y, 1.58], [-0.78 * l, y - 0.04, 1.22]], [0.26, 0.25, 0.22, 0.16], { lati: 5, t: i % 2 ? 'carta/chiaro' : 'carta/tinta' }); }
-          k.tubo([[-0.95, 3, 0.1], [-1.25, 3.7, 0.9], [-0.7, 4.5, 1.52], [0.1, 4.8, 1.46]], [0.36, 0.32, 0.26, 0.18], { lati: 5, t: 'carta/chiaro' });
-          // la spada: pomo sotto il pugno, guardia sopra, la lama più alta di tutto, col filo che di notte riluce
-          k.prisma(4, 0, 0.45, 0.45, { y: 1.75, z: 0.85, t: 'nero' }); k.prisma(4, 0.45, 0.3, 0.42, { y: 2.2, z: 0.85, t: 'nero' }); k.prisma(6, 0.3, 0.3, 2.4, { y: 2.6, z: 0.85, t: 'tinta/nero' });
-          k.sagoma([[-1.9, 4.95], [1.9, 4.95], [2.6, 4.4], [2.3, 5.45], [0.5, 5.6], [-0.5, 5.6], [-2.3, 5.45], [-2.6, 4.4]], 0.5, { z: 0.85, t: 'nero' });
-          k.sagoma([[-0.62, 5.6], [0.62, 5.6], [0.5, 10.6], [0, 12.2], [-0.5, 10.6]], 0.26, { z: 0.85, t: 'carta/chiaro' }); k.box(0.2, 4.6, 0.34, { y: 5.7, z: 0.85, t: 'carta', linea: 0, luce: 1 });
-        });
-        // cerchi sull'acqua attorno al polso (solo dove c'è acqua)
-        [2.3, 3.2, 4.1].forEach((r, i) => { for (let a = i * 0.4; a < 6.2; a += 0.52) { const ok = (b) => inAcqua(mano[0] + sin(b) * (r + 0.5), mano[1] + cos(b) * (r + 0.5)); if (ok(a) && ok(a + 0.4) && (i + Math.round(a / 0.52)) % 4) k.corona(r, r + 0.13, a, a + 0.42, { x: mano[0], z: mano[1], t: i % 2 ? 'chiaro' : 'carta', alta: 0.15 }); } });
-        // le pietre del guado: dove i sentieri attraversano il lago
-        const c2 = A.lastre[2].c; [1, 4].forEach((j) => { const v = A.via(2, j); for (let s = 1; s < 11; s++) { const x = M.lerp(v[0][0], v[1][0], s / 11) - c2[0], y = M.lerp(v[0][2], v[1][2], s / 11) - c2[1]; if (inAcqua(x, y)) k.prisma(6, 0.4, 0.48, 0.2, { x, z: y, ry: s * 1.3, t: s % 2 ? 'carta/chiaro' : 'chiaro/tinta' }); } });
-        // sassi sulla riva, canne, la barca tirata in secco
-        z.semina({ n: 9, r: 8, passo: 1.1, margine: 0.5, se: (x, y) => !inAcqua(x * 0.9, y * 0.9) }, (x, y, i, r) => k.roccia(r.tra(0.3, 0.7), { x, z: y, t: i % 2 ? 'nero' : 'chiaro/scuro' }));
-        z.semina({ n: 12, r: 8, passo: 0.8, margine: 0.4, se: (x, y) => !inAcqua(x * 0.9, y * 0.9) }, (x, y, i, r) => k.oggetto({ x, z: y, vento: 1.5 }, () => { for (let j = 0; j < 4; j++) k.cono(0.05, r.tra(0.7, 1.5), { x: sin(j * 2) * 0.15, z: cos(j * 2) * 0.15, rz: (j - 1.5) * 0.1, lati: 3, t: j % 2 ? 'nero' : 'tinta/scuro', linea: 0.5 }); }));
-        k.oggetto({ x: 4.6, z: -0.2, ry: -0.5, rz: 0.1 }, () => { k.sagoma([[-1.2, 0.6], [-0.9, 0], [0.9, 0], [1.3, 0.7]], 0.8, { t: 'tinta/nero' }); k.box(1.7, 0.05, 0.6, { y: 0.48, t: 'nero', linea: 0 }); });
+      // LAGO NEBBIOSO — dall'acqua esce una mano di pietra che regge la luna
+      A.zona(2, () => {
+        qui(-3.4, -2.6, { rz: 0.08, s: 1.14 }, () => { const t = 'carta/scuro';
+          k.arto([[0.4, -1, 0], [0, 2, 0], [0, 3.4, 0.1]], [[1.3, 1.1], [1, 0.85], [1.15, 0.8]], { t, lati: 7, su: [0, 0, 1] });
+          k.arto([[0, 3.2, 0.1], [0, 4.4, 0.2], [0, 5.6, 0.5]], [[1.1, 0.7], [1.6, 0.8], [1.7, 0.6]], { t, lati: 7, su: [0, 0, 1] });
+          for (let i = 0; i < 4; i++) { const x = -1.35 + i * 0.9, l = [0.72, 0.86, 0.9, 0.78][i], a = (i - 1.5) * 0.42; k.arto([[x, 5.2, 0.4], [x + Math.sin(a) * 1.7 * l, 5.2 + 1.6 * l, 0], [x + Math.sin(a) * 3.2 * l, 5.2 + 3 * l, 0.1], [x + Math.sin(a) * 3 * l, 5.2 + 4.4 * l, 0.9]], [0.6, 0.6, 0.5, 0.2], { t, lati: 5 }); }
+          k.arto([[1.2, 3.8, 0.5], [2.7, 4.5, 1.1], [3.5, 5.8, 1.6], [3.4, 7, 2]], [0.75, 0.62, 0.52, 0.2], { t, lati: 5 }); });
       });
-
-      /* 3 · le miniere: la bocca è una testa di pietra con le zanne; ne escono i binari con il carrello, e attorno
-       * crescono cristalli a grappolo più alti delle pedine */
+      // MINIERE — un cristallo gigantesco spaccato in due: nella spaccatura passa il binario
       A.zona(3, (z) => {
-        z.segni({ n: 40, r: 14, t: 'tinta', verso: 0.3, lungo: 0.7 });
-        k.oggetto({ x: 3.2, z: -5.6, ry: 0.42, rit: 0.5 }, () => {
-          k.roccia(4.6, { y: 0.6, z: -3, piatta: 1.25, t: 'tinta/nero' }); k.roccia(3, { x: -3.6, y: 0.2, z: -2.4, piatta: 1.1, t: 'tinta/scuro' }); k.roccia(2.6, { x: 3.8, y: 0.2, z: -2, piatta: 1, t: 'scuro/nero' });
-          k.tronco(1.6, 3, 1.9, 2.6, 3.4, { x: -2.6, z: -0.6, rz: -0.12, t: 'chiaro/scuro' }); k.tronco(1.6, 3, 1.9, 2.6, 3.4, { x: 2.6, z: -0.6, rz: 0.12, t: 'chiaro/scuro' });
-          k.box(4.2, 3.6, 2.4, { z: -1, t: 'nero', linea: 0 });
-          // la mascella di sopra: sporge, alza il muso; sotto, le zanne
-          k.gruppo({ y: 3.2, z: -0.4, rx: -0.2 }, () => {
-            k.tronco(7.6, 4.2, 6, 2.6, 2, { t: 'chiaro/tinta' }); k.tronco(4.6, 2.6, 2.8, 1.4, 1.5, { y: 2, z: -0.2, t: 'chiaro/tinta' });
-            k.cuneo(2.2, 1.2, 1.8, { y: 1.9, z: 1.5, ry: PI, t: 'chiaro/scuro' });
-            for (const s of [-1, 1]) { k.sagoma([[0, 0], [1.5, 0.3], [1.2, 0.8]], 0.3, { x: s * 1.3, y: 0.9, z: 2.05, sx: s, t: 'nero', linea: 0, luce: 1 }); k.tubo([[s * 2.6, 1.6, -0.4], [s * 3.9, 3, -0.8], [s * 4.3, 4.8, -0.4]], [0.6, 0.42, 0.05], { lati: 5, t: 'carta/chiaro' }); }
-            [-2.9, -1.8, -0.6, 0.6, 1.8, 2.9].forEach((x, i) => k.prisma(4, 0, 0.42, i % 5 ? 1.2 : 1.9, { x, y: i % 5 ? -1.2 : -1.9, z: 1.7, t: 'carta/chiaro' }));
-          });
-          k.tronco(7, 2.4, 6.4, 1.6, 0.7, { z: 1.2, t: 'chiaro/tinta' }); [-2.8, -1.7, 1.7, 2.8].forEach((x, i) => k.prisma(4, 0.4, 0, i % 3 ? 1 : 1.5, { x, y: 0.7, z: 1.4, t: 'carta/chiaro' }));
-        });
-        // i binari escono dalla gola e piegano verso il bordo; il carrello è carico di cristalli
-        const bin = [[2.9, -4.4], [2.2, -1.6], [0.2, 0.6], [-2.6, 1.4], [-6.4, 1.7]];
-        k.nastro(bin, 1.5, { t: 'nero', alta: 0.05 }); for (const s of [-0.5, 0.5]) k.nastro(bin.map(([x, y], i) => { const p = bin[Math.max(0, i - 1)], q = bin[Math.min(4, i + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [x + ((q[1] - p[1]) / l) * s, y - ((q[0] - p[0]) / l) * s]; }), 0.14, { t: 'carta', alta: 0.1 });
-        k.oggetto({ x: 0.5, z: 0.4, ry: -0.9 }, () => { k.tronco(1.1, 1.7, 1.5, 2.1, 1, { y: 0.4, t: 'chiaro/scuro' }); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) k.prisma(8, 0.34, 0.34, 0.14, { x: a * 0.62, y: 0.36, z: b * 0.6, rz: PI / 2, t: 'nero' }); k.gruppo({ y: 1.2, t: 'carta/chiaro', luce: 0.7 }, () => { cristallo(k, 1.3, 0.3, { rz: 0.2 }); cristallo(k, 1, 0.26, { x: 0.3, z: 0.4, rz: -0.4 }); cristallo(k, 0.9, 0.24, { x: -0.2, z: -0.5, rx: -0.4 }); }); });
-        // i grappoli
-        const grappolo = (x, y, s, ry) => k.oggetto({ x, z: y, ry, s }, () => { k.roccia(1.1, { t: 'nero', piatta: 0.5 }); k.gruppo({ t: 'carta/chiaro', luce: 0.7 }, () => { cristallo(k, 5.2, 0.62, { rz: 0.1 }); cristallo(k, 3.6, 0.5, { x: 0.5, rz: -0.5, rx: 0.2 }); cristallo(k, 3, 0.44, { x: -0.4, rz: 0.6, rx: -0.2 }); }); k.gruppo({ t: 'chiaro/tinta', luce: 0.5 }, () => { cristallo(k, 2.4, 0.4, { z: 0.5, rx: 0.6 }); cristallo(k, 2, 0.36, { z: -0.5, rx: -0.7, rz: 0.2 }); cristallo(k, 1.3, 0.3, { x: 0.8, z: 0.4, rz: -0.9 }); }); });
-        grappolo(6, 0.6, 1.1, 0.4); grappolo(-2.4, -2.4, 0.8, 2); grappolo(4.6, 8.2, 0.5, 1); grappolo(-0.6, -9.4, 0.7, 3);
-        z.semina({ n: 8, r: 11, passo: 1.4, evita: [[3.2, -5.6, 5.4], [6, 0.6, 2], [0.5, 0.4, 2]] }, (x, y, i, r) => (i % 2 ? k.cassa(r.tra(0.6, 0.9), { x, z: y, ry: r() * 3, t: 'chiaro/scuro' }) : k.oggetto({ x, z: y, ry: r() * 3, t: 'carta/chiaro', luce: 0.6 }, () => cristallo(k, r.tra(0.8, 1.6), 0.24, { rz: r.tra(-0.4, 0.4) }))));
-        k.lampione(2.6, { x: -1.2, z: 3.6, ry: 2 });
+        qui(2.2, -4.4, {}, () => {
+          const mezzo = (s, h) => k.gruppo({ x: s * 1.75, rz: -s * 0.17, ry: s * 0.2 }, () => { k.pelle([[[0, 0, 1.6], [0, 0, -1.8], [s * 2, 0, -1.5], [s * 2.9, 0, 0.2], [s * 1.7, 0, 1.9]], [[0, h * 0.7, 1.9], [0, h * 0.8, -2], [s * 2.2, h * 0.6, -1.7], [s * 3.1, h * 0.52, 0.2], [s * 1.9, h * 0.58, 2.1]], [[s * 0.3, h, 0], [s * 0.3, h, 0], [s * 0.3, h, 0], [s * 0.3, h, 0], [s * 0.3, h, 0]]], { t: 'carta/tinta' });
+            k.pelle([[[0, 0.1, 1.7], [0, 0.1, -1.7], [-s * 0.5, 0.1, 0]], [[0, h * 0.7, 1.9], [0, h * 0.8, -1.9], [-s * 0.7, h * 0.5, 0.2]], [[s * 0.3, h, 0], [s * 0.3, h, 0], [s * 0.3, h, 0]]], { t: 'tinta/scuro', luce: 1 }); });
+          mezzo(-1, 8.6); mezzo(1, 10.8); k.prisma(5, 1, 0, 4.4, { x: 5, z: 1.4, rz: -0.5, t: 'tinta/scuro' }); k.prisma(5, 0.8, 0, 3.4, { x: -4.4, z: 1.4, rz: 0.5, t: 'tinta/scuro' });
+          for (const x of [-0.7, 0.7]) k.tubo([[x, 0.35, -3], [x, 0.35, 3], [x + 0.8, 0.35, 6.5]], 0.12, { t: 'carta', lati: 4, linea: 0.6 }); for (let i = 0; i < 8; i++) k.box(2.2, 0.18, 0.42, { x: i > 5 ? (i - 5) * 0.28 : 0, z: -2.4 + i * 1.2, y: 0.08, t: 'tinta/scuro' }); });
+        z.segni({ n: 18, t: 'carta', lungo: 0.9, largo: 0.1 });
       });
-
-      /* 4 · la palude stregata: la capanna della strega cammina su due zampe storte; il calderone bolle; attorno
-       * pozze chiare nel nero e alberi morti */
+      // PALUDE STREGATA — un calderone grande come una casa, su tre zampe, che trabocca
       A.zona(4, (z) => {
-        z.semina({ n: 14, r: 13, passo: 1.9, quinta: true, evita: [[-2.6, -4.2, 3.4], [5, -1.4, 2.4]] }, (x, y, i, r) => k.secco(r.tra(2.6, 5.4), { x, z: y, ry: r() * 6, t: i % 3 ? 'nero' : 'carta/tinta' }));
-        k.oggetto({ x: -2.6, z: -4.2, ry: 0.5, rit: 0.5 }, () => {
-          for (const s of [-1, 1]) { k.tubo([[s * 0.8, 5.2, 0], [s * 1.5, 3.1, 0.9], [s * 0.9, 1.3, -0.3], [s * 1.2, 0.1, 0.3]], [0.36, 0.3, 0.24, 0.3], { lati: 5, t: 'carta/tinta' }); for (let j = -1; j <= 1; j++) k.tubo([[s * 1.2, 0.2, 0.3], [s * 1.2 + j * 0.7, 0.12, 1.3], [s * 1.2 + j * 1, 0.02, 1.9]], [0.24, 0.16, 0.03], { lati: 4, t: 'carta/tinta' }); k.tubo([[s * 1.2, 0.2, 0.3], [s * 1.25, 0.1, -0.7]], [0.22, 0.03], { lati: 4, t: 'carta/tinta' }); }
-          k.gruppo({ y: 5, rz: 0.1, rx: -0.05 }, () => {
-            k.box(3.6, 0.3, 3.4, { t: 'nero' }); k.tronco(2.7, 2.6, 3.4, 3.1, 2.5, { y: 0.3, t: 'carta/tinta' });
-            k.tubo([[0, 2.7, 0], [0.1, 4.2, 0], [0.9, 5.7, 0.1], [2.2, 6.7, 0.2], [3, 6.5, 0.2]], [2.9, 1.6, 0.8, 0.3, 0.02], { lati: 4, fase: 0, t: 'tinta/nero', ry: PI / 4 });
-            k.box(0.8, 1.5, 0.1, { x: -0.5, y: 0.4, z: 1.5, rx: -0.09, t: 'nero', linea: 0 }); k.prisma(8, 0.42, 0.42, 0.1, { x: 0.85, y: 1.6, z: 1.5, rx: PI / 2 - 0.09, t: 'chiaro', linea: 0, luce: 1 });
-            k.gruppo({ ry: PI / 2 }, () => k.prisma(8, 0.42, 0.42, 0.1, { y: 1.5, z: 1.55, rx: PI / 2, t: 'chiaro', linea: 0, luce: 1 }));
-            k.tubo([[-0.9, 3.6, -0.6], [-1, 5.2, -0.6], [-1.4, 6, -0.6]], [0.3, 0.26, 0.3], { lati: 4, t: 'nero' });
-          });
-          for (let i = 0; i < 7; i++) k.box(0.9, 0.08, 0.14, { x: -0.5, y: 0.5 + i * 0.7, z: 2 + (7 - i) * 0.22, t: 'nero', linea: 0.6 });
-          for (const s of [-0.95, -0.05]) k.tubo([[s, 0, 3.6], [s, 5.2, 1.75]], 0.05, { lati: 3, t: 'nero', linea: 0.6 });
-        });
-        // il calderone sul fuoco
-        k.oggetto({ x: 5, z: -1.4 }, () => { k.tornito([[0.5, 0.5], [1.35, 0.8], [1.7, 1.6], [1.4, 2.4], [1.6, 2.56], [1.3, 2.56], [1.2, 2.3]], 8, { t: 'nero' }); for (let i = 0; i < 3; i++) k.tubo([[sin(i * 2.1) * 1.1, 0.9, cos(i * 2.1) * 1.1], [sin(i * 2.1) * 1.5, 0, cos(i * 2.1) * 1.5]], 0.12, { lati: 4, t: 'nero' }); for (let i = 0; i < 5; i++) k.cono(0.26, 0.7 + (i % 2) * 0.3, { x: sin(i * 1.3) * 0.6, z: cos(i * 1.3) * 0.6, lati: 4, t: 'carta/chiaro', luce: 1, linea: 0.6 }); });
-        // funghi, teschi di bestia sui pali, lapidi storte
-        z.semina({ n: 9, r: 12, passo: 1.5, evita: [[-2.6, -4.2, 3.6], [5, -1.4, 2.4]] }, (x, y, i, r) => (i % 3 === 0 ? k.lapide({ x, z: y, ry: r() * 2, t: 'chiaro/scuro' }) : k.oggetto({ x, z: y, ry: r() * 6 }, () => { const s = r.tra(0.4, 0.8); k.tubo([[0, 0, 0], [s * 0.1, s * 0.7, 0], [0, s * 1.2, 0]], s * 0.12, { lati: 4, t: 'carta/chiaro' }); k.tornito([[s * 0.8, s * 1.1], [s * 0.5, s * 1.5], [0, s * 1.7]], 6, { t: 'chiaro/tinta', luce: 0.6 }); })));
+        qui(-4.2, -1.6, { rz: 0.07 }, () => { k.tornito([[0, 1.3], [2.2, 1.6], [3.7, 3], [4, 4.8], [3.3, 6.4], [3.1, 6.9]], 12, { t: 'nero/nero' }); k.tornito([[3.1, 6.7], [4, 6.9], [4, 7.5], [3.3, 7.6], [3, 7.2]], 12, { t: SQUAMA });
+          for (const a of [0.5, 2.6, 4.7]) k.arto([[Math.sin(a) * 2.6, 2.4, Math.cos(a) * 2.6], [Math.sin(a) * 3.8, 1.4, Math.cos(a) * 3.8], [Math.sin(a) * 3.6, -0.2, Math.cos(a) * 3.6]], [1, 0.7, 0.45], { t: 'nero', lati: 6 });
+          k.prisma(12, 3.2, 3.2, 0.2, { y: 7.2, t: 'tinta/scuro', luce: 1 });
+          for (const [a, l] of [[0.35, 5.4], [-0.25, 3.2], [0.95, 3.6]]) { const s = Math.sin(a), c = Math.cos(a), p = (r, y) => [s * r, y, c * r]; k.arto([p(2.6, 7.4), p(3.9, 7.7), p(4.4, 6.8), p(4.4, 7 - l * 0.6), p(4, 7 - l)], [[0.8, 0.3], [0.9, 0.35], [0.7, 0.35], [0.5, 0.35], [0.6, 0.4]], { t: 'tinta/scuro', lati: 6 }); }
+          for (const [x, y, q, r] of [[-1.2, 7.6, 0.6, 1.1], [1, 7.8, -0.8, 0.8], [0.4, 9.4, 0.2, 0.5]]) k.sfera(r, { x, y, z: q, t: 'carta/tinta', luce: 1 });
+          k.tubo([[0.6, 6, -0.6], [3.6, 11.4, -1.4]], [0.3, 0.24], { t: 'carta/scuro' }); });
+        qui(-2.4, 2.4, {}, () => k.chiazza(1.9, { t: 'tinta/scuro', lunga: 1.5 })); z.segni({ n: 22, t: 'nero', lungo: 1.4, largo: 0.14 });
       });
-
-      /* 5 · il picco del drago: un dente di roccia nera più alto di tutto; attorno, lo scheletro del drago arrotolato fino
-       * in cima, dove il teschio spalanca la bocca contro la luna */
+      // PICCO DEL DRAGO — la guglia che il drago stringe nell'artiglio
       A.zona(5, (z) => {
-        z.segni({ n: 40, r: 14, t: 'tinta', verso: -0.4, lungo: 0.9 });
-        const Y = [0, 2.6, 5.6, 8.2, 10.4, 12], CX = [0, 0.3, -0.5, 0.2, 1, 1.9], CZ = [0, -0.2, 0.3, 0.5, 1.1, 1.9], RR = [4.9, 3.7, 2.7, 1.8, 1, 0.3];
-        const su = (y, V) => { let i = 0; while (i < 4 && Y[i + 1] < y) i++; const e = M.clamp((y - Y[i]) / (Y[i + 1] - Y[i]), 0, 1); return M.lerp(V[i], V[i + 1], e); };
-        k.oggetto({ x: 3.6, z: -6.2, rit: 0.6 }, () => {
-          k.tubo(Y.map((y, i) => [CX[i], y - (i ? 0 : 0.3), CZ[i]]), RR, { lati: 5, t: 'scuro/nero' });
-          k.tubo([[-3.6, -0.2, 1.4], [-3.9, 3, 1.2], [-3.2, 6.2, 0.8]], [2.2, 1.3, 0.1], { lati: 4, t: 'nero' }); k.tubo([[3.4, -0.2, -1.6], [4.2, 3.6, -1.8], [3.6, 8.2, -1.4]], [2.6, 1.5, 0.1], { lati: 4, t: 'nero' }); k.tubo([[1.6, -0.2, 3.6], [2, 2, 3.9], [1.7, 4.2, 3.6]], [1.6, 0.9, 0.1], { lati: 4, t: 'scuro/nero' });
-          // la neve: cappucci di carta sulle guglie minori, lingue bianche ai piedi del dente
-          k.tubo([[-3.74, 3.9, 1.1], [-3.2, 6.3, 0.8]], [1.1, 0.12], { lati: 4, t: 'carta/chiaro' }); k.tubo([[4.1, 5.2, -1.7], [3.6, 8.3, -1.4]], [1.14, 0.12], { lati: 4, t: 'carta/chiaro' }); k.tubo([[1.9, 2.7, 3.8], [1.7, 4.3, 3.6]], [0.74, 0.12], { lati: 4, t: 'carta/chiaro' });
-          // vene di brace nella roccia
-          for (let i = 0; i < 7; i++) { const y = 1 + i * 1.45, a = 0.5 + i * 0.9; k.gruppo({ x: su(y, CX) + sin(a) * su(y, RR) * 0.84, y, z: su(y, CZ) + cos(a) * su(y, RR) * 0.84, ry: a }, () => k.sagoma([[0, 0], [0.16, 0.7], [-0.1, 1.2], [0.1, 1.9], [-0.06, 1.2], [-0.24, 0.7]], 0.3, { t: 'carta', linea: 0, luce: 1 })); }
-          // la spina: dalla coda a terra fino al collo, due giri e mezzo attorno al dente
-          const S = [], n = 44; for (let i = 0; i <= n; i++) { const e = i / n, y = 0.5 + Math.pow(e, 1.15) * 11.4, a = 2.2 - e * 15.2, q = su(y, RR) + 0.5 + Math.pow(1 - e, 4) * 4.6; S.push([su(y, CX) + sin(a) * q, y, su(y, CZ) + cos(a) * q, a]); }
-          k.tubo(S.map((p) => p.slice(0, 3)), S.map((p, i) => 0.1 + sin((i / n) * PI) * 0.26), { lati: 4, t: 'carta/chiaro' });
-          S.forEach((p, i) => { if (i < 2 || i > n - 1) return; const e = i / n, g = sin(e * PI); k.gruppo({ x: p[0], y: p[1], z: p[2], ry: p[3] }, () => {
-            k.prisma(4, 0.16 + g * 0.16, 0, 0.5 + g * 0.9, { rx: PI / 2 - 0.5, t: 'carta/chiaro' });
-            if (e > 0.42 && e < 0.86 && i % 4 === 1) for (const s of [-1, 1]) k.tubo([[0, s * 0.1, 0.1], [0, s * 1, 0.9 + g * 0.5], [0, s * 2, 0.8 + g * 0.3], [0, s * (2.5 + g * 0.5), 0.1]], [0.16, 0.13, 0.09, 0.03], { lati: 4, t: 'carta/chiaro' }); }); });
-          // il teschio: sta sulla punta, guarda la piazza a bocca aperta
-          k.gruppo({ x: 2.1, y: 12.3, z: 2.2, ry: 0.5, rx: 0.3, s: 0.9 }, () => {
-            k.tronco(2.6, 2.4, 2, 1.7, 1.7, { y: -0.2, z: -1, t: 'carta/chiaro' });
-            k.tronco(2.4, 1.5, 1, 0.7, 3.8, { rx: PI / 2, y: 0.75, z: -0.2, t: 'carta/chiaro' });
-            k.tronco(1.9, 0.5, 0.8, 0.3, 3.4, { rx: PI / 2 + 0.5, y: -0.3, z: -0.4, t: 'chiaro/tinta' });
-            for (const s of [-1, 1]) { k.box(0.16, 0.62, 0.8, { x: s * 1.18, y: 0.5, z: 0.1, rz: s * -0.2, t: 'nero', linea: 0, luce: 1 });
-              k.tubo([[s * 1, 1.2, -1.2], [s * 1.9, 2.4, -2.6], [s * 2.1, 4.3, -3.6], [s * 1.7, 6, -3.4]], [0.5, 0.42, 0.26, 0.03], { lati: 5, t: 'carta/chiaro' });
-              k.tubo([[s * 1.2, 0.2, -1.2], [s * 2.2, 0, -2.2], [s * 2.6, 0.5, -3.2]], [0.3, 0.2, 0.03], { lati: 4, t: 'carta/chiaro' });
-              for (let i = 0; i < 4; i++) k.prisma(4, 0, 0.2, 0.75 - i * 0.08, { x: s * (0.8 - i * 0.13), y: -0.7, z: 0.6 + i * 0.7, t: 'carta' }); }
-            for (let i = 0; i < 5; i++) for (const s of [-1, 1]) k.gruppo({ rx: 0.5, y: -0.3, z: -0.4 }, () => k.prisma(4, 0.16, 0, 0.55, { x: s * (0.7 - i * 0.1), y: 0.2, z: 0.7 + i * 0.55, t: 'carta' }));
-          });
-        });
-        z.semina({ n: 10, r: 11, passo: 1.5, evita: [[3.6, -6.2, 6.4]] }, (x, y, i, r) => k.oggetto({ x, z: y, ry: r() * 6 }, () => (i % 3 ? k.prisma(5, r.tra(0.4, 0.8), 0.1, r.tra(0.8, 2), { rz: r.tra(-0.3, 0.3), t: i % 2 ? 'nero' : 'scuro/nero' }) : k.tubo([[0, 0, 0], [0.3, 0.9, 0], [0.9, 1.2, 0]], [0.16, 0.12, 0.03], { lati: 4, t: 'carta/chiaro' }))));
-        [[-3.4, 2.6, 2.6], [5.6, 4, 1.8], [-5.4, -3.2, 2]].forEach(([x, y, r]) => { if (z.dentro(x, y, r)) k.chiazza(r, { x, z: y, t: 'carta', lunga: 1.4, alta: 0.04 }); });
+        qui(8.4, -5, {}, () => { k.arto([[0, -0.5, 0], [0.3, 2.4, 0], [-0.2, 6, 0], [0.1, 9.2, 0], [0, 11, 0]], [3.4, 2.1, 1.7, 1.45, 1.2], { t: 'carta/scuro', lati: 7, su: [0, 0, 1] }); for (let i = 0; i < 5; i++) { const a = i * 1.35; k.prisma(4, 1, 0, 2 + (i % 3), { x: Math.sin(a) * 2.9, z: Math.cos(a) * 2.9, rx: Math.cos(a) * 0.2, rz: -Math.sin(a) * 0.2, t: 'carta/scuro' }); } });
+        z.segni({ n: 22, t: 'nero', lungo: 1.8, largo: 0.16, verso: AZ });
+      });
+      // ALTARE DELLE ARMI — tre spade colossali incrociate, conficcate in un disco
+      A.zona(6, (z) => {
+        const spada = (h, t) => { k.pelle([[[0, -1, 0], [0, -1, 0], [0, -1, 0], [0, -1, 0]], [[-0.85, 0.6, 0], [0, 0.6, 0.28], [0.85, 0.6, 0], [0, 0.6, -0.28]], [[-1, h, 0], [0, h, 0.34], [1, h, 0], [0, h, -0.34]]], { t: 'carta/tinta' }); k.arto([[-2.3, h + 0.7, 0], [0, h, 0], [2.3, h + 0.7, 0]], [[0.3, 0.2], [0.45, 0.45], [0.3, 0.2]], { t, lati: 4 }); k.prisma(6, 0.34, 0.3, 2.4, { y: h, t: 'nero' }); k.prisma(6, 0.62, 0.62, 0.8, { y: h + 2.3, t: 'carta/tinta' }); };
+        qui(-4.5, 0.5, {}, () => { k.prisma(9, 3.7, 3.3, 0.9, { t: 'nero/nero' }); k.prisma(9, 2.5, 2.4, 0.3, { y: 0.9, t: 'carta/scuro' });
+          k.gruppo({ x: 1.1, y: 0.8, rz: 0.46 }, () => spada(7, 'tinta/nero')); k.gruppo({ x: -1.1, y: 0.8, z: 0.5, rz: -0.46 }, () => spada(7, 'tinta/nero')); k.gruppo({ y: 0.8, z: -0.5, ry: 0.2 }, () => spada(9.4, 'tinta/nero')); });
+        z.segni({ n: 20, t: 'nero', lungo: 1.2, largo: 0.14 });
       });
 
-      /* 6 · l'altare delle armi: un'incudine scolpita grande come un carro, spaccata in due dallo spadone più alto di tutti
-       * che ci è rimasto conficcato; la crepa brucia ancora e la sua luce corre a terra fino alla corona di spade */
-      A.zona(6, (z) => {
-        const c = [-0.2, 1]; k.chiazza(4.4, { x: c[0], z: c[1], t: 'nero', lati: 15 }); k.corona(4.9, 5.14, 0, PI * 2, { x: c[0], z: c[1], t: 'chiaro', alta: 0.07 }); k.corona(2.9, 3.02, 0, PI * 2, { x: c[0], z: c[1], t: 'tinta', alta: 0.07 });
-        z.segni({ n: 40, r: 14, t: 'tinta', lungo: 0.6 });
-        // la corona: lame di carta alte dietro e ai lati, basse davanti; a ognuna arriva una crepa di luce
-        [[2.75, 8.2], [3.5, 10], [4.25, 8.6], [5, 10.8], [5.75, 7.4], [0.2, 4], [2.05, 5.6]].forEach(([a, h], i) => k.gruppo({ x: c[0], z: c[1], ry: a }, () => {
-          k.macchia([[-0.2, 2.9], [0.26, 3.2], [-0.1, 3.7], [0.2, 4.25], [-0.26, 3.75], [0, 3.25]], { t: 'carta', alta: 0.09, luce: 1 });
-          k.gruppo({ z: 4.4 }, () => spada(k, h, { y: -h * 0.1, rx: 0.2 + (i % 3) * 0.09, rz: i % 2 ? 0.1 : -0.08, ry: 0.5 + i, rit: 0.4 + i * 0.05, lama: i % 2 ? 'carta/chiaro' : 'carta/tinta', sguscio: 'carta', luce: 0.8 })); }));
-        for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2 + 0.26; k.gruppo({ x: c[0] + sin(a) * 3.95, z: c[1] + cos(a) * 3.95, ry: a }, () => k.macchia(i % 2 ? [[-0.3, -0.5], [0.3, -0.5], [0, 0.5]] : [[-0.34, -0.3], [0.34, -0.3], [0.34, 0.3], [-0.34, 0.3]], { t: 'chiaro', alta: 0.08 })); }
-        // l'incudine: ferro scuro su un basamento chiaro; due metà che si aprono, corno da una parte e tallone dall'altra,
-        // rune incise che ardono; in mezzo la luce, e lo spadone che l'ha spaccata
-        k.oggetto({ x: c[0], z: c[1], ry: 0.75, rit: 0.45 }, () => {
-          k.prisma(6, 3.5, 3.2, 0.4, { t: 'nero' }); k.prisma(6, 2.9, 2.75, 0.34, { y: 0.4, t: 'carta/chiaro' });
-          k.macchia([[0, 2.5], [0.34, 0.5], [2.3, 0.9], [0.5, 0], [2.3, -0.9], [0.34, -0.5], [0, -2.5], [-0.34, -0.5], [-2.3, -0.9], [-0.5, 0], [-2.3, 0.9], [-0.34, 0.5]], { alta: 0.76, t: 'carta', luce: 1 });
-          const P = [[0.1, 0], [2, 0], [2, 0.5], [0.9, 0.95], [0.75, 1.75], [2.5, 2.2], [2.7, 3], [0.1, 3], [0.42, 2.2], [0.05, 1.5], [0.36, 0.8]], Q = [[-0.1, 0], [-0.36, 0.8], [-0.05, 1.5], [-0.42, 2.2], [-0.1, 3], [-2.4, 3], [-5.2, 2.86], [-2.4, 2.15], [-0.75, 1.75], [-0.9, 0.95], [-2, 0.5], [-2, 0]];
-          for (const s of [-1, 1]) k.gruppo({ x: s * 0.62, y: 0.74, rz: -s * 0.13 }, () => { k.sagoma(s > 0 ? P : Q, 2, { t: 'tinta/nero' }); k.box(s > 0 ? 2.5 : 2.3, 0.14, 2.12, { x: s * (s > 0 ? 1.4 : 1.3), y: 3, t: 'chiaro/tinta', linea: 0.6 }); k.box(2, 0.22, 2.12, { x: s * 1.05, y: 0, t: 'nero', linea: 0.6 });
-            for (let i = 0; i < 3; i++) for (const f of [-1, 1]) k.sagoma(i % 2 ? [[-0.12, 0], [0.12, 0], [0.12, 0.5], [-0.12, 0.5]] : [[-0.16, 0], [0.16, 0.1], [0, 0.56]], 0.06, { x: s * (0.82 + i * 0.52), y: 2.32, z: f * 1.01, t: 'carta', linea: 0, luce: 1 }); });
-          k.sagoma([[-0.56, 0], [0.56, 0], [1, 3.2], [0.4, 2.4], [0, 3.6], [-0.4, 2.6], [-1, 3.2]], 2.16, { y: 0.74, t: 'carta', linea: 0, luce: 1 });
-          k.gruppo({ y: 1.3, ry: -0.55, rz: 0.05, rx: -0.04 }, () => {
-            k.sagoma([[0, -1], [0.55, 0.6], [0.74, 9.6], [-0.74, 9.6], [-0.55, 0.6]], 0.36, { t: 'carta/chiaro' }); k.box(0.26, 8, 0.44, { y: 1.3, t: 'chiaro/tinta', linea: 0 }); k.box(0.26, 4.4, 0.46, { y: 1.3, t: 'carta', linea: 0, luce: 1 });
-            k.sagoma([[0, 1.6], [1.1, 2], [2.5, 2.9], [1.3, 3.1], [2.2, 4.9], [1.1, 4.2], [1, 6.6], [0, 5], [-1, 6.2], [-1.1, 4.2], [-2.3, 5.2], [-1.3, 3.1], [-2.6, 2.7], [-1.1, 2]], 0.08, { z: -0.24, t: 'carta', linea: 0.6, luce: 1 });
-            k.sagoma([[-0.74, 9.5], [0.74, 9.5], [2.6, 9.6], [3.4, 10.6], [2.4, 10.25], [0.6, 10.5], [0, 10.2], [-0.6, 10.5], [-2.4, 10.25], [-3.4, 10.6], [-2.6, 9.6]], 0.6, { t: 'nero' });
-            k.prisma(6, 0.34, 0.27, 2.7, { y: 10.3, t: 'tinta/nero' }); for (let i = 0; i < 3; i++) k.prisma(6, 0.37, 0.37, 0.14, { y: 10.8 + i * 0.75, t: 'nero', linea: 0 });
-            k.prisma(4, 0, 0.62, 0.6, { y: 13, t: 'nero' }); k.prisma(4, 0.62, 0, 0.75, { y: 13.6, t: 'nero' }); });
-        });
-        // crepe nel terreno dal colpo, armi minori piantate qua e là, scudi
-        k.gruppo({ x: c[0], z: c[1], ry: 0.75 }, () => { k.macchia([[-0.16, 1.5], [0.2, 2.2], [-0.1, 2.9], [0.3, 4.6], [0, 3], [-0.3, 2.2]], { t: 'carta', alta: 0.1, luce: 1 }); k.macchia([[0.1, -1.5], [-0.24, -2.4], [0.1, -3.2], [-0.1, -4.5], [-0.14, -3.1], [-0.34, -2.4], [-0.2, -1.5]], { t: 'carta', alta: 0.1, luce: 1 }); });
-        z.semina({ n: 9, r: 11, passo: 1.6, evita: [[c[0], c[1], 5.6]] }, (x, y, i, r) => (i % 3 === 2 ? k.oggetto({ x, z: y, ry: r() * 6, rx: -0.5 }, () => { k.prisma(8, 0.6, 0.6, 0.12, { rx: PI / 2, y: 0.6, t: 'carta/chiaro' }); k.prisma(8, 0.2, 0.1, 0.12, { rx: PI / 2, y: 0.6, z: 0.12, t: 'nero' }); }) : spada(k, r.tra(1.8, 2.8), { x, y: -0.3, z: y, ry: r() * 6, rz: r.tra(-0.4, 0.4), rx: r.tra(-0.3, 0.3), lama: 'carta/chiaro' })));
+      // IL DRAGO, le parti ferme: petto, braccio e artiglio sulla guglia, ali
+      k.gruppo({ ry: AZ, rit: 0.5 }, () => { k.st.perno = [-18, -40, -26];
+        k.arto([[2, -20, -36], [-1, -8, -34], [-4, 0, -33.5]], [[9, 7], [8.4, 6.6], [5.5, 5]], { t: SQUAMA, lati: 9, su: [0, 0, 1] });
+        k.arto([[2, -9, -33], [16, -1.5, -32], [24, 9.5, -27], [18.4, 16.9, -14.6]], [4.2, 3.2, 2.5, 1.35], { t: SQUAMA, lati: 8 });
+        for (let i = 0; i < 3; i++) k.arto([[21.5 + i * 1.1, 6 + i * 2.2, -29.4 + i * 1.6], [24.6 + i * 1.2, 7.4 + i * 2.4, -30.2 + i * 1.6], [27.6 + i * 1.2, 7.4 + i * 2.6, -32.4 + i * 1.6]], [[0.9, 0.5], [0.6, 0.35], 0], { t: OSSO, lati: 4 });
+        k.gruppo({ x: 16.4, y: 15, z: -9.2, ry: -0.2 }, () => artiglio(k, 1.25));
+        k.gruppo({ z: -40, ry: -0.12 }, () => ala(k, [25, 24], [[37, 30], [48, 23], [48, 9], [40, -3], [30, -9]], [1, 0, 2], [16, 13, 1]));
+        k.gruppo({ z: -41, ry: 0.12 }, () => ala(k, [-23, 24], [[-33, 31], [-45, 25], [-47, 11], [-39, -1], [-28, -7]], [-4, 0, 2], [-16, 14, 1]));
       });
     },
     vivo(A) {
-      const L = A.L, z0 = A.lastre[0], z5 = A.lastre[5], z1 = A.lastre[1], z4 = A.lastre[4];
-      // il lago e le pozze della palude
-      A.acqua(2, { toni: ['nero', 'scuro', 'carta', 'nero'], corsa: 0.25 }, (k) => k.macchia(RIVA.map(([x, y]) => [(x + 0.8) * 0.985 - 0.8, (y + 0.8) * 0.985 - 0.8]), { alta: 0.1 }));
-      A.acqua(4, { toni: ['chiaro', 'tinta', 'carta', 'scuro'], corsa: 0.3 }, (k) => { [[-7, 0.6, 2.4], [3.6, -6.4, 2.2], [-1.6, 4, 1.4], [5.4, 3, 1.6], [0.6, -8.4, 1.5]].forEach(([x, y, r]) => k.chiazza(r, { x, z: y, lunga: 1.3, alta: 0.07 })); });
-      // la cima della torre: galleggia sopra al troncone, storta, e dondola piano; sotto ha i conci strappati
-      const cima = A.mobile(0, { x: 6.1, y: 12.4, z: 2.9, ry: 0.5 }, (k) => {
-        k.prisma(8, 0.6, 2.1, 1.5, { y: -1.5, t: 'chiaro/scuro' }); for (let i = 0; i < 6; i++) { const a = i * 1.1; k.prisma(4, 0, 0.5, 1 + (i % 2) * 0.9, { x: sin(a) * 1.3, z: cos(a) * 1.3, y: -2.3 - (i % 2) * 0.7, t: 'carta/scuro' }); }
-        k.prisma(8, 2.1, 2, 2.8, { t: 'carta/scuro' }); conci(k, 2.1, 2, 0, 2.8, 4, 3);
-        for (let i = 0; i < 4; i++) k.gruppo({ ry: ((i * 2 + 0.5) / 8) * PI * 2 }, () => finestra(k, 0.8, 1.9));
-        k.prisma(8, 2.3, 3, 0.55, { y: 2.8, t: 'nero' }); k.prisma(8, 3, 3, 0.4, { y: 3.35, t: 'chiaro/scuro' });
-        for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * PI * 2; k.box(0.9, 0.75, 0.4, { x: sin(a) * 2.62, z: cos(a) * 2.62, y: 3.75, ry: a, t: 'carta/scuro' }); }
-        k.tubo([[0, 3.75, 0], [0, 5.2, 0], [0.35, 6.6, 0], [1.2, 7.8, 0]], [2.3, 1.3, 0.55, 0.03], { lati: 8, t: 'tinta/nero' });
-      });
-      cima.rotation.z = 0.24;
-      const pezzi = A.mobile(0, { x: 6.5, y: 9.6, z: 2.7 }, (k) => { for (let i = 0; i < 12; i++) { const a = i * 1.9, q = 0.9 + (i % 4) * 0.8; k.gruppo({ x: sin(a) * q, y: (i / 12) * 2.8 - 1.2, z: cos(a) * q, rx: i, rz: i * 2 }, () => k.box(0.55 + (i % 2) * 0.3, 0.36, 0.45, { t: i % 3 ? 'carta/scuro' : 'chiaro/scuro' })); } });
-      // la brodaglia che ribolle nel calderone
-      const brodo = A.mobile(4, { x: 5, y: 2.5, z: -1.4, ombra: false }, (k) => { k.prisma(8, 1.3, 1.3, 0.08, { t: 'chiaro', luce: 1, linea: 0 }); k.sfera(0.36, { x: 0.4, y: -0.1, t: 'carta', luce: 1, dett: 0 }); k.sfera(0.26, { x: -0.5, z: 0.3, y: -0.1, t: 'carta', luce: 1, dett: 0 }); k.sfera(0.2, { x: 0.1, z: -0.6, y: -0.06, t: 'carta', luce: 1, dett: 0 }); });
-      /* il drago: gira lento attorno all'isola. Coda che serpeggia, collo a esse, corna, zampe raccolte; ogni ala è in due
-       * pezzi (braccio e mano) con le dita nere e la membrana tinta tesa in mezzo, a festoni */
-      const drago = A.mobile(-1, { y: 20, s: 0.8, ombra: false }, (k) => { k.gruppo({ t: 'nero' }, () => {
-        k.tubo([[0.3, 0.5, -9.4], [0.7, 0.2, -7.6], [-0.5, 0, -5.6], [0.2, -0.1, -3.6], [0, 0, -1.6], [0, 0.2, 0.4], [0, 0.5, 1.6]], [0.03, 0.16, 0.32, 0.55, 0.95, 1.05, 0.7], { lati: 6 });
-        k.tubo([[0, 0.5, 1.4], [0.3, 1.5, 2.6], [-0.2, 2.6, 3], [0, 3.3, 3.9], [0, 3, 4.9]], [0.7, 0.5, 0.4, 0.36, 0.42], { lati: 5 });
-        k.gruppo({ y: 3, z: 4.8, rx: 0.25 }, () => { k.tronco(0.9, 0.8, 0.36, 0.3, 2, { rx: PI / 2 }); k.tronco(0.6, 0.3, 0.2, 0.14, 1.7, { rx: PI / 2 + 0.45, y: -0.25 });
-          for (const s of [-1, 1]) { k.tubo([[s * 0.3, 0.3, 0], [s * 0.7, 0.9, -1], [s * 0.8, 1.7, -1.8]], [0.2, 0.13, 0.02], { lati: 4 }); k.box(0.1, 0.16, 0.3, { x: s * 0.42, y: 0.16, z: 0.5, t: 'carta', luce: 1, linea: 0 }); } });
-        for (let i = 0; i < 7; i++) k.prisma(3, 0.24, 0, 0.75 - Math.abs(i - 4) * 0.08, { y: 0.4 + (i < 5 ? i * 0.12 : 0.5), z: -4.6 + i * 0.85, rx: -0.4 });
-        k.sagoma([[0, 0], [1, 0.8], [0, 2.4], [-1, 0.8]], 0.08, { rx: -PI / 2, x: 0.3, y: 0.5, z: -9.1 });
-        for (const s of [-1, 1]) { k.tubo([[s * 0.7, -0.5, -2.2], [s * 1, -1.3, -3], [s * 0.9, -1.5, -4.2]], [0.36, 0.24, 0.06], { lati: 4 }); k.tubo([[s * 0.6, -0.5, 0.6], [s * 0.8, -1.2, 0], [s * 0.7, -1.3, 1]], [0.26, 0.18, 0.05], { lati: 4 }); } }); });
-      const due = (f) => f.concat(f.map((t) => t.slice().reverse())), O = [0, 0, 0];
-      const ala = (s) => { const E = [s * 2.6, 0.7, 0.9], W = [s * 5, 0.3, 1.8], F3 = [s * 4.6, 0, -4.8], Cb = [s * 2.5, 0, -3], B = [0, -0.1, -4.6];
-        const braccio = A.mobile(-1, { dove: drago, x: s * 0.7, y: 0.6, z: 0.6, ombra: false }, (k) => { k.facce(due([[O, E, Cb], [E, W, Cb], [W, F3, Cb], [O, Cb, B]]), { t: 'tinta/scuro' }); k.tubo([O, E, W], [0.34, 0.24, 0.16], { lati: 4, t: 'nero' }); k.tubo([W, F3], [0.14, 0.03], { lati: 3, t: 'nero' }); });
-        const mano = A.mobile(-1, { dove: braccio, x: W[0], y: W[1], z: W[2], ombra: false }, (k) => { const F1 = [s * 6.4, -0.1, -1.8], F2 = [s * 3.8, -0.2, -5.6], G3 = [-s * 0.4, -0.3, -6.6], C12 = [s * 4, -0.1, -3], C23 = [s * 1.5, -0.2, -4.6];
-          k.facce(due([[O, G3, C23], [O, C23, F2], [O, F2, C12], [O, C12, F1]]), { t: 'tinta/scuro' }); for (const F of [F1, F2, G3]) k.tubo([O, F], [0.15, 0.03], { lati: 3, t: 'nero' }); k.tubo([O, [s * 0.3, 0.3, 1]], [0.12, 0.02], { lati: 3, t: 'nero' }); });
-        return [braccio, mano, s]; };
-      const ali = [ala(-1), ala(1)];
-      // brace che sale dal picco, lucciole tra gli alberi, il fumo della palude
-      M.polvere(L, { tipo: 'brace', n: 110, area: [11, 20, 11], centro: [z5.c[0] + 3.6, z5.y + 9, z5.c[1] - 6], vel: [0.3, 2.2, 0.1], grande: 0.2, toni: ['carta', 'chiaro', 'carta', 'tinta'], dove: A.gruppi[5] });
-      const lucc = M.polvere(L, { tipo: 'lucciole', n: 90, area: [13, 8, 18], centro: [z1.c[0] - 1, z1.y + 4.5, z1.c[1] - 1], vel: [0.2, 0.3, 0.2], grande: 0.2, toni: ['carta', 'carta', 'chiaro', 'carta'], dove: A.gruppi[1] });
-      M.polvere(L, { tipo: 'bolle', n: 26, area: [2.4, 5, 2.4], centro: [z4.c[0] + 5, z4.y + 5, z4.c[1] - 1.4], vel: [0.2, 1.3, 0], grande: 0.3, toni: ['chiaro', 'carta', 'chiaro', 'tinta'], dove: A.gruppi[4] });
-      return { ora(n) { lucc.userData.quanta = 0.25 + n * 0.75; }, aggiorna(dt, t) {
-        cima.position.y = z0.y + 12.4 + sin(t * 0.5) * 0.3; cima.rotation.z = 0.24 + sin(t * 0.33) * 0.035; cima.rotation.y = 0.5 + sin(t * 0.21) * 0.08;
-        pezzi.rotation.y = t * 0.1; pezzi.position.y = z0.y + 9.6 + sin(t * 0.7 + 1) * 0.25;
-        brodo.rotation.y = t * 0.8; brodo.scale.y = 1 + sin(t * 5) * 0.5;
-        // il volo: battito lento, la mano dell'ala arriva in ritardo, il corpo sale quando le ali scendono
-        const a = -t * 0.12 + 2.33, f = t * 1.5, su = 0.12 + sin(f) * 0.42, punta = -0.1 + sin(f - 1) * 0.55;
-        drago.position.set(-3 + sin(a) * 9, 19 + sin(t * 0.23) * 1.2 - sin(f) * 0.45, -5 + cos(a) * 9); drago.rotation.y = a - PI / 2; drago.rotation.z = -0.22; drago.rotation.x = sin(f - 0.6) * 0.05;
-        for (const w of ali) { w[0].rotation.z = w[2] * su; w[1].rotation.z = w[2] * punta; }
-      } };
+      const B = [-4, -6, -33], collo = A.mobile(-1, Object.assign(W(...B), { ry: AZ, bordo: 2.4 }), (k) => {
+        const pts = [[-3, -13, -34], [-8, -4, -35], [-13, 6, -35], [-13, 14.6, -33.5], [-7.5, 19.4, -30], [-0.5, 18.2, -25.5]].map((p) => p.map((v, i) => v - B[i]));
+        serpe(k, pts, [6.4, 6, 5, 4, 3.1, 2.4], [[-0.5, 0, -1], [-0.8, 0.2, -0.8], [-1, 0.3, -0.5], [-0.9, 0.6, -0.6], [-0.3, 1, -0.4], [0, 1, 0]], { n: 30, lama: 0.62 }); });
+      const S = 1.18, testa = A.mobile(-1, { x: -0.5 - B[0], y: 18.2 - B[1], z: -25.5 - B[2], s: S, dove: collo, bordo: 2.6 }, (k) => {
+        const sez = (z, t, a, b, c, d) => [[0, t, z], [a[0], a[1], z], [b[0], b[1], z], [c[0], c[1], z], [d[0], d[1], z], [-d[0], d[1], z], [-c[0], c[1], z], [-b[0], b[1], z], [-a[0], a[1], z]];
+        k.gruppo({ z: 3.2 }, () => {
+          k.pelle([sez(-5.5, 2, [1.2, 1.8], [2.2, 0.6], [2.1, -0.8], [1.1, -1.8]), sez(-2.5, 3.2, [1.9, 3], [3.4, 1.6], [3.5, -0.4], [2, -1.6]), sez(0.4, 3, [2, 3.1], [3.6, 2.2], [3.7, 0], [2.6, -1.3]), sez(2.4, 2.3, [1.4, 2.2], [2.3, 1.3], [3.2, 0], [2.5, -1.2]), sez(5, 1.6, [1, 1.6], [1.7, 0.9], [2.3, -0.2], [2.1, -1.15]), sez(8, 1.5, [1, 1.7], [1.9, 1], [2.2, 0], [2, -1.2]), sez(9.8, 1, [0.8, 1.1], [1.4, 0.5], [1.5, -0.3], [1.2, -1.4]), sez(10.7, 0.2, [0.4, 0.2], [0.7, -0.2], [0.7, -0.6], [0.5, -1.7])], { t: SQUAMA });
+          k.arto([[0, -1.4, 0], [0, -1.5, 6], [0, -1.3, 9.6]], [[2.3, 0.4], [1.8, 0.4], [0.9, 0.3]], { t: 'nero', linea: 0 });
+          for (const s of [-1, 1]) {
+            k.arto([[s * 3.2, 3.6, -3.4], [s * 3.6, 3.2, 0.4], [s * 2.6, 2.3, 3], [s * 1.2, 1.7, 5.4]], [[0.5, 0.5], [0.8, 0.55], [0.7, 0.5], 0], { t: OSSO, lati: 5 });                 // sopracciglio
+            k.arto([[s * 3.5, 1.1, -0.6], [s * 3, 1.05, 1.8], [s * 2.1, 0.75, 4]], [[0.5, 0.5], [0.55, 1], [0.2, 0.2]], { t: 'nero', lati: 6 });                                          // orbita
+            k.arto([[s * 2.1, 2.7, -2.4], [s * 3.7, 4.3, -6], [s * 5.1, 3.6, -10.6], [s * 6, 5.6, -15.4]], [1.2, 1, 0.65, 0], { t: OSSO, lati: 6 });                                         // corno grande
+            k.arto([[s * 3, 1, -3], [s * 5.2, 0.4, -5.8], [s * 6.2, 1.8, -9.4]], [[0.8, 0.8], [0.6, 0.6], 0], { t: OSSO, lati: 5 }); k.arto([[s * 2.9, -0.8, -2.6], [s * 4.6, -1.8, -4.6], [s * 5.2, -1.6, -7.2]], [[0.6, 0.6], [0.45, 0.45], 0], { t: OSSO, lati: 5 });
+            k.arto([[s * 1.5, 1.2, 8.6], [s * 1.75, 1, 9.3]], [[0.36, 0.3], [0.2, 0.18]], { t: 'nero', lati: 5 });                                                                                // narice
+            for (let i = 0; i < 9; i++) { const q = i / 8, z = 1.6 + q * 8.3, x = M.lerp(2.45, 1.15, q * q), h = i === 7 ? 2.3 : i === 4 ? 1.8 : 0.9 + (i % 2) * 0.35; k.arto([[s * x, -1, z], [s * x, -1 - h * 0.55, z + 0.05], [s * x * 0.94, -1.1 - h, z - 0.25]], [i === 7 || i === 4 ? 0.42 : 0.32, i === 7 || i === 4 ? 0.34 : 0.26, 0], { t: OSSO, lati: 4 }); }
+          }
+          for (let i = 0; i < 4; i++) k.arto([[0, 2.7 - i * 0.45, 0.2 + i * 2.3], [0, 4.1 - i * 0.6, -0.5 + i * 2.3], [0, 4.7 - i * 0.7, -1.9 + i * 2.3]], [[0.22, 0.9], [0.16, 0.6], 0], { t: OSSO, lati: 4, fase: 0, su: [0, 0, 1] }); }); });
+      const mascella = A.mobile(-1, { y: -1.4, z: 1.6, dove: testa, bordo: 2.4 }, (k) => {
+        const sez = (z, w, a, b) => [[-w, a, z], [-w * 0.92, (a + b) / 2, z], [-w * 0.5, b, z], [w * 0.5, b, z], [w * 0.92, (a + b) / 2, z], [w, a, z]];
+        k.pelle([sez(-0.6, 2.7, 0.6, -1.4), sez(3, 2.4, 0, -1.9), sez(7, 1.9, 0, -1.5), sez(10.4, 1.4, 0.2, -1.2), sez(11.5, 0.6, 0.5, -0.4)], { t: SQUAMA }); k.arto([[0, 0.1, 1.4], [0, 0.5, 5], [0, 0.6, 8.4], [0, 1.1, 10.6]], [[1.5, 0.3], [1.2, 0.35], [0.8, 0.25], 0], { t: 'tinta/scuro', lati: 6 });
+        k.arto([[0, 0.7, 0.4], [0, 0.9, 2.8], [0, 0.4, 5.4]], [[2, 1], [1.85, 0.9], [0.8, 0.1]], { t: 'carta/carta', linea: 0, luce: 1 });
+        for (const s of [-1, 1]) { for (let i = 0; i < 8; i++) { const q = i / 7, z = 3 + q * 7.8, x = M.lerp(2.15, 0.95, q * q), h = i === 6 ? 2 : 0.8 + (i % 2) * 0.4; k.arto([[s * x, -0.1, z], [s * x, 0.1 + h * 0.6, z], [s * x * 0.95, 0.2 + h, z - 0.2]], [0.32, 0.25, 0], { t: OSSO, lati: 4 }); }
+          for (let i = 0; i < 3; i++) k.arto([[s * (1.8 - i * 0.2), -1.3, 1.6 + i * 2.8], [s * (2.1 - i * 0.2), -2.5, 0.9 + i * 2.8], [s * (2 - i * 0.2), -3.6 + i * 0.4, -0.8 + i * 2.8]], [[0.5, 0.5], [0.35, 0.35], 0], { t: OSSO, lati: 4 }); } });
+      const occhi = A.mobile(-1, { y: 1.12, z: 5.1, dove: testa, bordo: 1.6, ombra: false }, (k) => { for (const s of [-1, 1]) { k.arto([[s * 3.5, 0.45, -2], [s * 3.4, 0.08, -0.2], [s * 2.5, -0.35, 1.9]], [[0.4, 0.1], [0.46, 0.96], 0], { t: 'carta', lati: 6, luce: 1, linea: 0 }); k.arto([[s * 3.42, 0.62, -0.1], [s * 3.74, 0, -0.1], [s * 3.38, -0.62, -0.1]], [[0.12, 0.06], [0.24, 0.12], [0.12, 0.06]], { t: 'nero', lati: 4, linea: 0 }); } });
+      const NA = 22, anello = A.mobile(-1, Object.assign(W(-10.5, -8.4, 17.5), { ry: AZ + 0.5, bordo: 2.4 }), (k) => ansa(k, 6.8, 2.1, NA, { lama: 0.7 }));
+      const C = [10, -14, 12], coda = A.mobile(-1, Object.assign(W(...C), { ry: AZ, bordo: 2.4 }), (k) => {
+        const r = serpe(k, [[2, -13, 8], [14, -15, 17], [25, -10, 18], [32.5, -1, 12], [34, 6, 7], [32, 11.5, 5]].map((p) => p.map((v, i) => v - C[i])), [3, 2.8, 2.3, 1.7, 1.1, 0.5], [[0, -1, 0], [0.2, -1, 0.3], [0.7, -0.7, 0.3], [1, -0.2, 0], [1, 0.4, 0], [0.3, 1, 0]], { n: 30, lama: 0.8 });
+        const p = r.P[30]; k.gruppo({ x: p.x, y: p.y, z: p.z, rz: -0.7, s: 0.95 }, () => k.sagoma([[0.8, -0.6], [0.5, 0.8], [-1.6, 3], [-5.4, 3.3], [-9.6, 0.2], [-5.6, 0.9], [-3, -0.4], [-2.2, -2.4], [-0.6, -1.4]], 0.5, { t: OSSO })); });
+      const luna = A.mobile(2, Object.assign(W(-4.3, 10.9, -2.1), { ry: AZ, bordo: 2 }), (k) => { k.sfera(2.1, { t: 'carta/chiaro', luce: 1, dett: 2 }); });
+      const carro = A.mobile(3, Object.assign(W(2.2, 0.4, -4.4), { ry: AZ, bordo: 2 }), (k) => { k.tronco(1.7, 1.9, 2.3, 2.7, 1.5, { y: 0.45, t: 'tinta/nero' }); k.box(2.45, 0.24, 2.85, { y: 1.85, t: 'nero' }); for (const x of [-0.7, 0.7]) for (const z of [-0.7, 0.7]) k.prisma(8, 0.42, 0.42, 0.24, { x: x + 0.12, y: 0.4, z, rz: PI / 2, t: 'nero' }); for (let i = 0; i < 5; i++) k.prisma(5, 0.5, 0, 1.3 + (i % 2) * 0.6, { x: -0.7 + (i % 3) * 0.7, y: 1.8, z: -0.6 + (i % 2) * 1.1, rz: (1 - i % 3) * 0.3, t: 'carta/chiaro', luce: 1 }); }), cq = [carro.position.x, carro.position.z];
+      A.acqua(2, { y: 0.08, toni: ['tinta', 'scuro', 'carta', 'nero'], corsa: 0.7 }, (k) => k.gruppo({ ry: AZ }, () => k.chiazza(5.4, { lati: 13, lunga: 1.1, x: -1.4, z: -1.2 })));
+      const brace = M.polvere(A.L, { tipo: 'brace', n: 46, area: [10, 7, 10], vel: [W(4, 0, 5).x, -1.1, W(4, 0, 5).z], grande: 0.5, toni: ['carta', 'chiaro', 'carta'], vento: 0.6, quanta: 0 }), bocca = brace.material.uniforms.uCentroP.value;
+      return {
+        aggiorna(dt, t) {
+          const r = Math.sin(t * 0.38), f = Math.max(0, Math.sin(t * 0.47 - 0.6)); collo.rotation.set(0.02 * Math.sin(t * 0.31), AZ + r * 0.035, Math.sin(t * 0.29) * 0.025, 'YXZ');
+          testa.rotation.set(0.36 + Math.sin(t * 0.52) * 0.06, 0.86 + Math.sin(t * 0.27) * 0.14, -0.06 + Math.sin(t * 0.22) * 0.07, 'YXZ'); mascella.rotation.x = 0.36 + f * 0.24;
+          const c = (t * 0.23) % 1; occhi.scale.y = c > 0.965 ? 0.12 : 1; const p = PI * 2 / NA * 2; anello.rotation.z = -((t * 0.045) % p); coda.rotation.set(Math.sin(t * 0.4) * 0.03, AZ + Math.sin(t * 0.33) * 0.07, Math.sin(t * 0.5) * 0.05, 'YXZ');
+          luna.position.y = A.lastre[2].y + 10.9 + Math.sin(t * 0.9) * 0.18; luna.rotation.y = t * 0.2; brace.userData.quanta = f; testa.updateWorldMatrix(true, false); testa.localToWorld(bocca.set(0, -2.6, 14)); const g = 0.4 + Math.sin(t * 0.36) * 2.6; carro.position.x = cq[0] + g * Math.sin(AZ); carro.position.z = cq[1] + g * Math.cos(AZ);
+        },
+      };
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

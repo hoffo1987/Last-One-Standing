@@ -1,239 +1,164 @@
-/* Scenario «liceo»: una commedia scolastica dove gli oggetti di scuola sono grandi come edifici. Dietro e in alto il palco
- * dell'aula magna col sipario e la facciata con le matite per colonne; a sinistra la beuta che ribolle, a destra il canestro
- * di dieci metri; al centro il ciliegio; davanti, in basso, i palazzi di libri e il vassoio con forchetta e coltello.
- * 0 Palestra · 1 Mensa · 2 Biblioteca · 3 Laboratorio di chimica · 4 Cortile · 5 Aula magna · 6 Aule */
+/* Last One Standing — Liceo Spietato (src/mondo/arene/liceo.js).
+ * Il colosso: la Prof. Gigantesca si sporge da dietro l'isola come da dietro la cattedra. Gli occhiali le scivolano sul naso, guarda da
+ * sopra le lenti, un sopracciglio in cima alla fronte: con una mano tamburella le unghie sul bordo, con l'altra sta per correggere
+ * qualcuno con una penna rossa lunga come una lancia. Nessuno muore, ma nessuno prende la sufficienza. */
 (function (G) {
   'use strict';
-  const M = G.LOS_MONDO; if (!M || !M.arena) return;
-  const { sin, cos, PI, atan2, abs } = Math;
+  const M = G.LOS_MONDO; if (!M || !M.T) return;
+  const AZ = 0.62, CA = Math.cos(AZ), SA = Math.sin(AZ), PI = Math.PI;
+  // si ragiona come a teatro: d = destra sullo schermo, f = verso la platea (dal centro dell'isola, o dal centro della zona)
+  const qui = (d, f, o) => Object.assign({ x: d * CA + f * SA, z: -d * SA + f * CA, ry: AZ }, o), pz = (d, f, r) => { const p = qui(d, f); return [p.x, p.z, r]; };
+  const VISO = 'carta/tinta', NERO = 'nero/nero', UNGHIA = 'tinta/scuro', ABITO = 'nero/nero';
+  const TESTA = [-3.4, 12.6, -25.5], GOMITO = [30.5, 11, -27], DITA = [-21.8, 5.9, -5.6];
+  // un dito che tamburella: dalla nocca, su ad arco, poi giù fino all'unghia a punta
+  const dito = (k, x, s, w) => { k.arto([[x, 0, -0.4], [x * 1.06, 1.5 * s, 2.3 * s], [x * 1.12, 0.7 * s, 4.7 * s], [x * 1.14, -1.6 * s, 5.8 * s]], [w, w * 0.92, w * 0.86, w * 0.62], { t: VISO, lati: 6 }); k.arto([[x * 1.13, -0.7 * s, 5.75 * s], [x * 1.15, -2.5 * s, 6.5 * s], [x * 1.16, -4.4 * s, 7.1 * s]], [[w * 0.86, 0.3], [w * 0.78, 0.26], 0.05], { t: UNGHIA, lati: 5, su: [0, 0.3, 1] }); };
 
-  /* ---------- attrezzi di scena ---------- */
-  // tratti dritti sul pavimento, tagliati sulla lastra: parquet, fughe, righe
-  const righe = (k, z, o) => { const c = cos(o.ang || 0), s = sin(o.ang || 0), p = o.passo || 1.5, g = o.tratto || 1.3, w = (o.largo || 0.08) / 2, R = z.raggio + 1;
-    for (let j = Math.ceil(-R / p); j * p < R; j++) for (let q = -R; q < R; q += g) { const x = c * (q + g / 2) - s * j * p, y = s * (q + g / 2) + c * j * p; if (!z.dentro(x, y, 0.4) || (o.rado && k.rnd() < o.rado) || (o.se && !o.se(x, y))) continue;
-      k.triangoliDa([-g / 2, 0, -w, -g / 2, 0, w, g / 2, 0, w, -g / 2, 0, -w, g / 2, 0, w, g / 2, 0, -w], { x, y: o.alta || 0.035, z: y, ry: -(o.ang || 0), t: o.t || 'nero', linea: 0 }); } };
-  const scacchi = (k, z, o) => { const c = cos(o.ang || 0), s = sin(o.ang || 0), p = o.passo, h = p / 2;
-    for (let i = -16; i <= 16; i++) for (let j = -16; j <= 16; j++) { if ((i + j) & 1) continue; const x = (i * c - j * s) * p, y = (i * s + j * c) * p; if (!z.dentro(x, y, p * 0.72)) continue;
-      k.triangoliDa([-h, 0, -h, -h, 0, h, h, 0, h, -h, 0, -h, h, 0, h, h, 0, -h], { x, y: 0.035, z: y, ry: -(o.ang || 0), t: o.t || 'nero', linea: 0 }); } };
-  const rett = (k, w, d, o) => k.triangoliDa([-w / 2, 0, -d / 2, -w / 2, 0, d / 2, w / 2, 0, d / 2, -w / 2, 0, -d / 2, w / 2, 0, d / 2, w / 2, 0, -d / 2], Object.assign({ y: 0.045, linea: 0 }, o));
-  // festone di bandierine tra due punti
-  const festone = (k, a, b, n, giu) => { const P = []; for (let i = 0; i <= n; i++) { const e = i / n; P.push([a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e - sin(e * PI) * giu, a[2] + (b[2] - a[2]) * e]); }
-    k.tubo(P, 0.04, { lati: 3, t: 'nero', linea: 0.5 }); for (let i = 0; i < n; i++) { const p = P[i], q = P[i + 1]; k.sagoma([[-0.34, 0], [0.34, 0], [0, -0.85]], 0.04, { x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2 - 0.02, z: (p[2] + q[2]) / 2, ry: atan2(-(q[2] - p[2]), q[0] - p[0]), t: ['carta', 'tinta', 'nero', 'chiaro'][i % 4], linea: 0.6 }); if (i) k.prisma(4, 0.16, 0, 0.34, { x: p[0], y: p[1] - 0.4, z: p[2], t: 'carta', luce: 1, linea: 0 }); } };
-  // libro gigante coricato: il dorso verso +z, le pagine sugli altri lati
-  const libro = (k, w, h, d, o) => k.gruppo(o, () => { const t = o.t || 'tinta/scuro'; k.box(w, 0.16, d, { t }); k.box(w, 0.16, d, { y: h - 0.16, t }); k.box(w, h, 0.22, { z: d / 2 - 0.11, t });
-    k.box(w - 0.3, h - 0.3, d - 0.4, { y: 0.15, z: -0.12, t: 'carta/chiaro' }); k.box(w - 0.28, 0.05, d - 0.38, { y: h * 0.38, z: -0.12, t: 'chiaro', linea: 0 }); k.box(w - 0.28, 0.05, d - 0.38, { y: h * 0.64, z: -0.12, t: 'chiaro', linea: 0 });
-    k.box(w * 0.5, h * 0.2, 0.04, { x: -w * 0.1, y: h * 0.62, z: d / 2 + 0.01, t: o.fregio || 'carta', linea: 0 }); });
-  const finestra = (k, o) => k.gruppo(o, () => { k.box(0.74, 0.96, 0.06, { t: 'carta', linea: 0 }); k.box(0.56, 0.78, 0.08, { y: 0.09, t: 'nero', luce: 1, linea: 0 }); k.box(0.06, 0.78, 0.1, { y: 0.09, t: 'carta', linea: 0 }); });
-  // matita gigante in piedi, la punta in su
-  const matita = (k, h, o) => k.oggetto(o, () => { const t = o.t || 'tinta/scuro', r = o.r || 0.46; k.prisma(6, r * 1.05, r * 1.05, 0.5, { t: 'chiaro/tinta' }); k.prisma(6, r * 1.08, r * 1.08, 0.3, { y: 0.5, t: 'carta/chiaro' }); k.prisma(6, r, r, h - 2, { y: 0.8, t }); k.prisma(6, r, r * 0.24, 0.95, { y: h - 1.2, t: 'carta/chiaro' }); k.prisma(6, r * 0.24, 0, 0.3, { y: h - 0.25, t: 'nero' }); });
-  const banco = (k, o) => k.gruppo(o, () => { k.box(1.6, 0.12, 1, { y: 0.95, t: 'carta/chiaro' }); k.box(1.4, 0.3, 0.8, { y: 0.66, t: 'tinta/scuro' }); for (const [x, y] of [[-0.7, -0.4], [0.7, -0.4], [-0.7, 0.4], [0.7, 0.4]]) k.box(0.09, 0.95, 0.09, { x, z: y, t: 'nero', linea: 0.6 }); });
+  // i cinque volumi, dal basso: largo, profondo, alto, giro, scarto, tono, titolo, di taglio
+  const LIBRI = [[8, 5, 1.8, 0.06, 0, 'tinta/scuro', 'LATINO'], [7, 5, 1.4, -0.2, 0.3, 'carta/tinta', '', 1], [7.6, 4.8, 1.9, 0.16, -0.3, 'carta/tinta', 'ALGEBRA'], [6.4, 4.6, 1.3, -0.3, 0.6, 'tinta/scuro', '', 1], [6.2, 4.2, 1.8, 0.2, 0.7, 'tinta/scuro', 'NOIA']];
 
   M.arena('liceo', {
-    terra: 'chiaro/tinta', bordo: 'carta/chiaro', fianco: 'tinta/scuro', fianco2: 'scuro/nero', sentiero: 'nero', ponte: 'carta/tinta',
-    cielo: { disco: [0.46, 0.24, 0.19], disegno: 'raggi' }, sole: [0.56, 0.66, 0.44],
+    terra: 'tinta/scuro', bordo: 'carta/chiaro', fianco: 'nero', fianco2: 'scuro/nero', sentiero: 'carta', ponte: 'carta/scuro', segno: 'carta', bandiere: ['carta/chiaro', 'nero/nero'], linea: 2.2,
+    cielo: { dipinto: null, disegno: 'raggi', disco: [-0.08, 0.2, 0.3] }, sole: [0.72, 0.55, 0.32], luna: [-0.3, 0.6, 0.66],
+    pose: { base: { o: [-6, 10.1, -8.2], r: 121, az: AZ, el: 0.4, fov: 30, asp: 1.36 }, bassa: { o: [-5, 11, -7], r: 104, az: 0.46, el: 0.2, fov: 30, asp: 1.36 }, alta: { o: [-8, 3, -11], r: 124, az: AZ, el: 0.92, fov: 30, asp: 1.25 } },
     zone: [
-      { alta: 3.4, terra: 'carta/chiaro', piazza: [1.5, 1, 3.2], distanza: 38, sguardo: 0.42 },
-      { alta: -1.8, terra: 'chiaro/tinta', piazza: [0, 3.2, 3] },
-      { alta: -1, terra: 'tinta/scuro', segno: 'carta', piazza: [2, 6, 3.2] },
-      { alta: 1.4, terra: 'scuro/nero', segno: 'carta', bordo: 'chiaro/tinta', piazza: [0.4, 4.6, 2.8], lato: -0.35 },
-      { alta: 0.8, terra: 'tinta/scuro', segno: 'carta', piazza: [0.6, 2.6, 2.6] },
-      { alta: 4.4, terra: 'nero', segno: 'carta', bordo: 'chiaro/tinta', piazza: [1.6, 2.4, 2.8], cartello: 3.4, lato: -0.1 },
-      { alta: 3.2, terra: 'carta/chiaro', piazza: [1, 1.5, 2.8], cartello: 3.4, lato: 0.3, sguardo: 0.38, distanza: 37 },
+      { alta: 1.4, terra: 'nero', segno: 'carta', piazza: pz(-1.2, 3, 3), distanza: 38, sguardo: 0.4 },                                       // palestra
+      { alta: -1, terra: 'carta/chiaro', segno: 'nero', bordo: 'tinta/nero', piazza: pz(-2.8, 1, 3.2) },          // mensa
+      { alta: -0.6, terra: 'nero', piazza: pz(2.6, 1.4, 3.1) },                                                   // biblioteca
+      { alta: 2.2, terra: 'scuro/nero', segno: 'carta', piazza: pz(2.3, 3.2, 2.9), distanza: 38, sguardo: 0.42 },                               // laboratorio
+      { alta: 0.6, terra: 'tinta/nero', segno: 'nero', piazza: pz(-0.2, 1.8, 2.8), distanza: 35, sguardo: 0.42 },                              // cortile
+      { alta: 4.6, terra: 'scuro/nero', piazza: pz(1.6, 3.2, 2.8), distanza: 37, sguardo: 0.4 },                                              // aula magna
+      { alta: 3, terra: 'carta/chiaro', segno: 'nero', bordo: 'tinta/nero', piazza: pz(0.8, 3.2, 2.9), distanza: 37, sguardo: 0.4 },          // aule
     ],
     costruisci(k, A) {
-      /* 0 · la palestra: parquet chiaro, l'area dipinta, il canestro alto dieci metri col tabellone, gli spalti, il segnapunti */
+      // PALESTRA — il canestro piegato dal pallone che ci è rimasto incastrato
       A.zona(0, (z) => {
-        k.oggetto({}, () => righe(k, z, { ang: 0.52 + PI / 2, passo: 1.1, tratto: 2.6, t: 'chiaro', largo: 0.06, rado: 0.1 }));
-        k.oggetto({ x: -0.6, z: -1.8, ry: 0.52, rit: 0.45 }, () => {
-          rett(k, 3.8, 5.4, { z: -4.4, t: 'tinta' }); k.corona(1.75, 1.95, -PI / 2, PI / 2, { z: -1.7, t: 'tinta', alta: 0.045 }); k.corona(4.9, 5.12, -1, 1, { z: -7, t: 'tinta', alta: 0.045 }); rett(k, 8.6, 0.22, { z: 4.7, t: 'tinta' }); k.corona(1.7, 1.92, PI / 2, PI * 1.5, { z: 4.7, t: 'tinta', alta: 0.045 });
-          // il canestro
-          k.box(1.6, 0.5, 1.6, { z: -8.2, t: 'nero' }); k.tubo([[0, 0.4, -8.2], [0, 7.6, -8.2], [0, 9.6, -7.6], [0, 10.2, -6.9]], [0.36, 0.3, 0.26, 0.24], { lati: 6, t: 'tinta/scuro' });
-          k.box(5.4, 3.6, 0.26, { y: 8.5, z: -6.8, t: 'carta/chiaro' }); for (const [w, h, y] of [[5.4, 0.2, 8.5], [5.4, 0.2, 11.9]]) k.box(w, h, 0.34, { y, z: -6.8, t: 'nero', linea: 0 }); for (const x of [-2.6, 2.6]) k.box(0.2, 3.6, 0.34, { x, y: 8.5, z: -6.8, t: 'nero', linea: 0 });
-          for (const [w, h, x, y] of [[2, 0.14, 0, 9.1], [2, 0.14, 0, 10.5], [0.14, 1.54, -1, 9.1], [0.14, 1.54, 1, 9.1]]) k.box(w, h, 0.06, { x, y, z: -6.65, t: 'tinta', linea: 0 });
-          k.anello(1.2, 0.11, { rx: PI / 2, y: 9, z: -5.4, lati: 4, giri: 14, t: 'tinta/scuro' }); k.box(0.3, 0.16, 0.5, { y: 8.94, z: -6.5, t: 'nero' });
-          for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2, b = a + 0.5; k.tubo([[sin(a) * 1.2, 9, -5.4 + cos(a) * 1.2], [sin(b) * 0.95, 8, -5.4 + cos(b) * 0.95], [sin(a) * 0.72, 7.1, -5.4 + cos(a) * 0.72]], 0.035, { lati: 3, t: 'nero', linea: 0.4 }); }
-          // la cavallina e i materassi
-          k.oggetto({ x: 4.2, z: 0.2, ry: 0.5 }, () => { k.box(2.6, 0.3, 1.6, { t: 'tinta/scuro' }); k.box(2.4, 0.3, 1.5, { y: 0.3, rz: 0.04, t: 'chiaro/tinta' }); });
-          k.oggetto({ x: 3.6, z: -3.2, ry: -0.3 }, () => { for (const x of [-0.7, 0.7]) k.tronco(0.5, 0.8, 0.2, 0.3, 1.3, { x, t: 'nero' }); k.box(2.3, 0.6, 0.8, { y: 1.3, t: 'tinta/scuro' }); k.box(2.3, 0.14, 0.84, { y: 1.9, t: 'carta/chiaro' }); });
-        });
-        // gli spalti con le bandierine
-        k.oggetto({ x: -6.4, z: -4.3, ry: 1.44, rit: 0.5 }, () => { k.scala(6.6, 2.6, 2.4, 4, { t: 'chiaro/tinta' }); for (let i = 0; i < 4; i++) k.box(6.6, 0.07, 0.3, { y: 0.65 * (i + 1), z: 1.05 - i * 0.6, t: 'tinta', linea: 0 });
-          for (const x of [-3.3, 3.3]) k.tubo([[x, 2.6, -1.1], [x, 6.2, -1.1]], 0.07, { lati: 4, t: 'nero' }); festone(k, [-3.3, 6.1, -1.1], [3.3, 6.1, -1.1], 8, 0.9); });
-        // il segnapunti
-        k.oggetto({ x: 3.2, z: -5.4, ry: 0.75 }, () => { for (const x of [-1.3, 1.3]) k.box(0.2, 4.4, 0.2, { x, t: 'nero' }); k.box(3.8, 2, 0.5, { y: 3.6, t: 'nero' }); k.box(1.3, 1.2, 0.06, { x: -0.95, y: 4, z: 0.26, t: 'carta', luce: 1, linea: 0 }); k.box(1.3, 1.2, 0.06, { x: 0.95, y: 4, z: 0.26, t: 'tinta', luce: 1, linea: 0 }); });
-        z.semina({ n: 5, r: 8, passo: 1.4, evita: [[-0.6, -1.8, 3], [-4, -7, 4], [-6.4, -4.3, 4], [3, -3, 3.4]] }, (x, y, i) => k.oggetto({ x, z: y }, () => (i % 2 ? k.sfera(0.5, { y: 0.46, t: 'tinta/scuro', dett: 1 }) : k.cono(0.34, 0.9, { lati: 8, t: 'tinta/scuro' }))));
+        k.oggetto(qui(3.4, -3), () => {
+          k.prisma(8, 1.5, 1.2, 0.6, { t: 'carta/tinta' }); k.arto([[0, 0.4, 0], [0.5, 4.4, 0], [-0.2, 8, 0], [-2.2, 9.6, 0]], [0.5, 0.46, 0.42, 0.4], { t: 'tinta/scuro', lati: 6, su: [0, 0, 1] });
+          k.gruppo({ x: -2.6, y: 7.2, z: 0.7, rz: 0.24, rx: 0.12 }, () => { k.box(6.6, 4.6, 0.4, { t: 'carta/tinta' }); k.box(2.8, 0.26, 0.1, { y: 2.6, z: 0.24, t: 'nero', linea: 0 }); k.box(2.8, 0.26, 0.1, { y: 0.7, z: 0.24, t: 'nero', linea: 0 }); for (const x of [-1.27, 1.27]) k.box(0.26, 2.1, 0.1, { x, y: 0.7, z: 0.24, t: 'nero', linea: 0 });
+            k.gruppo({ y: 0.5, z: 2.2, rx: PI / 2 + 0.2 }, () => k.anello(1.9, 0.2, { t: 'tinta/nero', giri: 16 }));
+            k.sfera(2.35, { y: 1.1, z: 2.3, dett: 2, t: 'tinta/scuro' }); for (const [rx, ry] of [[0.3, 0.5], [PI / 2 + 0.3, 0.2]]) k.gruppo({ y: 1.1, z: 2.3, rx, ry }, () => k.anello(2.33, 0.1, { t: 'nero', giri: 22, lati: 4, linea: 0 }));
+            for (let i = 0; i < 7; i++) { const a = i / 7 * 2 * PI; k.tubo([[Math.sin(a) * 1.9, 0.4, 2.2 + Math.cos(a) * 1.9], [Math.sin(a + 0.4) * 1.3, -1.6, 2 + Math.cos(a + 0.4) * 1.3], [Math.sin(a) * 1.1, -2.6 - (i % 3) * 0.4, 2 + Math.cos(a) * 1.1]], 0.09, { t: 'carta', lati: 3, linea: 0.6 }); } }); });
+        k.gruppo(qui(1, -1.6), () => { k.corona(6.6, 6.95, -1.35, 1.3, { t: 'carta' }); for (const x of [-1.9, 1.9]) k.macchia([[x - 0.16, 0], [x + 0.16, 0], [x + 0.16, 4.2], [x - 0.16, 4.2]], { t: 'carta' }); });
       });
-
-      /* 1 · la mensa: piastrelle a scacchi, il vassoio grande come una piazza, forchetta e coltello piantati come obelischi */
+      // MENSA — il vassoio con la forchetta piantata nel tavolo (il budino trema: vedi vivo)
       A.zona(1, (z) => {
-        k.oggetto({}, () => scacchi(k, z, { passo: 1.7, ang: 0.25, t: 'carta' }));
-        k.oggetto({ x: 2.2, z: -3.7, ry: 0.22, rit: 0.4 }, () => { k.box(8.6, 0.4, 5.6, { t: 'tinta/scuro' }); k.box(8, 0.06, 5, { y: 0.4, t: 'scuro', linea: 0 });
-          k.prisma(16, 2.1, 2.35, 0.3, { x: -1.6, y: 0.4, z: 0.2, t: 'carta/chiaro' }); k.roccia(1.55, { x: -1.6, y: 0.7, z: 0.2, piatta: 0.9, t: 'chiaro/tinta' }); for (const [x, y, zz] of [[-2, 1.7, 0.5], [-1, 1.8, -0.2], [-1.5, 1.5, 1.1]]) k.sfera(0.5, { x, y, z: zz, t: 'scuro/nero', dett: 1 });
-          k.box(1.5, 2.1, 1.5, { x: 2.9, y: 0.4, z: -1.4, ry: 0.3, t: 'carta/chiaro' }); k.falda(1.5, 1.5, 0.8, { x: 2.9, y: 2.5, z: -1.4, ry: 0.3, t: 'carta/chiaro' }); k.box(1.56, 0.6, 1.56, { x: 2.9, y: 1, z: -1.4, ry: 0.3, t: 'tinta', linea: 0 });
-          k.prisma(10, 0.62, 0.82, 2.3, { x: 1.2, y: 0.4, z: -1.6, t: 'carta/chiaro' }); k.prisma(10, 0.74, 0.74, 0.05, { x: 1.2, y: 2.7, z: -1.6, t: 'tinta', linea: 0 }); k.tubo([[1.3, 1, -1.6], [1.6, 3.6, -1.5], [2.1, 3.9, -1.4]], 0.09, { lati: 5, t: 'tinta/scuro' });
-          k.sfera(0.85, { x: 2.6, y: 1.2, z: 1.3, t: 'tinta/scuro' }); k.tubo([[2.6, 2, 1.3], [2.8, 2.5, 1.3]], 0.06, { lati: 4, t: 'nero' }); k.sagoma([[0, 0], [0.6, 0.2], [0.2, 0.5]], 0.05, { x: 2.8, y: 2.3, z: 1.3, t: 'nero' }); });
-        // la forchetta e il coltello
-        k.oggetto({ x: -2.7, z: -3.6, ry: 0.5, rz: -0.07, rit: 0.6 }, () => { k.tronco(0.56, 0.34, 0.8, 0.3, 5, { t: 'carta/chiaro' }); k.sagoma([[-0.4, 5], [0.4, 5], [1.25, 6.3], [1.25, 6.9], [-1.25, 6.9], [-1.25, 6.3]], 0.3, { t: 'carta/chiaro' }); for (let i = 0; i < 4; i++) k.tronco(0.4, 0.28, 0.1, 0.16, 2.9, { x: -1.05 + i * 0.7, y: 6.9, t: 'carta/chiaro' }); });
-        k.oggetto({ x: 7.6, z: -4.4, ry: 0.5, rz: 0.1, rit: 0.6 }, () => { k.tronco(0.7, 0.44, 0.6, 0.4, 3.2, { t: 'nero' }); k.sagoma([[-0.42, 3.2], [0.42, 3.2], [0.6, 7.6], [0.2, 8.8], [-0.42, 8.3]], 0.16, { t: 'carta/chiaro' }); for (const y of [1, 2.1]) k.prisma(6, 0.1, 0.1, 0.5, { y, z: 0.1, rx: PI / 2, t: 'carta', linea: 0 }); });
-        // i tavoloni con le panche
-        for (const [x, y, ry] of [[-2.6, 9.6, 0.28], [-3.4, 13.6, 0.5]]) k.oggetto({ x, z: y, ry }, () => { k.box(6, 0.18, 1.4, { y: 1, t: 'carta/chiaro' }); for (const q of [-2.5, 2.5]) k.box(0.2, 1, 1.1, { x: q, t: 'nero' }); for (const s of [-1.25, 1.25]) { k.box(6, 0.14, 0.5, { y: 0.52, z: s, t: 'tinta/scuro' }); for (const q of [-2.5, 2.5]) k.box(0.14, 0.52, 0.4, { x: q, z: s, t: 'nero', linea: 0.6 }); }
-          for (const q of [-1.8, 0.2, 1.9]) { k.box(1, 0.08, 0.7, { x: q, y: 1.18, ry: q, t: 'tinta/scuro' }); k.prisma(8, 0.16, 0.2, 0.34, { x: q + 0.5, y: 1.18, z: 0.3, t: 'carta/chiaro', linea: 0.6 }); } });
-        // la pila dei piatti e il carrello
-        k.oggetto({ x: 5.4, z: 2.4 }, () => { k.box(1.8, 1.1, 1.3, { t: 'nero' }); for (let i = 0; i < 7; i++) k.prisma(10, 0.62, 0.7, 0.14, { y: 1.1 + i * 0.17, x: sin(i) * 0.05, t: i % 2 ? 'carta/chiaro' : 'carta/tinta', linea: 0.7 }); });
-        festone(k, [-2.7, 9.2, -3.6], [7.4, 8.4, -4.4], 11, 1.6);
+        k.oggetto(qui(4.6, -1.4, { ry: AZ - 0.2 }), () => { k.tronco(8.6, 6.2, 9.4, 7, 0.6, { t: 'nero/nero' }); k.box(8.2, 0.1, 5.8, { y: 0.58, t: 'tinta/scuro', linea: 0 }); k.prisma(14, 2.7, 3.1, 0.34, { x: -0.9, y: 0.6, t: 'carta/chiaro' });
+          k.gruppo({ x: 3.2, y: 0.4, z: 0.6, rz: -0.3, rx: -0.06 }, () => { k.arto([[0, 2.6, 0], [0, 4, 0.14], [0, 9.6, 0]], [[0.62, 0.3], [0.3, 0.24], [0.56, 0.3]], { t: 'carta/scuro', su: [0, 0, 1] }); k.sagoma([[-0.95, 0], [-0.95, 2], [-0.6, 2.8], [0.6, 2.8], [0.95, 2], [0.95, 0], [0.58, 0], [0.58, 1.7], [0.18, 1.7], [0.18, 0], [-0.18, 0], [-0.18, 1.7], [-0.58, 1.7], [-0.58, 0]], 0.4, { t: 'carta/scuro' }); }); });
+        k.gruppo(qui(2.6, 7.3), () => { k.macchia([[-3.6, 0], [3.8, -0.5], [3.9, -0.2], [-3.4, 0.4]], { t: 'tinta' }); k.macchia([[-2.8, 0.9], [3, 0.5], [3, 0.75], [-2.7, 1.25]], { t: 'tinta' }); });
       });
-
-      /* 2 · la biblioteca: pile di libroni come palazzi, con porte e finestre sui dorsi; la scala a chiocciola, la lampada da tavolo */
-      A.zona(2, (z) => {
-        z.segni({ n: 70, r: 16, t: 'scuro', lungo: 1.2, largo: 0.1, verso: 0.8 }); k.corona(3.7, 4, 0, PI * 2, { x: 2, z: 6, t: 'carta', alta: 0.04 });
-        const toni = ['carta/chiaro', 'nero', 'chiaro/tinta', 'scuro/nero', 'carta/tinta'];
-        // ogni libro è un piano: sul dorso i nervi, la porta ad arco al piano terra, tre finestre che di notte si accendono
-        const pila = (x, y, n, ry0, w, tetto) => k.oggetto({ x, z: y, ry: ry0, rit: 0.45 }, () => { let q = 0; for (let i = 0; i < n; i++) { const h = k.rnd.tra(1.6, 1.95), ww = w * k.rnd.tra(0.86, 1) * (1 - i * 0.04), ry = k.rnd.tra(-0.2, 0.2), d = ww * 0.72, t = toni[(i + n) % 5], bianco = t === 'carta/chiaro' || t === 'carta/tinta';
-          libro(k, ww, h, d, { y: q, ry, x: k.rnd.tra(-0.2, 0.2), t, fregio: t });
-          k.gruppo({ y: q, ry, z: 0 }, () => k.gruppo({ z: d / 2 + 0.02 }, () => { for (const u of [-0.44, 0.44]) k.box(0.16, h, 0.07, { x: ww * u, t: bianco ? 'tinta' : 'carta', linea: 0 });
-            if (i === 0) { k.sagoma([[-0.62, 0], [0.62, 0], [0.62, h * 0.5], [0.36, h * 0.74], [0, h * 0.82], [-0.36, h * 0.74], [-0.62, h * 0.5]], 0.08, { t: 'nero', luce: 0.9, linea: 0 }); k.box(0.07, h * 0.8, 0.1, { t: 'carta', linea: 0 }); k.box(1.7, 0.16, 0.5, { z: 0.25, t: 'carta/chiaro' }); for (const u of [-0.27, 0.27]) finestra(k, { x: ww * u, y: h * 0.2, s: h * 0.56 }); }
-            else for (const u of [-0.27, 0, 0.27]) finestra(k, { x: ww * u, y: h * 0.17, s: h * 0.66 }); })); q += h; }
-          // il libro aperto che fa da tetto, col segnalibro che pende
-          if (tetto) k.gruppo({ y: q + 0.75 }, () => { for (const e of [-1, 1]) k.gruppo({ rz: e * -0.6, x: e * 0.05 }, () => { k.box(2.7, 0.14, 3.8, { x: e * 1.35, t: 'tinta/scuro' }); k.box(2.5, 0.2, 3.6, { x: e * 1.3, y: -0.2, t: 'carta/chiaro' }); }); k.tubo([[0, 0.1, 1.8], [0.1, 0.4, 2.3], [0.2, -1.2, 2.6]], 0.07, { lati: 4, t: 'carta/chiaro', vento: 0.8 }); }); });
-        pila(-5.4, -1.6, 4, 0.5, 4.8, true); pila(-8.4, 4.4, 3, 0.9, 4.4); pila(-1.4, -4.8, 2, 0.2, 4); pila(6.4, 12.4, 1, 0.7, 3.4);
-        // la scala a chiocciola
-        k.oggetto({ x: -2.3, z: 0.6, rit: 0.5 }, () => { k.cilindro(0.2, 5.8, { t: 'nero' }); const R = []; for (let i = 0; i < 17; i++) { const a = i * 0.5; k.box(1.6, 0.14, 0.6, { x: sin(a) * 0.95, y: 0.3 + i * 0.31, z: cos(a) * 0.95, ry: a - PI / 2, t: i % 2 ? 'carta/chiaro' : 'carta/tinta' }); R.push([sin(a) * 1.7, 1.3 + i * 0.31, cos(a) * 1.7]); if (i % 2 === 0) k.box(0.07, 1, 0.07, { x: sin(a) * 1.7, y: 0.3 + i * 0.31, z: cos(a) * 1.7, t: 'nero', linea: 0.5 }); } k.tubo(R, 0.06, { lati: 4, t: 'nero' }); k.sfera(0.3, { y: 5.8, t: 'carta/chiaro', dett: 0 }); });
-        // la lampada da tavolo che fa da lampione
-        k.oggetto({ x: 6.2, z: 0.9, ry: -2.2, rit: 0.55 }, () => { k.prisma(10, 1.1, 0.9, 0.3, { t: 'nero' }); k.tubo([[0, 0.3, 0], [-0.5, 3.4, 0], [1.3, 6, 0]], 0.13, { lati: 5, t: 'nero' }); k.sfera(0.26, { x: -0.5, y: 3.4, t: 'carta/chiaro', dett: 0 }); k.gruppo({ x: 1.3, y: 6, rz: -0.9 }, () => { k.prisma(10, 0.4, 1.25, 1.3, { y: -1.3, sy: -1, t: 'carta/chiaro' }); k.prisma(10, 1.1, 1.1, 0.06, { y: -1.34, t: 'carta', luce: 1, linea: 0 }); }); k.corona(0, 2.4, 0, PI * 2, { x: 2.6, t: 'tinta/scuro', luce: 0.75, alta: 0.03 }); });
-        // il foglio a righe sotto gli occhiali, il festone dalla pila alla lampada
-        k.oggetto({ x: -3.2, z: 10.8, ry: 0.5 }, () => { rett(k, 5.2, 6.2, { t: 'carta' }); for (let i = 0; i < 8; i++) rett(k, 4.4, 0.07, { z: -2.4 + i * 0.66, y: 0.07, t: 'tinta' }); rett(k, 0.07, 6.2, { x: -1.9, y: 0.075, t: 'tinta' }); });
-        // gli occhiali dimenticati, la matita, la gomma
-        k.oggetto({ x: -2.8, z: 11.6, ry: 0.5 }, () => { for (const x of [-1, 1]) { k.anello(0.82, 0.1, { x, y: 0.12, rx: PI / 2, lati: 4, giri: 12, t: 'nero' }); k.prisma(12, 0.74, 0.74, 0.04, { x, y: 0.08, t: 'carta', linea: 0 }); } k.box(0.5, 0.12, 0.12, { y: 0.1, t: 'nero' }); for (const x of [-1.8, 1.8]) k.box(0.1, 0.1, 2.2, { x, y: 0.1, z: -1.1, t: 'nero', linea: 0.6 }); });
-        k.gruppo({ x: 6.4, z: 5.6, y: 0.4, rz: PI / 2, ry: 0.8 }, () => matita(k, 5.2, { t: 'carta/chiaro', r: 0.4 })); k.box(1.3, 0.6, 0.8, { x: -6.6, z: 9.4, ry: 0.4, t: 'carta/chiaro' });
+      // BIBLIOTECA — cinque volumi impilati che nessuno ha mai aperto
+      A.zona(2, () => {
+        k.oggetto(qui(-6.7, 5.6), () => { let y = 0; LIBRI.forEach(([w, d, h, ry, x, t, , taglio], i) => { k.gruppo({ x, y, ry: ry + (taglio ? PI : 0), rz: i === 4 ? -0.12 : 0 }, () => {
+          k.box(w, 0.28, d, { t }); k.box(w, 0.28, d, { y: h - 0.28, t }); k.box(w, h, 0.36, { z: d / 2 - 0.18, t }); k.box(w - 0.6, h - 0.5, d - 0.5, { y: 0.25, t: t[0] === 'c' ? 'nero/nero' : 'carta/chiaro' }); if (!taglio) for (const q of [-1, 1]) k.box(0.3, h * 1.02, 0.1, { x: q * (w / 2 - 0.5), y: -0.01, z: d / 2, t: t[0] === 'c' ? 'tinta' : 'carta', linea: 0 }); }); y += h; }); });
       });
-
-      /* 3 · il laboratorio: la beuta gigante che ribolle e fuma, la rastrelliera di provette, la serpentina di vetro, l'atomo */
+      // LABORATORIO — la beuta che ribolle: lo schizzo è rimasto a mezz'aria, solido
       A.zona(3, (z) => {
-        k.oggetto({}, () => { righe(k, z, { ang: 0.2, passo: 1.6, t: 'tinta', largo: 0.07 }); righe(k, z, { ang: 0.2 + PI / 2, passo: 1.6, t: 'tinta', largo: 0.07 }); });
-        k.oggetto({ x: -1, z: -1.8, rit: 0.5 }, () => { k.tornito([[0, 0], [3, 0], [3.2, 0.5], [2.9, 1.4], [2.07, 3.2]], 12, { t: 'tinta/scuro', luce: 1 }); for (let i = 0; i < 10; i++) k.corona(3.5, i % 2 ? 4.5 : 5.4, i * 0.628 + 0.1, i * 0.628 + 0.5, { t: 'scuro/nero', luce: 0.8, alta: 0.02 }); k.tornito([[2.07, 3.2], [1, 5.6], [0.8, 6], [0.8, 8], [1.08, 8.2], [1.08, 8.4], [0.7, 8.4]], 12, { t: 'carta/chiaro' }); k.prisma(12, 2.12, 2.12, 0.1, { y: 3.2, t: 'nero', linea: 0 });
-          for (const [a, y, r] of [[0.4, 1.4, 0.45], [1.1, 2.3, 0.3], [0.1, 2.6, 0.24], [1.6, 1.1, 0.34], [0.8, 0.8, 0.22]]) k.sfera(r, { x: sin(a) * (3.1 - y * 0.4), y, z: cos(a) * (3.1 - y * 0.4), t: 'carta', dett: 0, linea: 0.7 });
-          for (let i = 0; i < 4; i++) k.box(0.5 - (i % 2) * 0.2, 0.07, 0.06, { x: sin(0.75) * (1.75 - i * 0.24), y: 3.9 + i * 0.5, z: cos(0.75) * (1.75 - i * 0.24), ry: 0.75, t: 'nero', linea: 0 });
-          // il fumo: nuvole tonde che salgono di sbieco
-          [[0, 9.6, 0, 1], [-0.9, 10.9, 0.3, 1.3], [-2.2, 12.2, 0.2, 1.6], [-3.4, 13.9, 0.6, 1.9], [-1.6, 13.6, -0.2, 1.2]].forEach(([x, y, zz, r], i) => k.sfera(r, { x, y, z: zz, t: i % 2 ? 'carta/chiaro' : 'chiaro/tinta', dett: 1, vento: 0.5 })); });
-        // le provette
-        k.oggetto({ x: 3.2, z: -0.4, ry: 0.55, rit: 0.5 }, () => { for (const y of [1.2, 3]) k.box(4.6, 0.2, 1.3, { y, t: 'nero' }); for (const x of [-2.2, 2.2]) k.box(0.2, 3.2, 1.3, { x, t: 'nero' });
-          [['tinta/scuro', 1.9], ['carta/chiaro', 2.8], ['chiaro/tinta', 1.3], ['tinta/scuro', 2.4]].forEach(([t, q], i) => k.gruppo({ x: -1.65 + i * 1.1, y: 0.3, rz: (i - 1.5) * 0.03 }, () => { k.tornito([[0, 0], [0.3, 0.1], [0.42, 0.4], [0.42, q]], 8, { t, luce: 0.5 }); k.tornito([[0.42, q], [0.42, 4.6], [0.52, 4.7], [0.36, 4.7]], 8, { t: 'carta/chiaro' }); k.prisma(8, 0.44, 0.44, 0.07, { y: q, t: 'nero', linea: 0 }); })); });
-        // la serpentina sul sostegno e il becher che raccoglie
-        k.oggetto({ x: -3.3, z: 4, rit: 0.5 }, () => { k.box(1.8, 0.2, 1.4, { t: 'nero' }); k.tubo([[-0.6, 0, 0], [-0.6, 6.4, 0]], 0.09, { lati: 4, t: 'nero' }); k.box(1.4, 0.14, 0.14, { y: 5.8, t: 'nero' }); const H = []; for (let j = 0; j <= 34; j++) { const a = j * 0.62; H.push([0.5 + sin(a) * 0.62, 5.7 - j * 0.11, cos(a) * 0.62]); } k.tubo(H, 0.1, { lati: 4, t: 'carta/chiaro' });
-          k.prisma(10, 0.62, 0.72, 1.3, { x: 1.2, z: 0.9, t: 'carta/chiaro' }); k.prisma(10, 0.64, 0.7, 0.7, { x: 1.2, z: 0.9, t: 'tinta/scuro', luce: 0.6, linea: 0 }); });
-        // il fornello col pallone
-        k.oggetto({ x: 3.2, z: 8 }, () => { for (let i = 0; i < 3; i++) k.tubo([[sin(i * 2.1) * 0.8, 0, cos(i * 2.1) * 0.8], [sin(i * 2.1) * 0.5, 1.5, cos(i * 2.1) * 0.5]], 0.06, { lati: 4, t: 'nero' }); k.anello(0.5, 0.06, { y: 1.5, rx: PI / 2, lati: 4, giri: 10, t: 'nero' }); k.sfera(0.8, { y: 2.1, t: 'carta/chiaro', dett: 1 }); k.prisma(8, 0.28, 0.34, 0.9, { y: 2.7, t: 'carta/chiaro' }); k.cono(0.26, 0.9, { y: 0.3, lati: 5, t: 'carta', luce: 1 }); k.prisma(6, 0.3, 0.2, 0.3, { t: 'nero' }); });
-        k.oggetto({ x: -0.4, z: 11.2 }, () => { k.prisma(6, 0.8, 0.5, 0.5, { t: 'nero' }); k.tubo([[0, 0.5, 0], [0, 1.9, 0]], 0.1, { lati: 4, t: 'nero' }); });
+        k.oggetto(qui(-1.4, -4), () => { k.tornito([[3.5, 0], [3.8, 0.6], [2.5, 4]], 12, { t: 'tinta/scuro' }); k.tornito([[2.5, 4], [1.15, 7], [1.1, 8.8]], 12, { t: 'carta/tinta' }); k.tornito([[1.5, 8.7], [1.6, 9.2], [1.2, 9.3]], 12, { t: 'nero/nero' }); for (let i = 0; i < 4; i++) k.box(1.3 - (i % 2) * 0.5, 0.22, 0.2, { y: 1.8 + i * 0.9, z: 3.4 - i * 0.35, rx: -0.37, t: 'nero', linea: 0 });
+          for (const [x, y, zz, q] of [[0, 9.6, 0.4, 1.5], [-1.5, 10, 0.2, 1.1], [1.4, 9.8, 0.5, 1.2], [0.5, 11.3, 0, 1.2], [-0.9, 11.6, 0.2, 0.9], [1.7, 8.2, 1, 0.8], [-1.3, 8.3, 1, 0.7]]) k.sfera(q, { x, y, z: zz, dett: 2, t: 'tinta/scuro' });
+          k.arto([[-0.6, 11, 0], [-1.7, 13.6, 0], [-3.6, 14.9, 0.2], [-5.4, 14, 0.4], [-5.9, 12.4, 0.5]], [1.1, 0.8, 0.55, 0.5, 0.7], { t: 'tinta/scuro', lati: 7, su: [0, 0, 1] }); k.arto([[1, 11, 0], [2.2, 13, 0], [3.2, 14.4, 0]], [0.8, 0.5, 0.5], { t: 'tinta/scuro', lati: 6, su: [0, 0, 1] });
+          for (const [x, y, q] of [[-5.95, 11.8, 1.05], [3.4, 14.9, 0.85], [-6.1, 9.3, 0.6], [0.2, 15.4, 0.6], [-3.2, 10.3, 0.5]]) k.sfera(q, { x, y, z: 0.5, dett: 2, t: 'tinta/scuro' }); });
+        z.segni({ n: 14, t: 'carta', lungo: 1.2, largo: 0.16 });
       });
-
-      /* 4 · il cortile: il ciliegio colossale in fiore, la fontana, le panchine, i petali sul prato */
+      // CORTILE — la forca della campanella (la campana suona: vedi vivo)
       A.zona(4, (z) => {
-        z.segni({ n: 34, r: 9, t: 'chiaro', lungo: 0.34, largo: 0.16 }); k.chiazza(3.4, { x: 4.2, z: -2.8, t: 'chiaro', lunga: 1.3, lati: 9 });
-        z.semina({ n: 22, r: 5, x: 4.2, z: -2.6, passo: 0.5, piazza: false, sentieri: false }, (x, y, i, r) => k.triangoliDa([0, 0.07, 0.2, 0.14, 0.07, 0, 0, 0.07, -0.2, 0, 0.07, 0.2, 0, 0.07, -0.2, -0.14, 0.07, 0], { x, z: y, ry: r() * 6, s: r.tra(0.9, 1.5), t: 'carta', linea: 0 }));
-        k.oggetto({ x: 4.2, z: -3, rit: 0.5 }, () => { const ramo = (p, r) => k.tubo(p, r, { lati: 6, t: 'nero' });
-          // il tronco storto si apre a candelabro in tre rami neri, che restano in vista sotto la chioma
-          ramo([[0, 0, 0], [0.5, 1.6, 0.1], [-0.2, 3.2, 0]], [1.1, 0.85, 0.72]); for (let i = 0; i < 4; i++) { const a = i * 1.6 + 0.5; ramo([[0, 0.8, 0], [sin(a) * 1.3, 0.25, cos(a) * 1.3], [sin(a) * 2.3, -0.05, cos(a) * 2.3]], [0.5, 0.3, 0.08]); }
-          ramo([[-0.2, 3.2, 0], [-1.8, 4.3, 0.4], [-3.3, 4.8, 0.6], [-4.5, 5.6, 0.5]], [0.6, 0.42, 0.3, 0.14]); ramo([[-0.2, 3.2, 0], [0.4, 4.8, -0.4], [0.1, 6.2, -0.6], [0.7, 7.3, -0.5]], [0.6, 0.44, 0.3, 0.14]); ramo([[-0.2, 3.2, 0], [1.6, 4.1, 0.6], [3, 4.4, 1], [4.1, 5.3, 1.2]], [0.55, 0.4, 0.28, 0.12]);
-          ramo([[-1.8, 4.3, 0.4], [-2.2, 5.3, 1.5], [-1.7, 6, 2.1]], [0.24, 0.16, 0.06]); ramo([[1.6, 4.1, 0.6], [2, 5.4, -0.7], [2.7, 6.2, -1.1]], [0.24, 0.16, 0.06]); ramo([[0.4, 4.8, -0.4], [-1, 5.6, -1.4], [-1.7, 6, -1.7]], [0.22, 0.14, 0.05]);
-          // la chioma: cinque nuvole piatte a piani taglienti, sovrapposte a ventaglio; le chiare sopra, le rosa sotto
-          const nuvola = (x, y, zz, r, h, t, o) => k.gruppo(Object.assign({ x, y, z: zz }, o), () => { const P = (q, g) => [[0, 0], [q * 0.62, 0], [q, g * 0.3], [q * 0.84, g * 0.64], [q * 0.4, g], [0, g]];
-            k.tornito(P(r, h), 7, { t, vento: 0.3 }); k.tornito(P(r * 0.5, h * 0.7), 6, { x: r * 0.74, y: h * 0.1, z: r * 0.26, t, vento: 0.3 }); k.tornito(P(r * 0.44, h * 0.6), 6, { x: -r * 0.7, y: h * 0.16, z: -r * 0.36, t, vento: 0.3 }); });
-          nuvola(-1.9, 6.4, -1.9, 2.3, 1.3, 'chiaro/tinta', { ry: 0.4, rz: 0.08 }); nuvola(2.4, 6.5, -2, 1.9, 1.1, 'chiaro/tinta', { ry: 1.2 });
-          nuvola(-4.2, 5.7, 0.4, 2.5, 1.5, 'carta/chiaro', { ry: 0.3, rz: 0.2, sx: 1.2 }); nuvola(3.9, 5.4, 0.9, 2.4, 1.4, 'carta/chiaro', { ry: -0.4, rz: -0.2, sx: 1.2 }); nuvola(0.5, 7.6, -0.9, 2.9, 1.8, 'carta/chiaro', { ry: 0.9, sx: 1.25 });
-          // qualche fiore scuro tra i piani, e i petali che si staccano
-          for (const [x, y, zz] of [[-3.6, 7, 1.2], [1.4, 9.2, -0.2], [4.5, 6.6, 1.6], [-0.6, 9, -1.6], [-5.5, 6.5, 0]]) k.prisma(5, 0.3, 0, 0.16, { x, y, z: zz, t: 'tinta', linea: 0.6 }); });
-        // la fontana e una panchina sola: il resto del prato resta libero
-        k.oggetto({ x: -4.2, z: -1.2, rit: 0.5 }, () => { k.prisma(10, 1.9, 1.75, 0.7, { t: 'carta/chiaro' }); k.prisma(10, 1.5, 1.5, 0.04, { y: 0.7, t: 'nero', linea: 0 }); k.prisma(8, 0.34, 0.26, 1.7, { y: 0.6, t: 'carta/chiaro' }); k.prisma(10, 0.5, 1, 0.34, { y: 2.2, t: 'carta/chiaro' }); k.cono(0.22, 1.3, { y: 2.5, lati: 5, t: 'carta', linea: 0.6 }); });
-        k.oggetto({ x: -5, z: 2.6, ry: 1.05 }, () => { k.box(2.4, 0.14, 0.7, { y: 0.6, t: 'carta/chiaro' }); k.box(2.4, 0.7, 0.12, { y: 0.8, z: -0.36, rx: -0.15, t: 'carta/chiaro' }); for (const q of [-1, 1]) k.box(0.14, 0.6, 0.6, { x: q, t: 'nero', linea: 0.6 }); });
-        k.lampione(3.6, { x: 5.8, z: 1.8, ry: 2.6 });
+        k.oggetto(qui(-4.4, -3.6), () => { k.box(4.2, 0.6, 2.4, { t: 'carta/tinta' }); k.arto([[-1.5, 0.4, 0], [-1.6, 6, 0], [-1, 9, 0], [1, 9.9, 0], [2.2, 9.4, 0]], [[0.46, 0.5], [0.42, 0.46], [0.42, 0.46], [0.4, 0.44], [0.3, 0.34]], { t: 'carta/tinta', su: [0, 0, 1] }); });
+        z.segni({ n: 16, t: 'nero', lungo: 1.4, largo: 0.14 });
       });
-
-      /* 5 · l'aula magna: il boccascena bianco, il sipario aperto, il microfono gigante al centro del palco, le poltroncine */
-      A.zona(5, (z) => {
-        k.oggetto({ x: 1.8, z: -5.2, ry: 0.165, rit: 0.5 }, () => {
-          rett(k, 2.2, 6.4, { z: 6.3, x: -1.44, t: 'tinta' });
-          k.box(12.4, 1.2, 4.6, { t: 'carta/chiaro' }); k.box(12.5, 0.3, 4.7, { y: 0.3, t: 'tinta', linea: 0 }); k.scala(2.6, 1.2, 1.2, 3, { x: -1.44, z: 2.9, t: 'carta/chiaro' });
-          k.box(11.6, 10, 0.3, { y: 1.2, z: -2, t: 'scuro/nero' }); k.prisma(20, 2.9, 2.9, 0.06, { y: 5.6, z: -1.82, rx: PI / 2, t: 'chiaro', luce: 0.8, linea: 0 });
-          // il boccascena
-          for (const s of [-1, 1]) { k.box(1.3, 10.4, 1.3, { x: s * 5.8, z: 1.5, t: 'carta/chiaro' }); k.box(1.6, 0.5, 1.6, { x: s * 5.8, z: 1.5, t: 'nero' }); for (const y of [3.4, 6.8]) k.box(1.36, 0.22, 1.36, { x: s * 5.8, y, z: 1.5, t: 'tinta', linea: 0 }); }
-          k.sagoma([[-6.6, 10.4], [6.6, 10.4], [6.6, 11.8], [3.2, 13.2], [0, 13.9], [-3.2, 13.2], [-6.6, 11.8]], 1.3, { z: 1.5, t: 'carta/chiaro' }); k.gruppo({ y: 12, z: 2.17, rx: PI / 2 }, () => { k.prisma(5, 1.05, 1.05, 0.08, { t: 'tinta', linea: 0.6 }); k.prisma(5, 0.5, 0.5, 0.12, { t: 'carta', linea: 0 }); });
-          // la mantovana a festoni (i due teli del sipario sono vivi: ondeggiano)
-          const mant = [[-5.3, 10.5], [5.3, 10.5]]; for (let i = 5; i >= -5; i--) { mant.push([i * 1.06, i % 2 ? 9.5 : 8.7]); } k.sagoma(mant, 0.4, { z: 1, t: 'tinta/scuro' });
-          // il microfono
-          k.prisma(10, 1.1, 0.8, 0.3, { y: 1.2, x: 0.3, t: 'nero' }); k.tubo([[0.3, 1.5, 0], [0.3, 4.6, 0], [-0.3, 6, 0.5]], 0.12, { lati: 5, t: 'nero' }); k.gruppo({ x: -0.3, y: 6, z: 0.5, rz: 0.42, rx: 0.3 }, () => { k.prisma(8, 0.34, 0.46, 1.6, { y: -0.6, t: 'nero' }); k.sfera(0.98, { y: 1.8, t: 'carta/chiaro' }); for (const y of [1.5, 2.1]) k.prisma(10, 1, 1, 0.07, { y, t: 'nero', linea: 0 }); k.prisma(8, 0.6, 0.6, 0.3, { y: 0.9, t: 'tinta/scuro' }); });
-          // i fari sul boccascena
-          for (const x of [-3.4, 0, 3.4]) k.gruppo({ x, y: 9.4, z: 2.4, rx: 0.9, s: 1.5 }, () => { k.prisma(8, 0.3, 0.44, 0.8, { t: 'nero' }); k.prisma(8, 0.36, 0.36, 0.05, { y: 0.8, t: 'carta', luce: 1, linea: 0 }); });
-          for (const e of [-1, 1]) k.oggetto({ x: e * 7.6, z: 4.6, ry: e * -0.6 }, () => { for (let i = 0; i < 3; i++) k.tubo([[sin(i * 2.1) * 1, 0, cos(i * 2.1) * 1], [0, 2.2, 0]], 0.08, { lati: 4, t: 'carta/chiaro' }); k.tubo([[0, 2.2, 0], [0, 3.4, 0]], 0.1, { lati: 4, t: 'carta/chiaro' }); k.gruppo({ y: 3.9, rx: -0.5 }, () => { k.prisma(8, 0.5, 0.8, 1.6, { y: -0.8, rx: PI / 2, z: 0, t: 'carta/chiaro' }); k.prisma(8, 0.7, 0.7, 0.06, { rx: PI / 2, z: 0.82, y: 0, t: 'carta', luce: 1, linea: 0 }); }); });
-          // le poltroncine
-          const poltrona = (x, zz, ry) => k.oggetto({ x, z: zz, ry, s: 1.5 }, () => { k.box(0.92, 0.5, 0.8, { t: 'tinta/scuro' }); k.sagoma([[-0.46, 0], [0.46, 0], [0.46, 1.1], [0.3, 1.42], [-0.3, 1.42], [-0.46, 1.1]], 0.2, { z: 0.4, t: 'tinta/scuro' }); for (const e of [-0.5, 0.5]) k.box(0.12, 0.8, 0.8, { x: e, t: 'carta/chiaro', linea: 0.6 }); k.box(0.4, 0.26, 0.03, { y: 0.9, z: 0.51, t: 'carta', linea: 0 }); });
-          // tre file ad arco attorno al palco, aperte dove passano la corsia e la piazza
-          for (const [r, n] of [[6.6, 5], [8.5, 6], [10.4, 7]]) for (let i = -n; i <= n; i++) { const a = (i * 1.56) / r, x = -1.44 + sin(a) * r, zz = -1 + cos(a) * r, wx = 1.8 + x * cos(0.165) + zz * sin(0.165), wz = -5.2 - x * sin(0.165) + zz * cos(0.165);
-            if (abs(sin(a) * r) < 1.5 || Math.hypot(wx - z.piazza[0], wz - z.piazza[1]) < z.piazza[2] + 1.1 || !z.dentro(wx, wz, 1)) continue; poltrona(x, zz, a); }
-          festone(k, [-5.8, 10.6, 2.2], [-9.4, 4.4, 3.4], 6, 0.8); k.tubo([[-9.4, 0, 3.4], [-9.4, 4.5, 3.4]], 0.08, { lati: 4, t: 'carta/chiaro' });
-        });
+      // AULA MAGNA — il microfono aspetta, il sipario è già aperto
+      A.zona(5, () => {
+        k.oggetto(qui(-1.8, 0.8), () => { k.prisma(12, 1.7, 1.4, 0.5, { t: 'nero/nero' }); k.tubo([[0, 0.4, 0], [0, 4.4, 0]], 0.26, { t: 'carta/tinta' }); k.gruppo({ y: 4.4, x: -0.5, s: 1.08, rx: 0.05, rz: -0.62 }, () => { k.prisma(10, 0.5, 0.95, 4.2, { y: -2.2, t: 'carta/tinta' }); k.prisma(12, 1.1, 1.1, 0.5, { y: 1.8, t: 'tinta/scuro' }); k.tornito([[1.15, 2.2], [1.6, 3], [1.5, 4], [0.9, 4.8], [0, 5]], 12, { t: 'nero/nero' }); for (const [r1, r2, y] of [[1.52, 1.68, 2.75], [1.68, 1.62, 3.5], [1.4, 1.2, 4.24]]) k.tornito([[r1, y], [r2, y + 0.24]], 12, { t: 'carta', linea: 0 }); for (const g of [0.3, 1.35, 2.4]) k.gruppo({ y: 3.35, ry: g }, () => k.anello(1.64, 0.09, { t: 'carta', lati: 4, giri: 14, arco: PI, linea: 0 })); }); });
+        // il sipario, mezzo tirato
+        k.oggetto(qui(4.6, -2.4), () => { k.tubo([[-4, 8.6, 0], [3.7, 8.6, 0]], 0.3, { t: 'carta/tinta' }); k.tubo([[3.4, 0, -0.3], [3.4, 8.6, -0.3]], 0.26, { t: 'carta/tinta' }); for (const x of [-4.2, 3.9]) k.sfera(0.5, { x, y: 8.6, t: 'carta/tinta' });
+          for (let i = 0; i < 8; i++) k.arto([[-3.1 + i * 0.82, 8.5, 0], [-1.4 + i * 0.6, 5, 0.3 * (i % 2)], [1 + i * 0.24, 3, 0], [0.4 + i * 0.4, 0, 0.3]], [[0.56, 0.6], [0.46, 0.55], [0.26, 0.46], [0.42, 0.55]], { t: i % 2 ? 'tinta/scuro' : 'scuro/nero', lati: 5, su: [0, 0, 1] }); k.box(2.5, 0.5, 1.3, { x: 1.85, y: 2.8, t: 'carta/chiaro' }); });
       });
-
-      /* 6 · le aule: la facciata di mattoni con la torre dell'orologio, il portico di matite che regge un righello, la lavagna */
-      A.zona(6, (z) => {
-        k.oggetto({}, () => righe(k, z, { ang: 1.058, passo: 1.6, tratto: 1.6, t: 'chiaro', largo: 0.08, rado: 0.2 }));
-        k.oggetto({ x: -6.4, z: -4.5, ry: 1.058, rit: 0.5 }, () => {
-          k.box(9.4, 6.6, 1.3, { z: -0.1, t: 'tinta/scuro' }); k.box(9.8, 0.4, 1.7, { y: 6.6, z: -0.1, t: 'carta/chiaro' }); k.box(9.6, 0.5, 1.5, { z: -0.1, t: 'nero' });
-          for (const s of [-1, 1]) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) finestra(k, { x: s * (2.25 + i * 1.6), y: 1 + j * 2.9, z: 0.56, s: 1.8 });
-          for (let j = 0; j < 5; j++) for (const s of [-1, 1]) k.box(0.9, 0.05, 0.04, { x: s * (1.55 + ((j * 7) % 5) * 0.6), y: 0.72 + j * 1.3, z: 0.56, t: 'scuro', linea: 0 });
-          // la torre col tetto a punta e, appesa davanti, la sveglia gigante: cassa tonda, quadrante acceso, due campanelli
-          k.box(2.8, 9, 2, { t: 'carta/chiaro' }); k.box(3.3, 0.4, 2.5, { y: 9, t: 'tinta/scuro' }); k.prisma(4, 2.3, 0, 3.2, { y: 9.4, fase: PI / 4, t: 'tinta/scuro' }); k.tubo([[0, 12.4, 0], [0, 14.8, 0]], 0.06, { lati: 4, t: 'nero' }); k.sagoma([[0, 14.7], [1.5, 14.3], [0, 13.8]], 0.05, { t: 'tinta/scuro', vento: 0.6 });
-          for (const x of [-1.5, 1.5]) k.cuneo(0.5, 1.5, 1.2, { x, y: 3.5, z: 1.6, ry: PI, t: 'nero' });
-          k.gruppo({ y: 7.6, z: 1, rx: PI / 2 }, () => { k.prisma(16, 2.5, 2.5, 1.2, { t: 'tinta/scuro' }); k.prisma(16, 2.52, 2.52, 0.12, { y: 1.14, t: 'nero', linea: 0 }); k.prisma(16, 2.12, 2.12, 0.08, { y: 1.24, t: 'carta', luce: 1, linea: 0 });
-            for (let i = 0; i < 12; i++) k.box(i % 3 ? 0.1 : 0.2, 0.06, i % 3 ? 0.3 : 0.5, { x: sin((i * PI) / 6) * 1.7, y: 1.32, z: cos((i * PI) / 6) * 1.7, ry: (i * PI) / 6, t: 'nero', linea: 0 }); k.prisma(8, 0.24, 0.24, 0.1, { y: 1.36, t: 'nero', linea: 0 }); });
-          k.box(0.26, 1.1, 0.06, { y: 7.6, z: 2.38, rz: -1.1, t: 'nero', linea: 0 });
-          for (const x of [-1.45, 1.45]) { k.tubo([[x * 0.8, 9.5, 1.6], [x, 10.2, 1.6]], 0.08, { lati: 4, t: 'nero' }); k.tornito([[0.95, 0], [0.86, 0.3], [0.5, 0.66], [0, 0.76]], 8, { x, y: 9.9, z: 1.6, rz: -x * 0.3, t: 'carta/chiaro' }); }
-          k.tubo([[0, 10, 1.6], [0, 11, 1.6]], 0.09, { lati: 4, t: 'nero' }); k.box(1.2, 0.3, 0.3, { y: 10.9, z: 1.6, t: 'nero' });
-          k.sagoma([[-0.9, 0], [0.9, 0], [0.9, 2.2], [0.5, 2.9], [0, 3.1], [-0.5, 2.9], [-0.9, 2.2]], 0.1, { z: 1, t: 'nero', linea: 0 }); k.box(0.08, 3, 0.12, { z: 1, t: 'carta', linea: 0 });
-          k.scala(3.4, 0.6, 1.2, 3, { z: 1.9, t: 'carta/chiaro' });
-          // il portico: quattro matite colossali, più alte del tetto, e il righello appoggiato davanti
-          [[-4.6, 'tinta/scuro'], [-3, 'nero'], [3, 'chiaro/tinta'], [4.6, 'tinta/scuro']].forEach(([x, t], i) => matita(k, 7.2, { x, z: 3.3, t, r: 0.5, s: i % 3 ? 1.3 : 1.45 }));
-          k.box(11.4, 1.3, 0.24, { y: 3.5, z: 4.2, rz: 0.03, t: 'carta/chiaro' }); for (let i = 0; i < 27; i++) k.box(0.07, i % 5 ? 0.36 : 0.7, 0.05, { x: -5.33 + i * 0.41, y: 4.8 - (i % 5 ? 0.36 : 0.7) + (i - 13) * 0.0123, z: 4.33, t: 'nero', linea: 0 });
-          festone(k, [0, 12.4, 0], [-4.6, 10.4, 3.3], 7, 0.9); festone(k, [0, 12.4, 0], [4.6, 10.4, 3.3], 7, 0.9);
-        });
-        // la lavagna sul cavalletto
-        k.oggetto({ x: 3.3, z: -1.5, ry: 0.9, rit: 0.5, s: 0.85 }, () => { for (const x of [-1.9, 1.9]) { k.box(0.16, 4.3, 0.16, { x, rx: -0.12, t: 'carta/chiaro' }); k.box(0.14, 3.6, 0.14, { x, z: -1.1, rx: 0.2, t: 'carta/chiaro' }); } k.box(4.6, 3, 0.2, { y: 1.3, z: -0.2, rx: -0.12, t: 'nero' }); k.box(4.9, 0.2, 0.5, { y: 1.2, z: 0, t: 'carta/chiaro' }); k.box(4.8, 0.16, 0.3, { y: 4.25, z: -0.55, t: 'carta/chiaro' });
-          k.gruppo({ y: 1.5, z: -0.08, rx: -0.12 }, () => { for (const [x, y, w, h, rz] of [[-1.5, 2, 1.1, 0.09, 0], [-1.5, 1.5, 0.8, 0.09, 0], [-1.6, 1, 1, 0.09, 0], [0.9, 1.5, 1.5, 0.09, 0.9], [1.6, 1.5, 1.5, 0.09, -0.9], [1.25, 0.9, 1.7, 0.09, 0], [0.1, 0.5, 0.6, 0.09, 0.78], [0.1, 0.5, 0.6, 0.09, -0.78]]) k.box(w, h, 0.03, { x, y, z: 0, rz, t: 'carta', linea: 0 }); }); });
-        z.semina({ n: 3, r: 6, passo: 2, evita: [[-6.4, -4.5, 6.5], [3.3, -1.5, 3.2]] }, (x, y, i, r) => k.oggetto({ x, z: y, ry: r() * 3 }, () => banco(k, {})));
+      // AULE — un banco grande come una casa, con la sedia ribaltata sopra
+      A.zona(6, () => {
+        k.oggetto(qui(-3, -3.2, { ry: AZ + 0.22 }), () => { for (const [a, b] of [[-3.2, 1.8], [3.2, 1.8], [-3.2, -1.8], [3.2, -1.8]]) k.box(0.5, 4.4, 0.5, { x: a, z: b, t: 'nero/nero' }); k.box(7.8, 0.6, 5, { y: 4.3, t: 'tinta/scuro' }); k.box(6.9, 1.5, 4.2, { y: 2.8, t: 'tinta/scuro' });
+          k.gruppo({ x: 0.5, y: 8.1, z: -0.4, ry: 0.5, rz: 0.42, s: 1.12 }, () => { const t = 'tinta/scuro'; k.box(3.3, 0.5, 2.9, { t }); for (const b of [-1.2, 1.2]) { k.arto([[1.35, 0.2, b], [1.8, -3, b]], 0.3, { t, lati: 4 }); k.arto([[-1.9, -3, b], [-1.4, 0.2, b], [-1.85, 4, b]], 0.31, { t, lati: 4, su: [0, 0, 1] }); } k.box(0.42, 1.8, 2.9, { x: -1.76, y: 2.3, rz: 0.1, t }); }); });
       });
+      // LA PROF, quello che sta fermo: il busto che si sporge, le spalle a punta, le maniche, il palmo appoggiato al bordo
+      k.gruppo({ ry: AZ, rit: 0.5 }, () => { k.st.perno = [-20, -40, -28];
+        k.arto([[0, -36, -40], [0, -16, -39], [-0.4, 0, -36], [-1, 9, -32.5], [-2, 13, -30]], [[8, 5], [9, 6], [12.5, 6.4], [11, 5.4], [3, 2.6]], { t: ABITO, lati: 10, su: [0, 0, 1] });
+        // le spalline: due punte da avvoltoio
+        k.arto([[-4, 9, -32], [-12.5, 12.4, -31.4], [-19.5, 17.4, -31]], [[5, 5.2], [4.6, 4.2], 0.1], { t: ABITO, lati: 6, su: [0, 0, 1] }); k.arto([[4, 9, -32], [12.5, 12.6, -31.4], [19.5, 19.4, -31]], [[5, 5.2], [4.6, 4.2], 0.1], { t: ABITO, lati: 6, su: [0, 0, 1] });
+        // bavero e camicia
+        k.sagoma([[-4.4, 12], [0.4, 12], [-1.6, -4]], 0.6, { z: -26.6, t: 'carta/tinta' }); k.sagoma([[-10, 13.4], [-5, 14.6], [-1.6, -3], [-4.4, -1]], 0.8, { z: -26.2, t: 'tinta/nero' }); k.sagoma([[6.4, 13.4], [1.4, 14.6], [-1.6, -3], [1.4, -1]], 0.8, { z: -26.2, t: 'tinta/nero' });
+        for (let i = 0; i < 7; i++) { const a = (i - 3) / 3; k.sfera(0.72, { x: -1.7 + a * 2.7, y: 6.9 + a * a * 4, z: -25.9, t: 'nero/nero' }); }   // il filo di perle
+        // braccio che regge la penna, fino al gomito
+        k.arto([[12, 11, -31.6], [21, 9, -30.4], GOMITO], [[4.4, 4.2], [3.6, 3.4], [2.9, 2.9]], { t: ABITO, lati: 8, su: [0, 0, 1] });
+        // braccio che si appoggia: gomito largo, polso, palmo sul bordo
+        k.arto([[-12, 10, -31.6], [-22.5, 3.4, -30], [-29.6, 0.4, -24], [-26.6, 4.4, -15]], [4.2, 3.4, 2.9, 2.2], { t: ABITO, lati: 8, su: [0, 0, 1] });
+        k.arto([[-27.2, 4.1, -16], [-26, 5, -13.2]], [[2.5, 2.4], [2.7, 2.5]], { t: 'carta/chiaro', lati: 8 });
+        k.arto([[-26, 5, -13.8], [-24.4, 6.2, -10.4], [-22.6, 6.2, -6.4], [-21.8, 5.8, -5]], [[1.4, 1.2], [2.1, 1.2], [2.9, 1.1], [2.6, 0.8]], { t: VISO, lati: 8 });
+        k.arto([[-23.4, 5.8, -10.4], [-20.8, 5.6, -9.4], [-18.6, 4.6, -7.4]], [1.1, 0.92, 0.6], { t: VISO, lati: 6 }); k.arto([[-19, 4.8, -7.8], [-17.8, 4, -6.6], [-17, 2.7, -5.6]], [[0.6, 0.3], [0.52, 0.26], 0.05], { t: UNGHIA, lati: 5 }); });
     },
     vivo(A) {
-      const L = A.L, Z = A.lastre;
-      // il pallone che rimbalza sotto il canestro
-      const palla = A.mobile(0, { x: -3.5, y: 1.1, z: -6.8 }, (k) => { k.sfera(1.1, { t: 'tinta/scuro', dett: 2 }); k.anello(1.11, 0.05, { lati: 3, giri: 16, t: 'nero', linea: 0 }); k.anello(1.11, 0.05, { ry: PI / 2, lati: 3, giri: 16, t: 'nero', linea: 0 }); k.anello(1.11, 0.05, { rx: PI / 2, lati: 3, giri: 16, t: 'nero', linea: 0 }); });
-      // le bolle che escono dalla beuta
-      const bolle = [0, 1].map((i) => A.mobile(3, { x: -1 + (i - 0.5) * 0.4, y: 8.6, z: -1.8, ombra: false, bordo: 1.4 }, (k) => { k.sfera(0.46 + i * 0.14, { t: 'carta/chiaro', dett: 1, luce: 0.8 }); k.sfera(0.12, { x: -0.16, y: 0.18, z: 0.34 + i * 0.1, t: 'carta', dett: 0, linea: 0 }); }));
-      // l'atomo che gira sul piedistallo
-      const atomo = A.mobile(3, { x: -0.4, y: 3, z: 11.2 }, (k) => { k.sfera(0.6, { t: 'tinta/scuro', dett: 1 }); for (let i = 0; i < 3; i++) k.gruppo({ rz: i * 1.05, rx: 0.3 }, () => { k.anello(1.5, 0.05, { rx: PI / 2, lati: 3, giri: 18, t: 'carta/chiaro', linea: 0.6 }); k.sfera(0.2, { x: 1.5, t: 'carta', dett: 0 }); }); });
-      // la lancetta dei minuti, i banchi in volo, gli aeroplanini di carta
-      const lancetta = A.mobile(6, { x: -4.29, y: 7.6, z: -3.31, ry: 1.058, bordo: 1, ombra: false }, (k) => k.box(0.2, 1.8, 0.06, { t: 'nero' }));
-      const banchi = A.mobile(6, { x: 4.4, y: 12, z: -1.4 }, (k) => { [[3.4, 0, 0, 0.5, 0.3], [-3, 1.4, 1.6, -0.7, 2.6], [0, 3, -3.2, 1.9, -0.6]].forEach(([x, y, zz, rz, rx]) => banco(k, { x, y, z: zz, rz, rx, s: 1.8 }));
-        k.gruppo({ x: -0.6, y: -1.6, z: 3, rz: -0.5, rx: 0.4, s: 1.7 }, () => { k.box(0.8, 0.1, 0.8, { y: 0.7, t: 'tinta/scuro' }); k.box(0.8, 0.9, 0.1, { y: 0.9, z: -0.36, t: 'tinta/scuro' }); for (const [x, y] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) k.box(0.08, 0.7, 0.08, { x, z: y, t: 'nero', linea: 0.6 }); });
-        [[1.4, 2.2, 1.8, 0.4, 0.5], [-2.2, -0.4, -1.4, -0.6, 0.2], [2, 4.2, -1, 0.9, 1.1], [-1.2, 4.6, 1.4, 0.2, -0.7]].forEach(([x, y, zz, rz, rx]) => k.box(1.5, 0.06, 1.1, { x, y, z: zz, rz, rx, t: 'carta' })); });
-      // il sipario: i due teli pendono dalla trave (la maglia è capovolta, così il vento muove l'orlo e non l'attacco)
-      A.mobile(5, { x: 1.9, y: 10.4, z: -4.61, rx: PI, ry: -0.165, bordo: 1.6 }, (k) => { for (const e of [-1, 1]) { k.sagoma([[5.2, 9.2], [3.7, 9.2], [3.5, 7], [3.2, 6], [2.2, 3.4], [0.6, 1], [0, 0], [5.2, 0]].map((p) => [p[0] * e, p[1]]), 0.5, { t: 'tinta/scuro', vento: 0.55 });
-        for (const [a, b] of [[4.7, 4.5], [4.1, 3.4], [3.4, 2.2]]) k.tubo([[e * a, 9.1, -0.28], [e * (a - 0.1), 6.4, -0.28], [e * b, 0.2, -0.28]], 0.05, { lati: 3, t: 'scuro', linea: 0, vento: 0.55 }); k.box(1.9, 0.3, 0.7, { x: e * 4.3, y: 6.2, rz: e * 0.15, t: 'carta/chiaro', vento: 0.55 }); } });
-      const aerei = A.mobile(-1, { y: 15, ombra: false }, (k) => { for (let i = 0; i < 6; i++) { const a = i * 1.05; k.gruppo({ x: sin(a) * (11 + (i % 2) * 5), y: (i % 3) * 1.6, z: cos(a) * (11 + (i % 2) * 5), ry: a + PI / 2, rz: 0.25, s: 1.3 }, () => { for (const s of [-1, 1]) k.facce([[[0, 0, 1], [s * 0.7, 0.12, -0.8], [0, 0, -0.6]], [[0, 0, 1], [0, 0, -0.6], [s * 0.7, 0.12, -0.8]], [[0, 0, 1], [0, 0, -0.6], [0, -0.3, -0.7]], [[0, 0, 1], [0, -0.3, -0.7], [0, 0, -0.6]]], { t: i % 2 ? 'carta' : 'chiaro/tinta' }); }); } });
-      // l'acqua della fontana, i petali del ciliegio, i fari del palco
-      A.acqua(4, { toni: ['carta', 'chiaro', 'tinta', 'chiaro'], corsa: 1.2, y: 0.76 }, (k) => k.chiazza(1.5, { x: -4.2, z: -1.2, lati: 10, alta: 0.02 }));
-      M.polvere(L, { tipo: 'foglie', n: 90, area: [15, 11, 14], centro: [Z[4].c[0] + 2, Z[4].y + 5.5, Z[4].c[1] - 1.5], vel: [0.9, -1.3, 0.5], grande: 0.34, toni: ['carta', 'chiaro', 'carta'], dove: A.gruppi[4] });
-      const c5 = Z[5], pal = [c5.c[0] + 1.8, c5.y, c5.c[1] - 5.2];
-      const fari = [[-5.5, 0.4], [6.5, 1]].map(([x, f], i) => M.fascio(L, { da: [pal[0] + x, c5.y + 19, pal[2] + 8], a: [pal[0] + (i ? 0.8 : -0.6), c5.y + 3, pal[2] + 0.4], r1: 0.4, r2: 3.4, tono: 'carta', forza: 0.55 }));
-      // di notte: i fari allargano il giro, le bolle della beuta salgono più grandi e accese come lanterne, la lancetta corre
-      let sera = 0, giro = 0;
+      const metti = (p, o) => Object.assign(qui(p[0], p[2]), { y: p[1] }, o);
+      const testa = A.mobile(-1, metti(TESTA, { bordo: 2.4 }), (k) => {
+        // collo lungo, da struzzo
+        k.arto([[2, -5, -6], [0.8, -1.6, -3.4], [0, 2.4, -1.4]], [[2.3, 2.1], [1.9, 1.8], [2.2, 2]], { t: VISO, lati: 8, su: [0, 0, 1] });
+        // il viso: anelli dal mento alla fronte [y, largo, davanti, rientro delle guance, dietro, spostamento]
+        const L = [[-1.3, 1.1, 5.6, 0.3, 2, -0.7], [0.2, 2.2, 6, 0.6, 0.6, -0.5], [2.6, 3.8, 5, 0.8, -1.6, -0.3], [4.6, 4.7, 5, 1.1, -3, -0.1], [6.8, 5.5, 5.2, 0.8, -3.6, 0], [8.6, 5, 4.5, 0.6, -3.8, 0], [10.4, 5.1, 5.2, 0.9, -3.8, 0], [14, 5, 5, 1.1, -3.6, 0], [17, 3.6, 2.8, 0.8, -2.8, 0]];
+        k.pelle(L.map(([y, w, f, a, b, s]) => [[0, f], [0.42, f - a * 0.5], [0.82, f - a * 0.9 - 1.2], [1, f * 0.3], [0.86, b * 0.6], [0.45, b], [0, b], [-0.45, b], [-0.86, b * 0.6], [-1, f * 0.3], [-0.82, f - a * 0.9 - 1.2], [-0.42, f - a * 0.5]].map(([x, z]) => [x * w + s, y, z])), { t: VISO });
+        // capelli tirati, due bande che incorniciano il viso, chignon trafitto dalla matita
+        k.pelle([[10, 5.4, 1.2, -5.2], [13.6, 5.8, 2.6, -5.6], [16, 5.2, 4.6, -5], [18, 3, 2.4, -3.4]].map(([y, w, f, b]) => [[0, f], [0.6, f * 0.86], [1, 0.4], [0.7, b * 0.8], [0, b], [-0.7, b * 0.8], [-1, 0.4], [-0.6, f * 0.86]].map(([x, z]) => [x * w, y, z])), { t: NERO });
+        k.arto([[0, 14, -3], [0, 8, -4], [0, 2.6, -3.4]], [[5, 2.4], [5, 2.2], [2.4, 1]], { t: NERO, lati: 8, su: [0, 0, 1] });
+        for (const s of [-1, 1]) { k.arto([[s * 0.1, 16.8, 4.2], [s * 3.6, 16.6, 3.6], [s * 6, 12.4, 0.9], [s * 6, 8, -1.2], [s * 4.6, 5, -2.4]], [[0.9, 1.4], [1.7, 1.6], [1.9, 1.9], [1.5, 1.9], [0.2, 0.3]], { t: NERO, lati: 7, su: [0, 0, 1] });
+          k.sagoma([[s * 5.6, 4.6], [s * 6.9, 1.2], [s * 4.5, 1.2]], 0.5, { z: 1.2, t: 'tinta/scuro', luce: 0.5 }); }
+        k.sfera(3.8, { y: 20.4, z: -2.6, dett: 2, t: NERO }); for (const [r, y] of [[3.7, 19.4], [2.5, 22.2]]) k.gruppo({ y, z: -2.4, rx: PI / 2 + 0.24 }, () => k.anello(r, 0.32, { t: 'scuro/nero', giri: 18, lati: 4 }));
+        k.gruppo({ y: 20.8, z: 0.4, rz: 1.02 }, () => { k.prisma(6, 0.62, 0.62, 13, { y: -6.5, t: 'tinta/scuro' }); k.prisma(6, 0.62, 0.16, 1.6, { y: 6.5, t: 'carta/chiaro' }); k.prisma(6, 0.17, 0, 0.6, { y: 8.1, t: 'nero' }); k.prisma(6, 0.66, 0.66, 0.7, { y: -7.2, t: 'carta/scuro' }); k.prisma(6, 0.5, 0.66, 1, { y: -8.2, t: 'nero' }); });
+        // occhi: palpebre pesanti di ombretto; il destro spalancato, il sinistro una fessura
+        for (const [s, a, b] of [[-1, 0.62, 0.7], [1, 1.35, 1]]) { k.gruppo({ x: s * 2.35, y: 9, z: 4.5, ry: s * 0.24, rz: s * 0.14 }, () => {
+          k.sagoma([[-1.9, 0], [-0.8, a + 0.36], [0.9, a + 0.4], [2.2, a * 0.6 + 0.3], [1.3, -b], [-0.7, -b]], 0.5, { t: 'nero', linea: 0.6 }); k.sagoma([[-1.4, 0], [-0.6, a], [0.8, a], [1.7, 0.1], [1, -b + 0.3], [-0.5, -b + 0.3]], 0.5, { z: 0.1, t: 'carta', linea: 0, luce: 1 });
+          k.arto([[-2.1, 0.2, 0.2], [-0.7, a + 0.75, 0.35], [1, a + 0.8, 0.35], [2.7, a * 0.7 + 0.5, 0]], [[0.2, 0.2], [0.62, 0.4], [0.62, 0.4], 0.06], { t: 'tinta/scuro', lati: 5, su: [0, 1, 0] }); }); }
+        // sopracciglia: una in cima alla fronte, l'altra schiacciata sull'occhio
+        k.arto([[0.9, 12, 5.5], [2, 13.7, 5.4], [3.3, 13.9, 4.8], [5, 12, 3.4]], [[0.3, 0.3], [0.7, 0.4], [0.62, 0.4], 0.08], { t: NERO, lati: 5 }); k.arto([[-0.4, 9.7, 5.7], [-2.4, 10.7, 5.6], [-5, 11.3, 4]], [[0.44, 0.4], [0.7, 0.42], 0.08], { t: NERO, lati: 5 });
+        // naso a lama
+        k.pelle([[10.4, 0.5, 5.2], [8.2, 0.62, 6.5], [6.4, 0.86, 8], [5, 1.25, 9.2], [4.3, 1.05, 7.4], [4.2, 0.7, 5]].map(([y, w, f]) => [[-1.2, 4], [-0.75, M.lerp(4, f, 0.62)], [0, f], [0.75, M.lerp(4, f, 0.62)], [1.2, 4]].map(([x, z]) => [x * w, y, z])), { t: VISO });
+        // bocca storta e neo
+        k.sagoma([[-3, 1.7], [-1.7, 3.1], [-0.4, 3.7], [0.3, 3.4], [1.2, 3.9], [2.6, 3.9], [3.5, 2.9], [2.2, 1.7], [0.4, 1.3], [-1, 1.5]], 0.9, { z: 5, t: 'tinta/scuro' }); k.sagoma([[-2.5, 1.95], [-0.9, 2.8], [0.5, 2.9], [2.4, 3.2], [3, 2.8], [1.9, 2.1], [0.2, 2], [-1, 1.95]], 1, { z: 5.1, t: 'nero', linea: 0 });
+        for (let i = 0; i < 4; i++) k.sagoma([[0.35 + i * 0.6, 2.86 + i * 0.09], [0.88 + i * 0.6, 2.92 + i * 0.09], [0.84 + i * 0.6, 2.3 + i * 0.12], [0.4 + i * 0.6, 2.2 + i * 0.12]], 1.1, { z: 5.15, t: 'carta', linea: 0 });
+        k.prisma(6, 0.3, 0.22, 0.3, { x: -2.9, y: 4.4, z: 4.3, rx: PI / 2, t: 'nero', linea: 0 });
+      });
+      const pupille = A.mobile(-1, { x: 0, y: 9, z: 4.9, dove: testa, bordo: 0, ombra: false }, (k) => { for (const s of [-1, 1]) k.prisma(8, s < 0 ? 0.52 : 0.62, s < 0 ? 0.52 : 0.62, 0.1, { x: s * 2.4, y: s < 0 ? -0.06 : 0.12, z: s < 0 ? 0 : 0.02, rx: PI / 2, t: 'nero', linea: 0 }); });
+      // occhiali a farfalla: a riposo stanno in fondo al naso
+      const occhiali = A.mobile(-1, { x: 0, y: 6.4, z: 7, dove: testa, bordo: 2.2 }, (k) => { for (const s of [-1, 1]) k.gruppo({ x: s * 2.9, ry: s * 0.2 }, () => {
+        k.sagoma([[-s * 2.1, 0.6], [s * 0.6, 1.2], [s * 4, 2.7], [s * 2.6, -0.4], [s * 1.2, -1.6], [-s * 1.1, -1.5], [-s * 2, -0.5]], 0.5, { t: NERO }); k.sagoma([[-s * 1.6, 0.3], [s * 0.6, 0.72], [s * 2.6, 1.4], [s * 2, -0.4], [s * 0.95, -1.15], [-s * 0.9, -1.05], [-s * 1.55, -0.4]], 0.6, { t: 'carta', linea: 0, luce: 1 });
+        k.sagoma([[0.5, 0.65], [1.2, 0.76], [-0.1, -1.05], [-0.7, -1]], 0.66, { t: 'tinta', linea: 0 }); k.tubo([[s * 2.9, 1.2, -0.1], [s * 3, 2, -6]], 0.18, { t: NERO, lati: 4 }); }); k.tubo([[-0.9, 0.5, 0], [0, 0.95, 0.2], [0.9, 0.5, 0]], 0.26, { t: NERO, lati: 5 }); });
+      // avambraccio, mano e penna: ruotano attorno al gomito
+      const MANO = [20 - GOMITO[0], 21 - GOMITO[1], -13 - GOMITO[2]], PUNTA = [7 - GOMITO[0], 7.4 - GOMITO[1], -3 - GOMITO[2]];
+      const braccio = A.mobile(-1, metti(GOMITO, { bordo: 2.4 }), (k) => {
+        const [mx, my, mz] = MANO, v = [mx - PUNTA[0], my - PUNTA[1], mz - PUNTA[2]], l = Math.hypot(...v), rx = Math.acos(v[1] / l), ry = Math.atan2(v[0], v[2]);
+        k.arto([[0.4, -1.2, -0.6], [-1.2, 3, 5], [mx * 0.72 + 1.4, my * 0.72, mz * 0.8]], [[3.1, 3.1], [3, 2.8], [2.1, 2.1]], { t: ABITO, lati: 8 }); k.arto([[mx * 0.68 + 1.5, my * 0.68, mz * 0.76], [mx * 0.84 + 1, my * 0.82, mz * 0.88]], [2.4, 2.7], { t: 'carta/chiaro', lati: 8 });
+        // la penna: asse y, punta in basso, la mano nell'origine
+        k.gruppo({ x: mx, y: my, z: mz, ry, rx }, () => { k.prisma(8, 1.25, 1.25, l + 4, { y: -l + 8, t: 'carta/tinta' }); k.prisma(8, 1.32, 1.32, 0.7, { y: -l + 7.6, t: 'nero' }); k.prisma(8, 0.62, 1.3, 4.6, { y: -l + 3, t: 'tinta/scuro' }); k.prisma(8, 0.2, 0.55, 2.2, { y: -l + 0.8, t: 'carta/chiaro' }); k.prisma(6, 0.04, 0.24, 0.9, { y: -l, t: 'nero' }); k.prisma(8, 1.36, 1.36, 5.4, { y: 12, t: 'tinta/scuro' }); k.prisma(8, 1.12, 1.12, 0.5, { y: 6.4, t: 'nero' }); k.box(0.5, 7, 0.4, { y: 9.6, z: 1.3, t: 'nero/nero' }); });
+        k.gruppo({ x: mx, y: my, z: mz, ry, rx }, () => { {
+          const c = Math.atan2(-Math.sin(ry) * 0.92, Math.cos(rx) * Math.cos(ry) * 0.92 - Math.sin(rx) * 0.39), g = (a, r, y) => [Math.sin(c - a) * r, y, Math.cos(c - a) * r];   // c: da che parte guarda la platea
+          k.arto([g(-2.3, 2.6, 3.4), g(-1.9, 2.2, 0.6), g(-1.6, 1.9, -1.8)], [[2, 1.3], [2.5, 1.2], [1.6, 0.9]], { t: VISO, lati: 7 });
+          for (let i = 0; i < 4; i++) { const y = 3.2 - i * 1.6; k.arto([g(-1.5, 2.4, y), g(-0.5, 2.5, y - 0.2), g(0.5, 2.3, y - 0.4), g(1.4, 1.7, y - 0.4)], [0.9, 0.88, 0.76, 0.6], { t: VISO, lati: 6 }); k.arto([g(1.2, 1.9, y - 0.4), g(2.1, 2.3, y - 0.5), g(2.7, 3.2, y - 0.6)], [[0.5, 0.3], [0.5, 0.24], 0.05], { t: UNGHIA, lati: 5 }); }
+          k.arto([g(-1.9, 2.4, -2.6), g(-1.1, 2.6, -4.6), g(-0.4, 2, -5.9)], [1, 0.86, 0.6], { t: VISO, lati: 6 }); k.arto([g(-0.6, 2.2, -5.5), g(-0.2, 1.9, -7.2), g(0, 1.5, -8.4)], [[0.62, 0.3], [0.5, 0.26], 0.05], { t: UNGHIA, lati: 5 }); } }); });
+      // le unghie che tamburellano: due coppie di dita, alternate
+      const MA = metti(DITA, { bordo: 2.2 }); MA.ry = AZ + 0.32; const dita = [0, 1].map((i) => A.mobile(-1, Object.assign({}, MA), (k) => { k.st.linea = 1; dito(k, i ? -0.65 : -2, i ? 0.98 : 0.84, 0.72); dito(k, i ? 2.05 : 0.7, i ? 0.92 : 1, 0.74); }));
+      const budino = A.mobile(1, Object.assign(qui(3.75, -1.55), { y: 0.95, bordo: 2 }), (k) => { k.tornito([[2.5, 0], [2.3, 1.6], [1.75, 3.6]], 14, { t: 'tinta/scuro' }); k.tornito([[2.02, 2.8], [2.1, 3.4], [1.75, 4], [0, 4.1]], 14, { t: 'nero/nero' }); k.sfera(0.7, { y: 4.6, t: 'carta/tinta' }); });
+      const PC = qui(-4.4 + 2.2, -3.6), campana = A.mobile(4, { x: PC.x, z: PC.z, y: 9.3, bordo: 2.2 }, (k) => { k.tubo([[0, 0, 0], [0, -0.8, 0]], 0.2, { t: 'nero' }); k.tornito([[3, -5.4], [2.75, -5], [1.95, -3.9], [1.7, -2.4], [1.45, -1.5], [0.8, -0.9], [0, -0.8]], 14, { t: 'carta/tinta' }); k.tornito([[1.8, -5.45], [3.1, -5.42], [2.86, -4.95]], 14, { t: 'nero/nero' }); k.tornito([[1.83, -3.1], [1.76, -2.7]], 14, { t: 'nero', linea: 0 }); k.sfera(0.85, { y: -6, t: 'nero/nero' }); });
+      // i compiti in classe volano alle sue spalle
+      const DIETRO = qui(0, -52); M.polvere(A.L, { tipo: 'fogli', n: 16, grande: 4.6, area: [130, 80, 16], centro: [DIETRO.x, 6, DIETRO.z], vel: [2.2, -1.6, 0.6], toni: ['carta', 'carta', 'carta', 'nero'] });
+      // scritte: i titoli dei libri, il voto sulla tovaglia, le incisioni sul banco
+      let y = 0; const L0 = qui(-6.7, 5.6); LIBRI.forEach(([, d, h, ry, x, t, nome], i) => { const a = AZ + ry, u = d / 2 + 0.06; if (nome) A.scritta(2, nome, { alta: h * (nome.length > 6 ? 0.62 : 0.74), tono: t[0] === 'c' ? 'nero' : 'carta', x: L0.x + x * CA + Math.sin(a) * u, y: y + h / 2, z: L0.z - x * SA + Math.cos(a) * u, ry: a, rz: i === 4 ? -0.12 : 0 }); y += h; });
+      A.scritta(1, '4--', qui(2.6, 4.6, { alta: 5, tono: 'tinta', y: 0.07, rx: -PI / 2, ry: AZ + 0.1 }));
+      const B0 = qui(-3, -3.2), inc = (t, x, z, o) => A.scritta(6, t, Object.assign({ x: B0.x + x * Math.cos(AZ + 0.22) + z * Math.sin(AZ + 0.22), z: B0.z - x * Math.sin(AZ + 0.22) + z * Math.cos(AZ + 0.22), ry: AZ + 0.22 }, o)); inc('AIUTO', -0.8, 2.14, { y: 3.55, alta: 1.45, tono: 'carta' }); inc('ABBASSO', -1.7, -0.5, { y: 4.93, rx: -PI / 2, alta: 1.15, tono: 'nero' }); inc('LA PROF', -1.7, 0.8, { y: 4.93, rx: -PI / 2, alta: 1.15, tono: 'nero' });
       return {
         aggiorna(dt, t) {
-          const b = abs(sin(t * 2.1)); palla.position.y = Z[0].y + 1.1 + b * 6.2; palla.rotation.x = t * 1.7; palla.scale.set(1, b < 0.08 ? 0.82 : 1, 1);
-          bolle.forEach((m, i) => { const e = (t * 0.32 + i / 2) % 1; m.position.y = Z[3].y + 8.4 + e * (6 + sera * 4); m.position.x = Z[3].c[0] - 1 + sin(t * 1.3 + i * 2) * 0.5 - e * 1.6; m.scale.setScalar((0.5 + e * 1.1 - Math.max(0, e - 0.9) * 14) * (1 + sera * 0.7)); });
-          giro += dt * (0.4 + sera * 2.2); atomo.rotation.y = t * 0.9; atomo.rotation.x = sin(t * 0.5) * 0.4; lancetta.rotation.z = -giro;
-          banchi.rotation.y = t * 0.22; banchi.position.y = Z[6].y + 12 + sin(t * 0.8) * 0.6; aerei.rotation.y = -t * 0.14; aerei.position.y = 15 + sin(t * 0.6) * 1.2;
-          fari.forEach((f, i) => { f.a.x = pal[0] + (i ? 0.8 : -0.6) + sin(t * 0.5 + i * 2.4) * (2.8 + sera * 2.2); f.a.z = pal[2] + 0.4 + cos(t * 0.37 + i) * (0.6 + sera * 2.4); });
+          // lo sguardo passa in rassegna le zone: si ferma, poi scatta sulla prossima
+          const q = t * 0.42, p = Math.floor(q), e = M.clamp((q - p) * 3.2, 0, 1), s = e * e * (3 - 2 * e), g = (n) => Math.sin(n * 2.4) * 0.3, mira = M.lerp(g(p - 1), g(p), s);
+          testa.rotation.set(0.1 + Math.sin(t * 0.6) * 0.02, AZ + mira * 0.8, 0.12 + Math.sin(t * 0.3) * 0.03, 'YXZ'); pupille.position.x = M.clamp(g(p) * 1.8, -0.5, 0.5) * M.clamp((q - p) * 9, 0, 1); pupille.position.y = 9 - 0.1;
+          // gli occhiali scendono piano e tornano su di colpo
+          const o = (t * 0.13 + 0.45) % 1, su = o < 0.86 ? 1 - Math.min(1, o * 1.5) : M.clamp((o - 0.86) * 12, 0, 1); occhiali.position.y = 6.3 + su * 2.6; occhiali.position.z = 7 - su * 0.9; occhiali.rotation.x = 0.16 * (1 - su);
+          braccio.rotation.set(Math.sin(t * 0.9) * 0.02 + Math.max(0, Math.sin(t * 0.45)) * Math.sin(t * 7) * 0.012, AZ + Math.sin(t * 0.37) * 0.03, Math.sin(t * 0.5) * 0.02, 'YXZ');
+          dita.forEach((d, i) => { const f = (t * 1.7 + i * 0.5) % 1; d.rotation.set(-(f < 0.5 ? Math.sin(f * 2 * PI) * 0.42 : 0), MA.ry, 0, 'YXZ'); });
+          const b = Math.sin(t * 5.2) * (0.5 + 0.5 * Math.sin(t * 0.8)); budino.rotation.set(b * 0.06, AZ, Math.cos(t * 5.2) * 0.07, 'YXZ'); budino.scale.set(1 - b * 0.03, 1 + b * 0.05, 1 - b * 0.03);
+          campana.rotation.set(0, AZ, Math.sin(t * 3.4) * 0.42, 'YXZ');
         },
-        ora(notte) { sera = notte; fari.forEach((f) => f.forza(0.5 + notte * 0.45)); },
       };
     },
   });

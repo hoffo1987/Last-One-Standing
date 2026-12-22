@@ -3,7 +3,7 @@
      LOS_TAVOLE.cieli({ famiglia: (k) => 'forme svg' })   le famiglie sono quelle di atlas.js (LOS_ATLAS.families)
      LOS_TAVOLE.cose({ tipo: (k) => 'forme svg' })        i tipi sono quelli dello zaino
    Il foglio è 200 × 200. Un cielo lo riempie tutto e viene ritagliato: in piedi (circa 130 × 200) nel clima, quasi quadrato nei disastri; il soggetto sta quindi
-   al centro, largo al massimo 116. Un oggetto non ha fondo: vive sulla carta o sulla tinta. Solo colori pieni, con le classi del foglio:
+   al centro, largo al massimo 116. Anche un oggetto riempie tutto il foglio. Solo colori pieni, con le classi del foglio:
      tn inchiostro, tc carta, tk tinta, ts tinta scura, tl tinta chiara, tr rosso; tb e tbb bordo d'inchiostro, normale e grosso; tf il fondo dietro a un oggetto.
    k = { r() numeri a caso sempre uguali per lo stesso nome, n nome senza accenti, tipo 'meteo' | 'disastri', punti e punti2 retino d'inchiostro e di carta (da usare come fill) } */
 (function (G) {

@@ -136,8 +136,9 @@
   document.addEventListener('los:mondo', (e) => { if (!e.detail.attivo) depositi.fill(null); });
 
   /* ================= cielo =================
-   * M.cielo(L, { dipinto, disegno, disco:[x,y,r], anello }): un fondale piatto, da manifesto. Con un dipinto (solo nella
-   * versione web) usa quello, portato sui toni del luogo; senza, disegna fasce, raggi e disco in codice. */
+   * M.cielo(L, { dipinto, disegno, piega, disco:[x,y,r], anello }): un fondale piatto, da manifesto, disegnato in codice.
+   * disegno: raggi, fasce, righe, vuoto · lama (piega: angolo, posizione, quanto è sfrangiata) · cerchi (passo, quanto è pieno) ·
+   * sbarre (angolo, quante) · macchie (grana, quanto inchiostro) · scacchi (grana, orizzonte). Con un dipinto usa quello. */
   const carico = new Map();
   M.immagine = (url) => {
     if (!url) return Promise.resolve(null); if (carico.has(url)) return carico.get(url);
@@ -148,13 +149,21 @@
   const caricabile = (url) => !!url && (/^(data|blob):/.test(url) || /^https?:$/.test(G.location.protocol));
   M.trama = (url, o) => { o = o || {}; const t = new T.Texture(); t.colorSpace = T.NoColorSpace; t.minFilter = o.mip === false ? T.LinearFilter : T.LinearMipmapLinearFilter; t.generateMipmaps = o.mip !== false; t.magFilter = T.LinearFilter; t.anisotropy = 4; if (o.ripeti) t.wrapS = t.wrapT = T.RepeatWrapping; t.userData = { pronta: false };
     t.quando = caricabile(url) ? M.immagine(url).then((im) => { if (im) { t.image = im; t.needsUpdate = true; t.userData.pronta = true; M.sporca(); } return t; }) : Promise.resolve(t); return t; };
-  const CIELO_F = `precision highp float; ${COMUNE} varying vec2 vUv; uniform sampler2D uDip; uniform float uHaDip, uAsp, uDisegno, uGiro, uSali; uniform vec4 uDisco; uniform vec4 uAnello;
+  const CIELO_F = `precision highp float; ${COMUNE} varying vec2 vUv; uniform sampler2D uDip; uniform float uHaDip, uAsp, uDisegno, uGiro, uSali; uniform vec4 uDisco; uniform vec4 uAnello; uniform vec3 uPiega;
     void main(){
       vec2 p = (vUv-.5)*vec2(uAsp,1.); vec2 q = p-uDisco.xy; float r = length(q), a = atan(q.y,q.x);
       vec3 base = uPal[5], alto = mix(uPal[2],uPal[1],.55*uNotte+.12); vec3 c = mix(base, alto, step(.5, punti(smoothstep(-.35,.62,p.y))));
       if(uDisegno<.5){ float g = fract((a+uGiro*.35)/6.28318*18.); c = mix(c, mix(uPal[1],uPal[0],uNotte), step(.5,g)*.42*smoothstep(uDisco.z*1.1,uDisco.z*1.7,r)); }      // raggi
       else if(uDisegno<1.5){ float s = dot(p, normalize(vec2(-.5,1.)))+rumore(vec2(p.x*2.2+uGiro,3.))*.16; float f = fract(s*3.1); c = mix(c, uPal[0], step(.72,f)*.8); c = mix(c, uPal[4], step(.68,f)*step(f,.7)*.7); } // fasce a pennello
       else if(uDisegno<2.5){ float s = fract(p.y*9.+uSali*.6); c = mix(c, uPal[1], step(.6,s)*.55*smoothstep(-.1,-.55,p.y)); }                                              // righe basse
+      else if(uDisegno>3.5&&uDisegno<4.5){ vec2 n = vec2(sin(uPiega.x),cos(uPiega.x)); float s = dot(p,n)-uPiega.y, l = dot(p,vec2(n.y,-n.x)); float o = (rumore(vec2(l*1.7,2.))-.5)*.05, setole = rumore(vec2(s*90.,l*3.2))*.7+rumore(vec2(s*31.,l*1.3+5.))*.3; float d = s+o;      // lama: il cielo tagliato in due da un colpo di pennello
+        vec3 su = mix(uPal[2],uPal[1],uNotte*.8), giu = uPal[0]; float secco = smoothstep(-.2*uPiega.z,0.,d);
+        c = d>0.||setole>1.02-secco*.62 ? mix(su, uPal[3], punti(smoothstep(.7,.0,d)*.5*(1.-uNotte))) : mix(giu, uPal[1], punti(smoothstep(-.7,-.1,d)*.34));
+        float filo = d-.035, grosso = .011*uPiega.z*(.35+smoothstep(-.9,.9,l)); c = mix(c, uPal[4], step(abs(filo),grosso)*step(.2,setole+smoothstep(grosso,0.,abs(filo))*.4)); }
+      else if(uDisegno>4.5&&uDisegno<5.5){ float k = floor(r/uPiega.x), g = a1(k+3.)*6.28+uTempo*(a1(k)-.5)*.06, w = fract((a+g)/6.28318*(2.+floor(a1(k+9.)*3.))); c = mix(mix(uPal[2],uPal[1],uNotte*.7), mod(k,2.)<.5 ? uPal[0] : mix(uPal[3],uPal[2],uNotte), step(w,uPiega.y)*step(.12,fract(r/uPiega.x))); }      // cerchi: archi spezzati attorno al disco
+      else if(uDisegno>5.5&&uDisegno<6.5){ float x = p.x*cos(uPiega.x)-p.y*sin(uPiega.x)+uGiro*.12, k = floor(x*uPiega.y), h = a1(k*1.7+2.); float b = step(abs(fract(x*uPiega.y)-.5),.12+.36*h); vec3 q = h<.45 ? uPal[0] : h<.8 ? uPal[1] : mix(uPal[2],uPal[1],uNotte); c = mix(mix(uPal[2],uPal[0],uNotte*.75), q, b); c = mix(c, uPal[4], b*step(.93,h)); }                     // sbarre: colonne di luce e di buio
+      else if(uDisegno>6.5&&uDisegno<7.5){ float n = nuvole(p*uPiega.x+vec2(uGiro*.3,uSali*.4)+7.), d = n+uPiega.y-length(p*vec2(.55,1.))*.25; vec3 su = mix(uPal[4],uPal[2],uNotte); c = mix(mix(uPal[2],uPal[0],uNotte*.7), mix(uPal[1],uPal[0],uNotte), step(.5,punti(smoothstep(.42,.6,d)))); c = mix(c, su, step(.66,d)); }      // macchie: inchiostro versato
+      else if(uDisegno>7.5){ float y = p.y-uPiega.y; vec2 g = vec2(p.x+uGiro*.2,1.)/max(.05,abs(y)); float t = mod(floor(g.x*uPiega.x)+floor(g.y*uPiega.x*.6-uTempo*.12),2.); c = mix(mix(uPal[2],uPal[1],uNotte*.75), uPal[0], t*step(.5,punti(smoothstep(.04,.42,abs(y))))); }       // scacchi: due piani a quadri che scappano all'orizzonte
       if(uHaDip>.5){ vec2 im = vec2(1456.,816.); float ai = im.x/im.y; vec2 u = p/max(uAsp/ai,1.)/vec2(ai,1.)*.9; u += vec2(uGiro*.022, uSali*.03)+.5; vec3 t = texture2D(uDip,u).rgb;
         float l = dot(t,vec3(.3,.59,.11)); float sat = max(t.r,max(t.g,t.b))-min(t.r,min(t.g,t.b));
         vec3 giorno = t; vec3 buio = mix(uPal[0], mix(uPal[1],uPal[2],smoothstep(.35,.95,l)), smoothstep(.16,.62,l)); buio = mix(buio, uPal[4]*.8, step(sat,.2)*smoothstep(.6,.9,l)*.6); c = mix(giorno, buio, uNotte*.86); }
@@ -163,10 +172,10 @@
       gl_FragColor = vec4(c,1.);
     }`;
   M.cielo = (L, o) => {
-    o = o || {}; const DIS = { raggi: 0, fasce: 1, righe: 2, vuoto: 3 };
+    o = o || {}; const DIS = { raggi: 0, fasce: 1, righe: 2, vuoto: 3, lama: 4, cerchi: 5, sbarre: 6, macchie: 7, scacchi: 8 }, PIEGHE = { lama: [0.6, 0, 1], cerchi: [0.09, 0.6, 0], sbarre: [0.3, 9, 0], macchie: [2.4, 0.06, 0], scacchi: [2.4, 0.02, 0] };
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
     const t = o.dipinto ? M.trama(o.dipinto, { mip: false }) : null;
-    const u = Object.assign(M.uniformi(), { uDip: { value: t }, uHaDip: { value: 0 }, uAsp: { value: 1.6 }, uDisegno: { value: DIS[o.disegno] != null ? DIS[o.disegno] : 0 }, uGiro: { value: 0 }, uSali: { value: 0 }, uDisco: { value: new T.Vector4(...(o.disco || [0, 0, 0]), 0) }, uAnello: { value: new T.Vector4(...(o.anello || [0, 0, 0, 0])) } });
+    const u = Object.assign(M.uniformi(), { uDip: { value: t }, uHaDip: { value: 0 }, uAsp: { value: 1.6 }, uDisegno: { value: DIS[o.disegno] != null ? DIS[o.disegno] : 0 }, uPiega: { value: new T.Vector3(...(o.piega || PIEGHE[o.disegno] || [0, 0, 0])) }, uGiro: { value: 0 }, uSali: { value: 0 }, uDisco: { value: new T.Vector4(...(o.disco || [0, 0, 0]), 0) }, uAnello: { value: new T.Vector4(...(o.anello || [0, 0, 0, 0])) } });
     if (t) t.quando.then(() => { u.uHaDip.value = t.userData.pronta ? 1 : 0; });
     const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy,.99999,1.); }', fragmentShader: CIELO_F, depthTest: false, depthWrite: false }));
     m.frustumCulled = false; m.renderOrder = -1000; m.onBeforeRender = () => { const p = L.camera.p, x = L.camera.extra; u.uAsp.value = U.uRis.value.x / U.uRis.value.y; u.uGiro.value = -(p.az + x.az); u.uSali.value = p.el; };

@@ -12,15 +12,21 @@
 .hm-pilastri > .entra { animation: cp-su .36s calc(var(--k) * .06s) var(--e-fuori) backwards; }
 .fetta.entra { animation: cp-fetta .55s calc(var(--k) * .045s) var(--e-fuori) backwards; }
 .hm-stagioni > .lastra.entra { animation: cp-destra .5s .1s var(--e-fuori) backwards; }
-/* ogni capitolo apre a modo suo: le mosse sbattono da sinistra (sopra), le storie cadono storte dall'alto, le arene si aprono
- * con un taglio, le stagioni arrivano da destra */
-.hm-storie > .cartello.entra > span { animation-name: cp-cade; animation-duration: .4s; animation-timing-function: var(--e-colpo); }
-.hm-arene > .cartello.entra > span { animation-name: cp-taglio; animation-duration: .36s; }
-.hm-stagioni > .cartello.entra > span { animation-name: cp-cartello-d; }
-@keyframes cp-cartello { from { transform: translateX(-70vw) rotate(-6deg); } 66% { transform: translateX(10px) rotate(1deg); } }
-@keyframes cp-cartello-d { from { transform: translateX(104vw) rotate(6deg); } 66% { transform: translateX(-10px) rotate(-1deg); } }
-@keyframes cp-cade { from { transform: translateY(-90px) rotate(-11deg) scale(1.5); clip-path: inset(0 0 100% 0); } 30% { clip-path: inset(0); } }
-@keyframes cp-taglio { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); transform: translateX(-28px) skewX(-18deg); } 70% { transform: translateX(4px) skewX(3deg); } to { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
+/* i titoli si stampano: la striscia piomba, resta fuori registro due fotogrammi e scatta a posto. Cambia solo da dove arriva:
+ * mosse dall'alto, storie abbattendosi come una sagoma, arene dal basso, stagioni di piatto da destra */
+.hm-storie > .cartello.entra > span { animation-name: cp-ribalta; transform-origin: 50% 100%; }
+.hm-arene > .cartello.entra > span { --cy: 58vh; }
+.hm-stagioni > .cartello.entra > span { --cx: 96vw; --cy: 0px; }
+@keyframes cp-cartello {
+  from { transform: translate(var(--cx, 0px), var(--cy, -58vh)); animation-timing-function: var(--e-dentro); }
+  52% { transform: translate(-12px, 9px) rotate(-1.2deg); animation-timing-function: steps(1, jump-end); }
+  74% { transform: translate(7px, -5px); animation-timing-function: steps(1, jump-end); }
+}
+@keyframes cp-ribalta {
+  from { transform: perspective(700px) rotateX(-92deg); animation-timing-function: var(--e-dentro); }
+  58% { transform: perspective(700px) rotateX(14deg) translateY(6px); animation-timing-function: steps(1, jump-end); }
+  78% { transform: perspective(700px) rotateX(-5deg); animation-timing-function: steps(1, jump-end); }
+}
 @keyframes cp-sinistra { from { transform: translateX(-104vw) skewX(-12deg); } 68% { transform: translateX(12px) skewX(2deg); } }
 @keyframes cp-destra { from { transform: translateX(104vw) skewX(-12deg); } 68% { transform: translateX(-12px) skewX(2deg); } }
 @keyframes cp-su { from { opacity: 0; transform: translateY(46px); } }

@@ -30,6 +30,33 @@
     return { mesh: m, da: u.uDa.value, a: u.uA.value, forza(x) { u.uForza.value = x; m.visible = x > 0.01; }, tono(n) { u.uTonoS.value = TONI[n] || 0; } };
   };
 
+  /* ================= teli =================
+   * Bandiere, mantelli, sipari: una griglia di stoffa con due facce, ricalcolata a ogni fotogramma.
+   *   const t = M.telo(L, { nu: 14, nv: 8, forma(u, v, t, p) { p[0] = …; p[1] = …; p[2] = …; }, tono: (u, v) => 'tinta/scuro', rovescio: 'scuro/nero' });
+   *   t.aggiorna(tempo);
+   * u corre lungo la stoffa, v di traverso, da 0 a 1; forma scrive il punto in p senza creare niente. */
+  M.telo = (L, o) => {
+    const nu = o.nu || 14, nv = o.nv || 8, W = nu + 1, N = W * (nv + 1), g = new T.BufferGeometry(), P = new Float32Array(N * 3), Q = new Float32Array(N * 3), B = new Float32Array(N * 3), qui = [0, 0, 0], sp = (o.spessore || 0.08) / 2;
+    const tot = nu * nv * 12, idx = new Uint16Array(tot), lato = new Int8Array(tot), pos = new Float32Array(tot * 3), nor = new Float32Array(tot * 3), lis = new Float32Array(tot * 3), ton = new Float32Array(tot * 4), per = new Float32Array(tot * 4), mot = new Float32Array(tot * 4);
+    const toni = (t) => { const a = String(t || 'tinta/scuro').split('/'), l = TONI[a[0]] || 0; return [l, a[1] != null ? TONI[a[1]] || 0 : Math.max(0, l - 1)]; }; let c = 0;
+    const metti = (l, s, t) => l.forEach((i) => { idx[c] = i; lato[c] = s; ton.set([t[0], t[1], 0, o.linea != null ? o.linea : 1], c * 4); mot.set([0, 9, 0.5, 0], c * 4); c++; });
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * W + i, b = a + 1, d = a + W, e = d + 1, u = (i + 0.5) / nu, v = (j + 0.5) / nv, f = toni(typeof o.tono === 'function' ? o.tono(u, v) : o.tono), r = toni(typeof o.rovescio === 'function' ? o.rovescio(u, v) : o.rovescio || 'scuro/nero'); metti([a, b, e, a, e, d], 1, f); metti([a, e, b, a, d, e], -1, r); }
+    const attr = (n, a, k, vivo) => { const x = new T.BufferAttribute(a, k); if (vivo) x.setUsage(T.DynamicDrawUsage || 35048); g.setAttribute(n, x); return x; };
+    const vivi = [attr('position', pos, 3, true), attr('normal', nor, 3, true), attr('aLiscia', lis, 3, true)]; attr('aTono', ton, 4); attr('aPerno', per, 4); attr('aMoto', mot, 4);
+    const mesh = M.monta(L, g, { stato: o.stato || M.stato(), bordo: o.bordo || 2, ombra: o.ombra !== false, dove: o.dove });
+    const aggiorna = (t) => {
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { o.forma(i / nu, j / nv, t, qui); const k = (j * W + i) * 3; P[k] = qui[0]; P[k + 1] = qui[1]; P[k + 2] = qui[2]; }
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+        const k = (j * W + i) * 3, a = (j * W + Math.max(0, i - 1)) * 3, b = (j * W + Math.min(nu, i + 1)) * 3, d = (Math.max(0, j - 1) * W + i) * 3, e = (Math.min(nv, j + 1) * W + i) * 3;
+        const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[e] - P[d], vy = P[e + 1] - P[d + 1], vz = P[e + 2] - P[d + 2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1; Q[k] = x / l; Q[k + 1] = y / l; Q[k + 2] = z / l;
+        const lu = Math.hypot(ux, uy, uz) || 1, lv = Math.hypot(vx, vy, vz) || 1, su = i === 0 ? -1 : i === nu ? 1 : 0, sv = j === 0 ? -1 : j === nv ? 1 : 0; B[k] = (ux / lu) * su + (vx / lv) * sv; B[k + 1] = (uy / lu) * su + (vy / lv) * sv; B[k + 2] = (uz / lu) * su + (vz / lv) * sv; }  // sull'orlo il bordo d'inchiostro esce di lato
+      for (let q = 0; q < tot; q++) { const k = idx[q] * 3, s = lato[q], w = q * 3; for (let m = 0; m < 3; m++) { pos[w + m] = P[k + m] + Q[k + m] * s * sp; lis[w + m] = Q[k + m] * s * 0.4 + B[k + m]; } }
+      for (let q = 0; q < tot; q += 3) { const a = q * 3, ux = pos[a + 3] - pos[a], uy = pos[a + 4] - pos[a + 1], uz = pos[a + 5] - pos[a + 2], vx = pos[a + 6] - pos[a], vy = pos[a + 7] - pos[a + 1], vz = pos[a + 8] - pos[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1; for (let m = 0; m < 9; m += 3) { nor[a + m] = x / l; nor[a + m + 1] = y / l; nor[a + m + 2] = z / l; } }
+      vivi.forEach((x) => { x.needsUpdate = true; });
+    };
+    aggiorna(0); return { mesh, aggiorna };
+  };
+
   /* ================= la scena ================= */
   class Scena {
     constructor(L, nome, def) {
@@ -47,6 +74,7 @@
     scritta(testo, o) { return P.scritta.call(this, -1, testo, o); }
     polvere(o) { return M.polvere(this.L, o); }
     fascio(o) { return M.fascio(this.L, o); }
+    telo(o) { return M.telo(this.L, Object.assign({ stato: this.stato }, o)); }
     libera() { if (this.oraA) this.oraA.ferma(); if (this.nascita) this.nascita.ferma(); }
   }
   for (const n of ['ora', 'spunta', 'disco', 'luna']) Scena.prototype[n] = P[n];

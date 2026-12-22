@@ -539,7 +539,7 @@
   function toast(msg, action) {
     const el = $('#toast'); el.textContent = msg; el.classList.toggle('withact', !!action);
     if (action) { const b = document.createElement('button'); b.type = 'button'; b.className = 'tact'; b.textContent = action.label; b.addEventListener('click', () => { el.hidden = true; action.fn(); }); el.appendChild(b); }
-    el.hidden = false; if (!AN.reduced) el.animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: 220, easing: 'cubic-bezier(.16,1,.3,1)' });
+    el.hidden = false; if (!AN.reduced) el.animate([{ clipPath: 'inset(-20px 100% -20px 0)', translate: '-18px 0' }, { clipPath: 'inset(-20px -20px -20px 0)', translate: '6px 0', offset: 0.7 }, { clipPath: 'inset(-20px -20px -20px 0)', translate: '0 0' }], { duration: 200, easing: 'cubic-bezier(.2,.9,.25,1)' });
     clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), action ? 6000 : 3400);
   }
   function copyText(text, okMsg) {
@@ -1723,7 +1723,7 @@
     const dz = e.target.closest('[data-dz]');
     if (dz) {
       dzOpen = dzOpen === dz.dataset.dz ? null : dz.dataset.dz; refreshThreats('[data-dz="' + CSS.escape(dz.dataset.dz) + '"]');
-      const card = $('#dzWrap .dzc.open'); if (card) { if (!AN.reduced) card.querySelector('.dzc-more').animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out' }); card.scrollIntoView({ block: 'nearest', behavior: AN.reduced ? 'auto' : 'smooth' }); }
+      const card = $('#dzWrap .dzc.open'); if (card) { if (!AN.reduced) card.querySelector('.dzc-more').animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }], { duration: 180, easing: 'steps(4, jump-end)' }); card.scrollIntoView({ block: 'nearest', behavior: AN.reduced ? 'auto' : 'smooth' }); }
       return;
     }
     if (e.target.closest('[data-dz-all]')) { const n = $$('#dzWrap .dzc-btn').length; dzAll = true; refreshThreats(); const b = $$('#dzWrap .dzc-btn')[n]; if (b) b.focus({ preventScroll: true }); return; }
@@ -1731,7 +1731,7 @@
     if (sl) {
       invSel = sl.dataset.inv; $$('#arenaPreview [data-inv]').forEach((b) => b.setAttribute('aria-pressed', b === sl));
       const d = $('#invDetail'); d.innerHTML = bagDetail(t);
-      if (!AN.reduced) d.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1.2)' });
+      if (!AN.reduced) d.animate([{ transform: 'translate(10px, -7px) rotate(1.4deg)', easing: 'steps(1, jump-end)' }, { transform: 'translate(-4px, 3px)', easing: 'steps(1, jump-end)' }, { transform: 'none' }], { duration: 170 });
       if (matchMedia('(max-width: 760px)').matches) d.scrollIntoView({ block: 'nearest', behavior: AN.reduced ? 'auto' : 'smooth' });
       return;
     }
@@ -2189,7 +2189,7 @@
       const msg = b.esito === 'vinta' ? 'Puntata vinta: «' + b.testo + '» · +' + b.vincita + ' crediti' : b.esito === 'nulla' ? 'Puntata annullata, posta restituita: «' + b.testo + '»' : 'Puntata persa: «' + b.testo + '» · −' + b.posta;
       toast(msg);
       if (window.LOS_PARTITA_FX && window.LOS_PARTITA_FX.bet) try { window.LOS_PARTITA_FX.bet(b, $('#ptHud')); } catch (e) { /* solo grafica */ }
-    }, k * 1600));
+    }, 430 + k * 1600)); // prima si vede la fase nuova, poi si sa com'è andata
   }
   // rilancia la partita con gli interventi: il passato resta uguale, la Diretta riprende dalla stessa fase
   async function resimulate() {

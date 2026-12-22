@@ -1,96 +1,104 @@
-/* ================= I CONCORRENTI · IL MOVIMENTO =================
- * Solo regia: impaginazione, testi e colori stanno in 20-cast.css. Ogni posa finale è quella di prima.
+/* ================= I CONCORRENTI · IL CONFRONTO ALL'AMERICANA =================
+ * Solo regia: la posa finale è quella di 20-cast.css. I tempi grandi e i pezzi in più li mette 21-scelta.js; qui c'è il disegno.
  *
- * 1 · SCELGO UN VOLTO (≈ 700 ms, in tempo con la carta che gira nel 3D)
- *     0 ms    la casella risponde al dito (si schiaccia sotto la pressione, torna su di scatto); la sua lastra nera scalcia
- *             fuori, la tinta la riempie dall'angolo, una lama di carta le attraversa il volto (220 ms e sparisce)
- *     0 ms    nella scheda la lastra di tinta dietro scalcia, il numero scende a scatti come un contatore (200 ms)
- *     100 ms  il nome sbatte dentro da destra in tre pezzi e atterra a 380, quando la carta 3D mostra il volto
- *     180 ms  le dieci lame risalgono da zero, una ogni 30 ms; la più alta sfonda il tetto e la sua cifra batte (540 ms)
- *     270 ms  genere, tratti e pulsanti sobbalzano per il contraccolpo del nome, poi tutto fermo
- * 2 · A CASO, GENERE, TRATTO  un cenno sul pezzo che cambia: le lame vanno al valore nuovo, il genere scatta, il tratto si timbra
- * 3 · IL CAST IN TAVOLA      le carte partono dal volto scelto a ondate diagonali (30–50 ms l'una, 700 ms in tutto con qualunque numero)
- * 4 · AGGIUNGI / ELIMINA     il nuovo si stampa (tinta piena che si strappa via dal volto); al tolto si alza un angolo (70 ms) e poi viene strappato via (200 ms in tutto)
- * 5 · COL MOUSE              cambia solo la cornice, subito: il volto non si muove e non si ingrandisce */
+ * SCELGO UN VOLTO · lo scatto (≈ 520 ms)
+ *     0     il flash: la scheda intera passa in NEGATIVO per 80 ms, la sala con lei, e il nome nuovo c'è già, enorme, sul fondo rovesciato;
+ *           la casella: due fotogrammi di luce, poi il negativo della foto, le sue lastre fuori registro
+ *     80    di nuovo positivo: la lastra di tinta entra da sinistra, quella chiara da destra, si schiantano fuori registro (150 e 190)
+ *     250   tutte e tre a registro; anche la casella; un colpetto alla camera
+ *     60    parte l'asticella del metro: sale di una tacca ogni 28 ms e le dieci barre crescono solo finché le passa accanto
+ *     340   si ferma contro la più alta, che batte in negativo; poi l'asticella esce di lato (450–520)
+ *   Scegliendo in fretta: niente negativo grande né luce sulla casella, nome in due lastre e metro in 130 ms. Mai più di tre lampi al secondo.
+ * GIRO COLLE FRECCE · avanti il prossimo (≈ 600 ms): il cartello col numero riempie la scheda, sta fermo, poi viene sfilato dalla
+ *     parte opposta a dove si va, e sotto si stampa il nome
+ * GENERO IL CAST · i fascicoli (≤ 700 ms): 70 ms di tavolo vuoto, poi ogni RIGA è un blocco solo, col suo faldone dietro, buttata
+ *     sul tavolo; la successiva 80 ms dopo; il faldone viene sfilato e restano le foto. Nella scheda il cartello dice quanti sono
+ * AGGIUNGO · la schedatura (340 ms): il telo con le tacche, l'asticella scende e scopre la foto in negativo, scatto, positivo
+ * ELIMINO · archiviato (210 ms): negativo, la carta si piega indietro e si abbatte di piatto; poi le file scorrono di un posto, intere
+ * SVUOTO · le file si abbattono una dopo l'altra
+ * RIORDINO · la carta presa si alza, passa sopra e sbatte al suo posto; le altre scorrono a file. Cambio di vista: le file si aprono
+ *     come le stecche della veneziana
+ * COL MOUSE · cambia solo la cornice, subito */
+@property --cm-m { syntax: '<number>'; inherits: true; initial-value: 99; } /* a che tacca è arrivata l'asticella; 99 = misura finita */
 
-/* ---------- 5 · col mouse: solo la cornice, subito ---------- */
-.tile::after { transition: transform .06s var(--e-fuori); }
+/* ---------- la casella: cornice, tocco, menu ---------- */
+.tile::before { transition: none; }
+.tile::after { transition: transform .05s linear; }
+.tile:has(> .tvolto:active) { translate: 3px 3px; }
+.tile.menuopen { z-index: 6; } /* il menu aperto sta sopra alle carte che vengono dopo */
+.tile.over::after { background: var(--scritta); transform: translate(-9px, 0); }
 
-/* ---------- 1 · la casella sotto al dito ---------- */
-.tile { transition: scale .26s var(--e-colpo); }
-.tile:has(.tvolto:active) { scale: .93; transition: scale .05s var(--e-fuori); }
-.tile.scelta::after { animation: cm-calcio .36s var(--e-colpo); }
-.tile.scelta::before { animation: cm-tinta .16s var(--e-fuori); }
-.tile .tvolto::after { content: none; }
-.tile.scelta .tvolto::after { content: ''; position: absolute; inset: 0; z-index: 2; background: #f7f5f0; pointer-events: none; clip-path: polygon(150% 0, 152% 0, 112% 100%, 110% 100%); animation: cm-lama .24s var(--e-fuori); }
-@keyframes cm-calcio { from { transform: translate(18px, 18px); } }
-@keyframes cm-tinta { from { clip-path: polygon(0 100%, 0 100%, 0 100%, 0 100%, 0 100%); } }
-@keyframes cm-lama { from { clip-path: polygon(-45% 0, 40% 0, 0 100%, -85% 100%); } }
+/* ---------- la casella: lo scatto ---------- */
+.tile[data-scatto] .tvolto::before, .tile:is([data-scatto], .fresh, .via, .rolled) .tvolto::after { content: ''; position: absolute; inset: 0; z-index: 2; background: #f7f5f0; pointer-events: none; opacity: 0; }
+.tile:is([data-scatto], .fresh, .via, .rolled) .tvolto::after { z-index: 1; mix-blend-mode: difference; }
+/* il negativo è di due toni: la foto è grigia su carta, mai sulla tinta (rovesciata diventerebbe blu) */
+.tile:is([data-scatto], .fresh, .via, .rolled) .tvolto .av { background: #f7f5f0; transition: none; }
+.tile[data-scatto=""] .tvolto::before { animation: cm-luce .036s steps(1); }
+.tile:is([data-scatto], .rolled) .tvolto::after { animation: cm-luce .17s steps(1); }
+.tile[data-scatto] { animation: cm-rovescio .17s steps(1); }
+.tile[data-scatto]::before { animation: cm-lastra-a .25s linear; }
+.tile[data-scatto]::after { animation: cm-lastra-b .25s linear, cm-tinta .17s steps(1); }
+.tile.rolled::after { animation: cm-lastra-b .25s linear; }
+@keyframes cm-luce { 0%, 99% { opacity: 1; } }
+@keyframes cm-rovescio { 0%, 99% { --key: var(--contro); --key-ink: var(--su-contro); } }
+@keyframes cm-tinta { 0%, 99% { background: hsl(var(--h) 92% 54%); } }
+@keyframes cm-lastra-a { 0% { translate: 12px -9px; } 30%, 99% { translate: -7px 5px; } }
+@keyframes cm-lastra-b { 0% { translate: -22px -18px; } 30%, 99% { translate: 11px 9px; } }
 
-/* ---------- 1 · la scheda cambia ---------- */
-.sch-n { clip-path: inset(-3px -3em -.4em -1em); }
-#castScheda.cambia .sch::after { animation: cm-lastra .44s var(--e-colpo); }
-#castScheda.cambia .sch-n b { animation: cm-conta .2s steps(4, jump-none); }
-#castScheda.cambia .teamchip { animation: cm-scatto .22s .05s var(--e-colpo) backwards; }
-#castScheda.cambia .sch-nome { animation: cm-nome-via .28s .1s cubic-bezier(.3, .5, .3, 1) backwards, cm-nome-pezzi .18s .1s step-end backwards; }
-@keyframes cm-lastra { from { translate: 24px -30px; } }
-@keyframes cm-conta { from { translate: 0 -1.2em; } }
-@keyframes cm-scatto { from { translate: 0 -7px; scale: 1.22; } }
-@keyframes cm-nome-via { from { translate: 24% 0; } 74% { translate: -1.8% 0; } }
-@keyframes cm-nome-pezzi {
-  0% { clip-path: inset(-20% 100% -20% 0); }
-  18% { clip-path: inset(-20% calc(100% - var(--n, 6) * .15em) -20% -4%); }
-  50% { clip-path: inset(-20% calc(100% - var(--n, 6) * .31em) -20% -4%); }
-  82%, 100% { clip-path: inset(-20% -4% -20% -4%); }
-}
-/* le dieci lame: da zero, a scalare; la cifra sale in groppa alla sua lama */
-.sch-attr { --lama: 4.6px; }
-.sch-attr span:nth-child(2) { --k: 1; } .sch-attr span:nth-child(3) { --k: 2; } .sch-attr span:nth-child(4) { --k: 3; } .sch-attr span:nth-child(5) { --k: 4; } .sch-attr span:nth-child(6) { --k: 5; } .sch-attr span:nth-child(7) { --k: 6; } .sch-attr span:nth-child(8) { --k: 7; } .sch-attr span:nth-child(9) { --k: 8; } .sch-attr span:nth-child(10) { --k: 9; }
-.sch-attr i { transform-origin: 50% 100%; }
-#castScheda.cambia .sch-attr i { animation: cm-lama-su .28s calc(.18s + var(--k, 0) * .03s) var(--e-colpo) backwards; }
-#castScheda.cambia .sch-attr b { animation: cm-cifra-su .28s calc(.18s + var(--k, 0) * .03s) var(--e-colpo) backwards; }
-#castScheda.cambia .sch-attr [data-top] i { animation: cm-lama-top .4s calc(.18s + var(--k, 0) * .03s) var(--e-fuori) backwards; }
-#castScheda.cambia .sch-attr [data-top] b { animation: cm-cifra-su .28s calc(.18s + var(--k, 0) * .03s) var(--e-colpo) backwards, cm-cifra-colpo .3s calc(.36s + var(--k, 0) * .03s) var(--e-colpo); }
-@keyframes cm-lama-su { from { scale: 1 0; } }
-@keyframes cm-cifra-su { from { translate: 0 calc(var(--v, 5) * var(--lama)); } }
-@keyframes cm-lama-top { 0% { scale: 1 0; } 46% { scale: 1.12 1.34; } 70% { scale: 1 .94; } 100% { scale: 1 1; } }
-@keyframes cm-cifra-colpo { 0% { scale: 2.3; rotate: -12deg; } 100% { scale: 1; rotate: 0deg; } }
-/* il contraccolpo del nome su quello che sta sotto */
-#castScheda.cambia :is(.gsel, .sch-pf) { animation: cm-sobbalzo .26s .27s var(--e-fuori); }
-#castScheda.cambia .sch-azioni > * { animation: cm-sobbalzo .26s .33s var(--e-fuori); } #castScheda.cambia .sch-azioni > :nth-child(2) { animation-delay: .36s; } #castScheda.cambia .sch-azioni > :nth-child(3) { animation-delay: .39s; } #castScheda.cambia .sch-azioni > :nth-child(4) { animation-delay: .42s; }
-@keyframes cm-sobbalzo { 28% { translate: 0 8px; rotate: -1.2deg; } 64% { translate: 0 -2px; rotate: 0deg; } }
+/* ---------- la scheda: il negativo ---------- */
+#castScheda[data-cm="scatto"] .sch { animation: cm-negativo .08s steps(1); }
+#castScheda[data-cm] *, #castScheda[data-cm] *::before, #castScheda[data-cm] *::after { transition: none; }
+@keyframes cm-negativo { 0%, 99% { --lastra: var(--contro); --lastra-2: var(--contro-2); --scritta: var(--su-contro); --tenue: var(--tenue-contro); --key-scritta: var(--key-contro); } }
+#castScheda[data-nome] input.sch-nome { color: transparent; text-shadow: none; background: none; }
 
-/* ---------- 2 · cenni sul pezzo che cambia ---------- */
-.sch .chips > * { animation: cm-timbro .24s var(--e-colpo) backwards; }
-#castScheda.cambia .chips > * { animation-delay: .32s; } #castScheda.cambia .chips > :nth-child(2) { animation-delay: .36s; } #castScheda.cambia .chips > :nth-child(3) { animation-delay: .4s; } #castScheda.cambia .chips > :nth-child(4) { animation-delay: .44s; }
-.sch .gsel button[aria-pressed="true"] { animation: cm-scatto .2s var(--e-colpo); }
-@keyframes cm-timbro { 0% { opacity: 0; scale: 1.45; rotate: -8deg; } 1% { opacity: 1; scale: 1.45; rotate: -8deg; } }
-/* «a caso» dal menu della carta: la carta scalcia */
-.tile.rolled::after { animation: cm-calcio .36s var(--e-colpo); }
+/* il piano dei pezzi in più: sta nel palco, quindi passa sotto alla colonna dei volti */
+.cm-strato { position: absolute; inset: 0 -1.5vw 0 0; z-index: 2; overflow: clip; pointer-events: none; }
+.cm-nome { position: absolute; padding: 0 .06em; font-family: var(--f-titolo); font-style: italic; font-weight: 900; font-stretch: 62%; letter-spacing: -.03em; text-transform: uppercase; transform: rotate(-1.2deg); transform-origin: 0 100%; }
+.cm-nome b { position: absolute; left: .06em; top: 0; font-weight: 900; line-height: 1.02; white-space: pre; transform-origin: 0 24%; } /* cresce in giù: sopra ci sono numero e squadra */
+.cm-n { color: var(--su-contro); }
+.cm-t { color: var(--key); translate: .035em .035em; }
+.cm-c { color: var(--scritta); }
 
-/* ---------- 3 · il cast in tavola: a ondate diagonali dal volto scelto (--o, --ox, --oy, --or li mette 21-scelta.js; --attesa è il tempo in cui la lastra del viaggio copre ancora la pagina) ---------- */
-#castList.castdeal .tile { animation: cm-carta .3s calc(min(var(--o, 0), 8) * 50ms) var(--e-colpo) backwards; }
-#castList.castenter .tile { animation: cm-posa .24s calc(var(--attesa, 0s) + .14s + min(var(--o, 0), 10) * 30ms) var(--e-colpo) backwards; }
-#castList:is(.castdeal, .castenter) .addtile { animation: cm-posa .24s calc(var(--attesa, 0s) + .46s) var(--e-colpo) backwards; }
-@keyframes cm-carta { 0% { opacity: 0; translate: var(--ox, 0px) var(--oy, 54px); rotate: var(--or, 8deg); scale: 1.2; } 1% { opacity: 1; translate: var(--ox, 0px) var(--oy, 54px); rotate: var(--or, 8deg); scale: 1.2; } }
-@keyframes cm-posa { from { rotate: var(--or, 5deg); scale: 1.1; } }
+/* ---------- il cartello col numero ---------- */
+.cm-cartello { position: absolute; z-index: 2; display: grid; place-items: center; overflow: hidden; background: var(--key); color: var(--key-ink); }
+.cm-cartello b { font: italic 900 1em/.74 var(--f-titolo); font-stretch: 62%; letter-spacing: -.05em; text-shadow: .03em .03em 0 #f7f5f0; }
 
-/* ---------- 4 · il nuovo si stampa, il tolto viene strappato ---------- */
-.tile.fresh::after { animation: cm-calcio .42s var(--e-colpo); }
-.tile.fresh .tvolto::before { content: ''; position: absolute; inset: 0; z-index: 2; background: var(--key); pointer-events: none; clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%); animation: cm-stampa .34s .08s var(--e-dentro) backwards; }
-@keyframes cm-stampa { from { clip-path: polygon(0 0, 100% 0, 100% 100%, -40% 100%); } to { clip-path: polygon(140% 0, 100% 0, 100% 100%, 100% 100%); } }
-/* lo strappo (200 ms): l'angolo in basso si alza (70 ms), poi la carta viene tirata via verso l'alto a destra */
-.tile.via { transform-origin: 100% 0; animation: cm-strappo .2s linear forwards; }
-@keyframes cm-strappo {
-  0% { clip-path: polygon(-10% -10%, 110% -10%, 110% 110%, -10% 110%, -10% 110%); animation-timing-function: var(--e-fuori); }
-  35% { clip-path: polygon(-10% -10%, 110% -10%, 110% 110%, 34% 110%, -10% 58%); rotate: -3deg; translate: 0 0; animation-timing-function: cubic-bezier(.5, 0, .9, .4); }
-  100% { clip-path: polygon(62% -10%, 110% -10%, 110% 42%, 110% 42%, 62% -10%); rotate: 9deg; translate: 18px -32px; }
-}
+/* ---------- il metro: un numero solo (--cm-m) fa salire asticella e barre, tacca per tacca ---------- */
+.sch-attr { --lama: 4.6px; position: relative; }
+.sch-attr i { transform-origin: 50% 100%; scale: 1 min(1, calc(var(--cm-m) / var(--v, 5))); }
+.sch-attr b { position: relative; z-index: 2; translate: 0 calc(max(0, var(--v, 5) - var(--cm-m)) * var(--lama) - min(1, max(0, var(--v, 5) - var(--cm-m))) * 8px); } /* finché sale, la cifra sta in piedi sull'asticella */
+#castScheda[data-metro] .sch-attr { animation: cm-metro var(--passo, .28s) var(--dopo, .06s) steps(10) backwards; }
+#castScheda[data-metro] .sch-attr i { transition: none; }
+#castScheda[data-metro] .sch-attr::after { content: ''; position: absolute; left: calc(var(--bordo) * -1); right: -6.4vw; bottom: 16px; z-index: 1; height: 6px; background: var(--scritta); translate: 0 calc(min(var(--cm-m), var(--cima, 10)) * var(--lama) * -1); clip-path: inset(0 0 0 100%); animation: cm-asta calc(var(--passo, .28s) + var(--dopo, .06s) + .18s) linear; }
+#castScheda[data-metro] .sch-attr [data-cima] i { animation: cm-tocca .09s calc(var(--passo, .28s) * var(--cima, 10) / 10 + var(--dopo, .06s)) steps(1); }
+#castScheda[data-metro] .sch-attr [data-cima] b { animation: cm-cifra .13s calc(var(--passo, .28s) * var(--cima, 10) / 10 + var(--dopo, .06s)) steps(1); }
+@keyframes cm-metro { from { --cm-m: 0; } to { --cm-m: 10; } }
+@keyframes cm-asta { 0%, 82% { clip-path: inset(0); animation-timing-function: var(--e-dentro); } 100% { clip-path: inset(0 0 0 100%); } }
+@keyframes cm-tocca { 0%, 99% { background: var(--scritta); } }
+@keyframes cm-cifra { 0%, 99% { scale: 1.7; translate: 0 -5px; } }
 
-/* ---------- misure: le lame sono più basse sugli schermi bassi ---------- */
+/* ---------- la schedatura di chi entra (--dopo la aspetta se la pagina sta ancora scorrendo fin lì) ---------- */
+.tile.fresh .tvolto::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(#f7f5f0, #f7f5f0) 0 0 / 100% 7px no-repeat, repeating-linear-gradient(#0a0a0c 0 4px, transparent 0 14px) 0 7px / 34% 100% no-repeat, repeating-linear-gradient(#0a0a0c 0 5px, transparent 0 70px) 0 7px / 62% 100% no-repeat, var(--key); translate: 0 101%; animation: cm-telo .24s var(--dopo, 0s) linear backwards; }
+.tile.fresh .tvolto::after { animation: cm-luce .33s var(--dopo, 0s) steps(1) backwards; }
+.tile.fresh::before { animation: cm-lastra-a .33s var(--dopo, 0s) linear backwards; }
+.tile.fresh::after { animation: cm-lastra-b .33s var(--dopo, 0s) linear backwards; }
+@keyframes cm-telo { 0%, 38% { translate: 0 0; animation-timing-function: steps(6); } 100% { translate: 0 101%; } }
+
+/* ---------- archiviato ---------- */
+.tile.via { z-index: 4; transform-origin: 50% 100%; animation: cm-abbatte .21s linear forwards; }
+.tile.via .tvolto::after { opacity: 1; }
+@keyframes cm-abbatte { 0% { transform: perspective(520px) rotateX(0deg); animation-timing-function: var(--e-fuori); } 30% { transform: perspective(520px) rotateX(13deg); animation-timing-function: cubic-bezier(.45, 0, .8, .7); } 100% { transform: perspective(520px) rotateX(-90deg); } }
+
+/* ---------- i fascicoli: il faldone sta dietro alla sua fila ---------- */
+.cm-faldone { position: absolute; pointer-events: none; background: var(--contro); clip-path: polygon(0 11px, 21% 0, 24% 11px, 100% 4px, 99.3% 100%, .8% 99%); }
+.cm-faldone::after { content: ''; position: absolute; inset: 15px 5px 5px 6px; background: var(--key); }
+.tile[data-mano] { z-index: 7; }
+.tile[data-mano]::after { background: var(--scritta); transform: translate(13px, 13px); }
+
+/* ---------- misure: le barre sono più basse sugli schermi bassi ---------- */
 @media (min-width: 761px) and (max-height: 760px) { .sch-attr { --lama: 3px; } }
 @media (min-width: 761px) and (max-width: 999px) and (max-height: 520px) { .sch-attr { --lama: 2.4px; } }
 
 /* ---------- movimento ridotto: i pezzi solo decorativi non compaiono ---------- */
-@media (prefers-reduced-motion: reduce) { .tile .tvolto::after, .tile .tvolto::before { display: none; } .tile, .tile::after { transition: none; } }
-:root[data-reduced-motion] .tile .tvolto::after, :root[data-reduced-motion] .tile .tvolto::before { display: none; }
+@media (prefers-reduced-motion: reduce) { .cm-strato, .cm-faldone, .tile .tvolto::before, .tile .tvolto::after { display: none !important; } .tile::after { transition: none; } }
+:root[data-reduced-motion] :is(.cm-strato, .cm-faldone), :root[data-reduced-motion] .tile .tvolto::before, :root[data-reduced-motion] .tile .tvolto::after { display: none !important; }

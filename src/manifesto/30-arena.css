@@ -30,6 +30,7 @@
 .ar-fin { position: absolute; inset: 66px -3vw 34vh 0; }
 .ar-nome { position: absolute; left: .4vw; right: 1.4vw; bottom: 118px; display: grid; justify-items: start; pointer-events: none; }
 .ar-nome > * { pointer-events: auto; }
+@media (min-width: 761px) and (max-width: 1180px) { .ar-nome { left: 14px; } }
 .an-nome { --fs: clamp(46px, min(7.4vw, calc(25vh / var(--righe, 2)), calc(76vw / var(--n, 8))), 150px); display: grid; justify-items: start; font: italic 900 var(--fs)/.84 var(--f-titolo); font-stretch: 62%; letter-spacing: -.03em; transform: rotate(-3deg); transform-origin: 0 100%; }
 .an-nome > span { position: relative; isolation: isolate; padding: .07em .34em .1em .2em; color: var(--su-contro); }
 .an-nome > span::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--contro); clip-path: polygon(0 3%, 99% 0, 97.4% 46%, 100% 97%, 1% 100%); }

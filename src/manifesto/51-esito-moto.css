@@ -1,127 +1,153 @@
-/* ================= L'ESITO IN MOVIMENTO =================
- * Solo regia: le pose finali restano quelle di 50-esito.css. I tempi contano da quando la pagina cambia sotto la lastra del viaggio.
+/* ================= L'ESITO IN MOVIMENTO: LA MANO =================
+ * Le pose finali sono in 50-esito.css; i pezzi in più (.ma-*) li monta e li smonta 51-gloria.js. --gl è il colpo: 1400 ms, 1050 se
+ * vince una squadra o nessuno (ci cadono sopra la musica e la camera di ui.js e 90-ponte.js: non si sposta).
  *
- * 1 · LA PRIMA VITTORIA (.winhero.fn-play, 3200 ms; --gl = quando il buio si apre)
- *      0 ms   buio: due metà nere coprono il podio sotto la figura del viaggio (la stella di «Esito», che si chiude verso i 1000 ms)
- *    600–840  una lama di tinta attraversa il buio con gli occhi di chi ha vinto: la stella, chiudendosi, la lascia sola
- *    840–1400 fermo: nel buio solo gli occhi
- *    1400     il buio si spacca in diagonale (fotogramma d'impatto nel 3D), le lastre sbattono da sinistra, gli occhi cadono al loro posto
- *    1560 →   il nome si schianta una lettera alla volta: le dispari cadono pesanti dall'alto, le pari arrivano di taglio
- *    +120     «ultimo in piedi» timbrato, colpetto di camera
- *    2350 →   i quattro numeri sbattono da destra a scalare (intanto contano)
- *    2700–3190 squadra, testata, e solo alla fine i comandi dal basso. Un tocco toglie .fn-play: tutto è già al suo posto.
- *    Squadra e nessuno (--gl 1050 ms), nel buio prima dello spacco (.gl-coro, la mette 51-gloria.js sulla linea dello spacco):
- *      squadra: 560 ms la prima lama di tinta con gli occhi, poi una ogni 45 ms da lati opposti (200 ms l'una, da 2 a 6: l'ultima
- *      è ferma a 985 ms); 1050 ms il buio si spacca e se le porta via, metà in su e metà in giù (300 ms).
- *      nessuno: 570 ms una crepa di tinta parte da sinistra, tre scatti (650, 790, 925 ms); 960 ms si gonfia, 1050 ms colpo e buio
- *      che si apre, 1110 ms sparita. Saltando (.fn-play tolta) o col movimento ridotto non c'è.
- * 2 · IL RITORNO (.winhero.gl-torna, 500 ms, la mette 51-gloria.js): le lastre sbattono e il nome prende una botta sola.
- * 3 · SCENDENDO (.es-go .es-in): ogni capitolo entra a modo suo, entro 450 ms, una volta sola.
- *      Podio: terzo 0, secondo 70, primo 140 ms (220 ms l'uno), numeri a 120, 190, 260 ms: fermo a 440. Premi: carte da 40 ms, una ogni 22 ms
- *      (240 ms), numero a 170 ms: fermo a 440. Momenti salienti: da 40 ms, uno ogni 40 ms (250 ms): fermo a 440.
- *      Uccisioni, storie, caduti e classifica: il titolo entra col capitolo, il contenuto aspetta in pausa (.gl-attesa, 51-gloria.js)
- *      finché non è nello schermo (bordo alto sotto l'80% dell'altezza), poi parte: sempre sotto i 450 ms.
- *      Nome su due righe: le lettere pesanti della seconda riga salgono da sotto, mai sopra la prima.
- * 4 · LE RIGHE CHE SI APRONO: un colpo all'apertura, niente alla chiusura. */
+ * 1 · LA PRIMA VITTORIA (.winhero.fn-play, 3200 ms)
+ *      0         buio totale: due mani nere, chiuse. La mano del viaggio finisce di scendere e resta il nero
+ *    600–780     tra le dita si apre una feritoia, a scatti: dentro ci sono solo gli occhi di chi ha vinto. Poi niente si muove
+ *    1230–1280   le dita stringono; 120 ms di silenzio
+ *    --gl        COLPO. Otto artigli si spalancano a ventaglio, quattro pose; per due decimi dietro è tutto tinta. Le dita stanno e vanno via sempre insieme
+ *    +50–280     il nome si stampa largo quanto lo schermo: nero da sotto, tinta da sopra, carta in faccia; fuori registro, poi scatta
+ *    +620–760    il nome cade al suo posto e la lastra gli sale incontro: secondo colpo, le lastre saltano di nuovo fuori registro
+ *    +800–1000   gli occhi e «ultimo in piedi» battono sopra al nome
+ *    +860–1280   i numeri cadono come pesi, dal più basso, e contano da quando toccano terra; l’ultimo è il più grosso e schiaccia gli altri
+ *    +1400–1750  testata, squadra, comandi
+ *    Squadra: la feritoia si apre a 540, una fetta a testa, una ogni 50 ms. Nessuno: si apre sul vuoto e si richiude da sola.
+ * 2 · IL RITORNO (.winhero.ma-torna, 500 ms da quando la mano del viaggio se ne va): una spinta sola da sotto, il nome a registro alla fine
+ * 3 · SCENDENDO: .ma-aspetta è la posa di partenza, .ma-ora il gesto. Uno per capitolo, tutti sotto i 700 ms
+ *      podio       un montacarichi: le tre lastre salgono insieme alla stessa velocità e si fermano una alla volta, terzo, secondo, primo
+ *      premi       lo schiaffo sul tavolo: il primo premio cade di piatto e gli altri saltano
+ *      momenti     due strattoni: il nastro intero viene tirato dentro in due riprese
+ *      grafico     la frana: chi non c'è più è una lastra piena sopra alla scala; si stacca e ci scivola giù
+ *      classifica  il mazzo pareggiato: le righe sono fuori squadra, un colpo solo le allinea tutte
+ *      locandina   l'affissione: carta, tinta e righe arrivano da tre lati e si schiacciano sul muro
+ *      gli altri   uccisioni: una pressa sola; storie: i due si scontrano; caduti: la saracinesca. Titoli: due pose fuori registro
+ * 4 · LE RIGHE CHE SI APRONO: un cassetto, 160 ms; a chiudere niente. */
+.winhero { --gl: 1.4s; --fe: .6s; } .winhero:is(.team, .none) { --gl: 1.05s; --fe: .54s; }
 
-/* ---------- 1 · la prima vittoria ---------- */
-.winhero { --gl: 1.4s; } .winhero:is(.team, .none) { --gl: 1.05s; }
-.fn-play .es-campo::before, .fn-play .es-campo::after { content: ''; position: absolute; left: -50vw; top: -40vh; width: 200vw; height: 190vh; background: #0a0a0c; pointer-events: none; clip-path: polygon(0 0, 100% 0, 100% 45%, 0 52%); animation: gl-buio-su .3s var(--e-dentro) var(--gl) both; }
-.fn-play .es-campo::after { clip-path: polygon(0 51.8%, 100% 44.8%, 100% 100%, 0 100%); animation-name: gl-buio-giu; }
-@keyframes gl-buio-su { to { transform: translate(6vw, -62%) rotate(-3deg); } } @keyframes gl-buio-giu { to { transform: translate(-6vw, 62%) rotate(-3deg); } }
-.fn-play::before, .fn-play::after { animation: es-sbatte .36s var(--e-fuori) var(--gl) backwards; } .fn-play::after { animation-delay: calc(var(--gl) - .06s); }
-/* gli occhi: una lama che entra da destra, si pianta al centro e poi cade al suo posto */
-.fn-play .fn-portrait { z-index: 2; animation: gl-occhi 1.72s linear both; }
-@keyframes gl-occhi { 0%, 35% { translate: 112vw -9vh; scale: 2.5; animation-timing-function: var(--e-fuori); } 49% { translate: 33vw -9vh; scale: 2.5; animation-timing-function: linear; } 81.4% { translate: 31.6vw -9vh; scale: 2.5; animation-timing-function: var(--e-fuori); } 100% { translate: 0 0; scale: 1; } }
-/* squadra e nessuno: nel buio, fra la stella che si chiude (~600 ms) e lo spacco (--gl), un gesto solo sulla linea dello spacco.
-   .gl-coro la mette e la toglie 51-gloria.js (--gy e --ga: dove passa e quanto pende lo spacco; --n lame, --k quale) */
-.gl-coro { display: none; position: absolute; left: 0; right: 0; top: var(--gy, 50%); height: 0; z-index: 3; pointer-events: none; rotate: var(--ga, -2.4deg); }
-.fn-play > .gl-coro { display: block; }
-/* squadra: gli occhi di tutti, una lama di tinta a testa, da lati opposti, che si incastrano; allo spacco metà se ne va col buio di sopra, metà con quello di sotto */
-.gl-coro > i { --h: min(11vh, calc(50vh / var(--n, 2))); --w: min(max(calc(var(--h) * 3.3), 170px), 52vw); position: absolute; left: -30vw; right: calc(50% - var(--w) / 2 - var(--h) * .7); top: calc((var(--k, 0) - var(--n, 2) / 2) * (var(--h) + 4px)); height: var(--h); background: var(--key); clip-path: polygon(0 0, 100% 0, calc(100% - var(--h) * .45) 100%, 0 100%); animation: gl-coro-sx .2s var(--e-fuori) calc(.56s + var(--k, 0) * 45ms) backwards, gl-coro-su .3s var(--e-dentro) var(--gl) forwards; }
-.gl-coro > i:nth-child(even) { left: calc(50% - var(--w) / 2 - var(--h) * .7); right: -30vw; clip-path: polygon(calc(var(--h) * .45) 0, 100% 0, 100% 100%, 0 100%); animation-name: gl-coro-dx, gl-coro-su; }
-.gl-coro > i.giu { animation-name: gl-coro-sx, gl-coro-giu; } .gl-coro > i.giu:nth-child(even) { animation-name: gl-coro-dx, gl-coro-giu; }
-.gl-coro > i > span { position: absolute; top: 5px; bottom: 5px; right: calc(var(--h) * .7); width: var(--w); overflow: hidden; background: #0a0a0c; clip-path: polygon(calc(var(--h) * .3) 0, 100% 0, calc(100% - var(--h) * .3) 100%, 0 100%); } .gl-coro > i:nth-child(even) > span { right: auto; left: calc(var(--h) * .7); }
-.gl-coro > i > span > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; } .gl-coro > i > span > .volto { mix-blend-mode: luminosity; }
-@keyframes gl-coro-sx { 0% { translate: -130vw 0; } 68% { translate: 16px 0; } 100% { translate: 0 0; } } @keyframes gl-coro-dx { 0% { translate: 130vw 0; } 68% { translate: -16px 0; } 100% { translate: 0 0; } }
-@keyframes gl-coro-su { to { translate: 6vw -118vh; } } @keyframes gl-coro-giu { to { translate: -6vw 118vh; } }
-/* nessuno: una crepa di tinta attraversa il nero in tre scatti, si gonfia e lo spacca lei */
-.gl-coro.gl-crepa > i { left: -6vw; right: -6vw; --ch: min(16vh, 26vw); top: calc(var(--ch) / -2); height: var(--ch); background: none; clip-path: inset(0); animation: gl-crepa-va var(--gl) linear both; }
-.gl-coro.gl-crepa > i::before { content: ''; position: absolute; inset: 0; background: var(--key); clip-path: polygon(0 50%, 7% 39%, 13% 55%, 22% 31%, 31% 52%, 39% 27%, 48% 49%, 57% 23%, 66% 50%, 75% 35%, 84% 56%, 92% 41%, 100% 47%, 100% 53%, 92% 50%, 84% 67%, 75% 45%, 66% 62%, 57% 34%, 48% 60%, 39% 38%, 31% 64%, 22% 42%, 13% 66%, 7% 49%); animation: gl-crepa-apre .24s linear calc(var(--gl) - .09s) both; }
-@keyframes gl-crepa-va { 0%, 54% { clip-path: inset(0 100% 0 0); animation-timing-function: var(--e-fuori); } 62%, 68% { clip-path: inset(0 61% 0 0); animation-timing-function: var(--e-fuori); } 75%, 81% { clip-path: inset(0 25% 0 0); animation-timing-function: var(--e-fuori); } 88%, 100% { clip-path: inset(0 0 0 0); } }
-@keyframes gl-crepa-apre { 0% { scale: 1 1; animation-timing-function: var(--e-fuori); } 37% { scale: 1 3; animation-timing-function: var(--e-dentro); } 100% { scale: 1 0; } }
-/* telefono sdraiato: il ritratto sta già a metà schermo, la lama non sale */
-@media (max-height: 500px) and (orientation: landscape) { .fn-play .fn-portrait { animation-name: gl-occhi-sdraiato; } }
-@keyframes gl-occhi-sdraiato { 0%, 35% { translate: 112vw 3vh; scale: 2.5; animation-timing-function: var(--e-fuori); } 49% { translate: 33vw 3vh; scale: 2.5; animation-timing-function: linear; } 81.4% { translate: 31.6vw 3vh; scale: 2.5; animation-timing-function: var(--e-fuori); } 100% { translate: 0 0; scale: 1; } }
-.fn-play .fn-portrait::before { content: ''; position: absolute; inset: -16% -120vw; z-index: -1; background: var(--key); clip-path: polygon(0 12%, 100% 0, 100% 88%, 0 100%); transform-origin: 100% 50%; animation: gl-lama 1.72s linear both; }
-@keyframes gl-lama { 0%, 35% { transform: scaleX(0); animation-timing-function: var(--e-fuori); } 48% { transform: none; } 81.4% { transform: none; animation-timing-function: var(--e-dentro); } 92%, 100% { transform: scaleY(0); } }
-/* il nome: lettere pesanti dall'alto, lettere leggere di taglio */
-.fn-play .fn-nome i { animation: gl-pesante .4s var(--e-fuori) calc(var(--gl) + .16s + min(var(--i), 16) * 45ms) backwards; }
-.fn-play .fn-nome i:nth-child(even) { animation-name: gl-leggera; animation-duration: .3s; }
-@keyframes gl-pesante { 0% { translate: .1em -1.5em; scale: 2.4; rotate: 16deg; opacity: 0; } 10% { opacity: 1; } 55% { translate: 0 .05em; scale: 1.12 .84; rotate: -2deg; } 78% { translate: 0 -.02em; scale: .97 1.05; rotate: 0deg; } 100% { translate: 0 0; scale: 1; } }
-@keyframes gl-leggera { 0% { translate: 1.6em -.2em; scale: .5 1.3; rotate: -12deg; opacity: 0; } 12% { opacity: 1; } 60% { translate: -.06em 0; scale: 1.06 .96; rotate: 2deg; } 100% { translate: 0 0; scale: 1; } }
-/* nome su due righe: le pesanti della seconda riga salgono da sotto, così non passano mai sopra la prima */
-.fn-play .fn-nome .fn-r ~ .fn-r i:nth-child(odd) { animation-name: gl-pesante-sotto; }
-@keyframes gl-pesante-sotto { 0% { translate: .1em 1.3em; scale: 1.7; rotate: -14deg; opacity: 0; } 10% { opacity: 1; } 55% { translate: 0 -.05em; scale: 1.12 .84; rotate: 2deg; } 78% { translate: 0 .02em; scale: .97 1.05; rotate: 0deg; } 100% { translate: 0 0; scale: 1; } }
-/* il timbro */
-.fn-play .fn-title { animation: gl-timbro .32s var(--e-colpo) calc(var(--gl) + .28s + min(var(--n, 8), 16) * 45ms) backwards; }
-@keyframes gl-timbro { 0% { scale: 2.8; rotate: -11deg; opacity: 0; } 18% { opacity: 1; } 60% { scale: .93; rotate: 1.5deg; } 100% { scale: 1; rotate: 0deg; } }
-/* i numeri: sbattono contro il bordo, uno dopo l'altro */
-.fn-play .fn-stats > div, .fn-play .fn-mate { animation: gl-sbatte .36s var(--e-fuori) calc(var(--gl) + .95s) backwards; }
-.fn-play :is(.fn-stats > div, .fn-mate):nth-child(2) { animation-delay: calc(var(--gl) + 1.03s); } .fn-play :is(.fn-stats > div, .fn-mate):nth-child(3) { animation-delay: calc(var(--gl) + 1.11s); } .fn-play :is(.fn-stats > div, .fn-mate):nth-child(n + 4) { animation-delay: calc(var(--gl) + 1.19s); }
-@keyframes gl-sbatte { 0% { translate: 110vw 0; rotate: 5deg; } 58% { translate: -14px 0; rotate: -1.4deg; } 80% { translate: 4px 0; rotate: .4deg; } 100% { translate: 0 0; rotate: 0deg; } }
-.fn-play .fn-sub { animation: gl-da-sinistra .3s var(--e-fuori) calc(var(--gl) + 1.3s) backwards; } @keyframes gl-da-sinistra { from { translate: -70vw 0; } }
-.fn-play .fn-top { animation: gl-da-sopra .3s var(--e-fuori) calc(var(--gl) + 1.38s) backwards; } @keyframes gl-da-sopra { from { translate: 0 -160px; } }
-.fn-play .resactions { animation: gl-da-sotto .34s var(--e-fuori) calc(var(--gl) + 1.45s) backwards; } @keyframes gl-da-sotto { from { translate: 0 60vh; } }
+/* ---------- 1 · la scena: nero, lampo, occhi, due mani ---------- */
+.ma-scena { --fer: 17vh; --q: 8.4vh; --lun: max(42vw, 46vh); position: absolute; inset: 0 0 auto; z-index: 4; height: 100svh; overflow: hidden; pointer-events: none; }
+.ma-scena > * { position: absolute; }
+.ma-nero, .ma-lampo { inset: 0; opacity: 0; } .ma-nero { background: #0a0a0c; animation: ma-acceso var(--gl); } .ma-lampo { background: var(--key); animation: ma-acceso .17s var(--gl); }
+@keyframes ma-acceso { from, to { opacity: 1; } } @keyframes ma-spento { from, to { opacity: 0; } }
+.ma-occhi { left: 50%; top: 50%; width: 110vw; height: calc(var(--fer) * 2.3); margin: calc(var(--fer) * -1.15) 0 0 -55vw; display: grid; grid-template: repeat(var(--rig, 1), minmax(0, 1fr)) / repeat(var(--col, 1), minmax(0, 1fr)); gap: 7px; background: var(--key); rotate: -4deg; opacity: 0; animation: ma-acceso calc(var(--gl) - var(--fe)) var(--fe); }
+.ma-occhi > span { position: relative; overflow: hidden; background: #0a0a0c; } .ma-occhi img { position: absolute; display: block; max-width: none; }
+.team .ma-occhi > span > img { opacity: 0; animation: ma-acceso 1s calc(var(--fe) + .05s + var(--i) * 50ms); }
+.ma-vuota { background: var(--key); }
+/* una mano: palmo a destra e quattro dita coricate che coprono mezzo schermo; l'altra è la stessa, girata */
+.ma-mano { left: 0; right: 0; height: 0; top: 50%; }
+.ma-mano::before { content: ''; position: absolute; left: -20vw; right: -20vw; bottom: calc(var(--q) * .5); height: 60vh; background: #0a0a0c; opacity: 0; animation: ma-acceso var(--gl); }
+.ma-alto { rotate: -4deg; translate: 0 6vh; animation: ma-apre-su .18s var(--fe) forwards, ma-stringe-su 50ms calc(var(--gl) - .17s) forwards, ma-via-su .28s var(--gl) forwards; }
+.ma-giu { rotate: 176deg; translate: 0 -6vh; animation: ma-apre-giu .18s var(--fe) forwards, ma-stringe-giu 50ms calc(var(--gl) - .17s) forwards, ma-via-giu .28s var(--gl) forwards; }
+@keyframes ma-apre-su { 0% { translate: 0 calc(var(--fer) * -.1); animation-timing-function: steps(1); } 30% { translate: 0 calc(var(--fer) * -.45); animation-timing-function: steps(1); } 65% { translate: 0 calc(var(--fer) * -1.08); animation-timing-function: steps(1); } 100% { translate: 0 calc(var(--fer) * -1); } }
+@keyframes ma-apre-giu { 0% { translate: 0 calc(var(--fer) * .1); animation-timing-function: steps(1); } 30% { translate: 0 calc(var(--fer) * .45); animation-timing-function: steps(1); } 65% { translate: 0 calc(var(--fer) * 1.08); animation-timing-function: steps(1); } 100% { translate: 0 var(--fer); } }
+@keyframes ma-stringe-su { to { translate: 0 calc(var(--fer) * -.62); } } @keyframes ma-stringe-giu { to { translate: 0 calc(var(--fer) * .62); } }
+@keyframes ma-via-su { 0% { translate: 13vw -17vh; animation-timing-function: steps(1); } 14% { translate: 18vw -18vh; animation-timing-function: steps(1); } 30% { translate: 21vw -19vh; animation-timing-function: steps(1); } 56% { translate: 20vw -19vh; animation-timing-function: steps(1); } 100% { translate: 60vw -150vh; } }
+@keyframes ma-via-giu { 0% { translate: -13vw 17vh; animation-timing-function: steps(1); } 14% { translate: -18vw 18vh; animation-timing-function: steps(1); } 30% { translate: -21vw 19vh; animation-timing-function: steps(1); } 56% { translate: -20vw 19vh; animation-timing-function: steps(1); } 100% { translate: -60vw 150vh; } }
+.ma-dito { position: absolute; left: calc(var(--c) * var(--lun) - 12vw); width: calc(var(--lun) * (1 - var(--c))); height: calc(var(--q) * 1.2); bottom: calc(var(--i) * var(--q) - var(--q) * .1); transform-origin: 100% 50%; animation: ma-ventaglio .28s var(--gl) forwards; }
+@keyframes ma-ventaglio { 0% { rotate: calc((var(--i) - 2) * 1.7deg); animation-timing-function: steps(1); } 14% { rotate: calc((var(--i) - 2) * 4deg); animation-timing-function: steps(1); } 30% { rotate: calc((var(--i) - 2) * 5.8deg); animation-timing-function: steps(1); } 56%, 100% { rotate: calc((var(--i) - 2) * 5deg); } }
+.ma-palmo { position: absolute; left: calc(var(--lun) * .93 - 12vw); width: 116vw; height: calc(var(--q) * 4.2); bottom: calc(var(--q) * -.1); }
+.ma-mano svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ma-pelle { fill: #0a0a0c; stroke: #0a0a0c; stroke-width: 6; vector-effect: non-scaling-stroke; animation: ma-filo 1s var(--gl) forwards; } @keyframes ma-filo { from, to { stroke: #f7f5f0; } }
+.ma-chiara { fill: #0a0a0c; animation: ma-tinge 1s var(--gl) forwards; } @keyframes ma-tinge { from, to { fill: #f7f5f0; } }
+/* nessuno: la feritoia si apre sul vuoto e si richiude prima del colpo */
+.none .ma-mano { animation-duration: .18s, .1s, .28s; animation-delay: var(--fe), .84s, var(--gl); } .none .ma-alto { animation-name: ma-apre-su, ma-chiude-su, ma-via-su; } .none .ma-giu { animation-name: ma-apre-giu, ma-chiude-giu, ma-via-giu; } .none .ma-occhi { animation-duration: .4s; }
+@keyframes ma-chiude-su { to { translate: 0 9vh; } } @keyframes ma-chiude-giu { to { translate: 0 -9vh; } }
 
-/* ---------- 2 · il ritorno ---------- */
-.gl-torna::before, .gl-torna::after { animation: es-sbatte .3s var(--e-fuori) .96s backwards; } .gl-torna::after { animation-delay: .9s; }
-.gl-torna .fn-nome { transform-origin: 0 100%; animation: gl-botta .26s var(--e-colpo) 1.08s backwards; } @keyframes gl-botta { from { scale: 1.16; rotate: -1.6deg; } }
-.gl-torna .fn-title { animation: gl-timbro .26s var(--e-colpo) 1.18s backwards; }
+/* il nome in tre lastre. A riposo combaciano col nome vero, che intanto è spento */
+.ma-nome { grid-area: 2 / 1 / 3 / 3; display: grid; pointer-events: none; }
+.ma-l { grid-area: 1 / 1; filter: none; translate: 0 0; }
+.ma-n { --ox: -.05em; --oy: .06em; color: var(--lastra); -webkit-text-stroke: .15em var(--lastra); }
+.ma-t { --ox: .085em; --oy: -.07em; color: var(--key); -webkit-text-stroke-color: var(--key); transform: translate(.032em, .034em); }
+.ma-c { --ox: -.03em; --oy: .015em; }
+.fn-play .fn-mid { z-index: 5; } .fn-play .fn-nome i { animation: none; }
+.fn-play.ma-su h1.fn-nome { animation: ma-spento calc(var(--gl) + .86s); }
+.fn-play .ma-nome { animation: ma-cala .76s linear var(--gl) backwards; }
+@keyframes ma-cala { 0%, 73% { translate: var(--gx) var(--gy); scale: var(--gs); animation-timing-function: var(--e-fuori); } 82% { translate: var(--gx) calc(var(--gy) - 2.4vh); scale: calc(var(--gs) * 1.03); animation-timing-function: var(--e-dentro); } 100% { translate: 0 0; scale: 1; } }
+.fn-play .ma-n { animation: ma-dasotto .23s linear calc(var(--gl) + .05s) backwards, ma-fuori .1s calc(var(--gl) + .76s); }
+.fn-play .ma-t { animation: ma-dasopra .19s linear calc(var(--gl) + .09s) backwards, ma-fuori .1s calc(var(--gl) + .76s); }
+.fn-play .ma-c { animation: ma-infaccia .15s linear calc(var(--gl) + .13s) backwards, ma-fuori .1s calc(var(--gl) + .76s); }
+@keyframes ma-dasotto { 0% { translate: 0 110vh; animation-timing-function: var(--e-fuori); } 45%, 99% { translate: var(--ox) var(--oy); } 100% { translate: 0 0; } }
+@keyframes ma-dasopra { 0% { translate: 0 -110vh; animation-timing-function: var(--e-fuori); } 45%, 99% { translate: var(--ox) var(--oy); } 100% { translate: 0 0; } }
+@keyframes ma-infaccia { 0% { opacity: 0; scale: 1.7; } 1% { opacity: 1; scale: 1.7; animation-timing-function: var(--e-dentro); } 42%, 99% { translate: var(--ox) var(--oy); scale: 1; } 100% { translate: 0 0; } }
+@keyframes ma-fuori { from, to { translate: var(--ox) var(--oy); } }
 
-/* ---------- 3 · scendendo: ogni capitolo ha il suo ingresso ---------- */
-/* la lastra e le strisce del titolo: più secche, così il contenuto parte subito */
-.es-go .es-in::before { animation: es-lastra .34s var(--e-fuori) backwards; }
-.es-go .es-in > .cartello > span { animation: gl-striscia .3s var(--e-fuori) .03s backwards; } .es-go .es-in > .cartello > span + span { animation-delay: .1s; }
-@keyframes gl-striscia { 0% { translate: -70vw 0; rotate: -5deg; } 70% { translate: 10px 0; rotate: .6deg; } 100% { translate: 0 0; rotate: 0deg; } }
-/* il podio cresce dal basso: tre colpi, terzo, secondo, primo; il numero si stampa quando il manifesto è su */
-.es-go .es-in .pod { transform-origin: 50% 100%; animation: gl-cresce .22s var(--e-fuori) .14s backwards; } .es-go .es-in .pod.p2 { animation-delay: .07s; } .es-go .es-in .pod.p3 { animation-delay: 0s; }
-@keyframes gl-cresce { 0% { scale: 1 0; translate: 0 30px; } 62% { scale: 1 1.07; translate: 0 0; } 82% { scale: 1 .98; } 100% { scale: 1 1; } }
-.es-go .es-in .pod .step { animation: gl-timbro .18s var(--e-colpo) .26s backwards; } .es-go .es-in .pod.p2 .step { animation-delay: .19s; } .es-go .es-in .pod.p3 .step { animation-delay: .12s; } .es-go .es-in .pod.p1 .step { animation-delay: .26s; }
-/* i premi si girano come carte */
-.es-go .es-in .award { animation: gl-carta .24s var(--e-fuori) calc(.04s + min(var(--k, 0), 5) * 22ms) backwards; }
-@keyframes gl-carta { 0% { transform: perspective(900px) rotateY(-92deg) translateX(-30px); opacity: 0; } 1% { opacity: 1; } 68% { transform: perspective(900px) rotateY(9deg); } 100% { transform: perspective(900px) rotateY(0deg); } }
-.es-go .es-in .award small .es-n { animation: gl-timbro .16s var(--e-colpo) calc(.17s + min(var(--k, 0), 5) * 22ms) backwards; }
-/* i momenti salienti si srotolano come una pellicola: un fotogramma dopo l'altro, dall'alto */
-.es-go .es-in .highlights > .ev { animation: gl-pellicola .25s var(--e-fuori) .04s backwards; }
-.es-go .es-in .highlights > .ev:nth-child(2) { animation-delay: .08s; } .es-go .es-in .highlights > .ev:nth-child(3) { animation-delay: .12s; } .es-go .es-in .highlights > .ev:nth-child(4) { animation-delay: .16s; } .es-go .es-in .highlights > .ev:nth-child(n + 5) { animation-delay: .19s; }
-@keyframes gl-pellicola { 0% { clip-path: inset(0 0 100% 0); translate: 0 -70px; } 70% { clip-path: inset(0 -10vw 0 0); translate: 0 5px; } 100% { clip-path: inset(0 -10vw 0 0); translate: 0 0; } }
-/* le uccisioni si incidono: la sbarra parte piano e finisce di colpo, come una lama, poi il numero */
-.es-go .es-in .bar { animation: none; }
-.es-go .es-in .bar .lbl { animation: gl-incide .16s linear calc(.04s + min(var(--k, 0), 6) * 22ms) backwards; } @keyframes gl-incide { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-.es-go .es-in .bar .tr i { animation: es-barra .2s var(--e-dentro) calc(.06s + min(var(--k, 0), 6) * 22ms) backwards; }
-.es-go .es-in .bar .v { animation: gl-timbro .18s var(--e-colpo) calc(.13s + min(var(--k, 0), 6) * 22ms) backwards; }
-/* la classifica scorre come un tabellone a palette */
-.es-go .es-in[data-es="classifica"] tbody tr { transform-origin: 50% 0; animation: gl-paletta .2s var(--e-fuori) calc(.05s + min(var(--k, 0), 10) * 18ms) backwards; }
-@keyframes gl-paletta { 0% { transform: perspective(700px) rotateX(-92deg); opacity: 0; } 1% { opacity: 1; } 70% { transform: perspective(700px) rotateX(10deg); } 100% { transform: perspective(700px) rotateX(0deg); } }
-/* i caduti: stesso manifesto di prima, ma a scalare stretto (tutto entro 450 ms) */
-.es-go .es-in .es-day { animation-duration: .3s; animation-delay: calc(.05s + min(var(--k, 0), 5) * 18ms); }
-/* nei capitoli alti il contenuto aspetta di essere nello schermo: .gl-attesa la mette e la toglie 51-gloria.js */
-.es-go .es-in.gl-attesa :is(.story2, .es-day, tbody tr, .bar .lbl, .bar .tr i, .bar .v) { animation-play-state: paused; }
-/* le interviste entrano da lati alterni */
-.es-go .es-in .iv { animation: gl-da-sx .34s var(--e-fuori) .08s backwards; } .es-go .es-in .iv:nth-child(even) { animation-name: gl-da-dx; animation-delay: .14s; }
-@keyframes gl-da-sx { 0% { translate: -90vw 0; rotate: -4deg; } 72% { translate: 12px 0; rotate: .5deg; } 100% { translate: 0 0; rotate: 0deg; } } @keyframes gl-da-dx { 0% { translate: 90vw 0; rotate: 4deg; } 72% { translate: -12px 0; rotate: -.5deg; } 100% { translate: 0 0; rotate: 0deg; } }
-/* la locandina viene appesa: cala dall'alto e oscilla una volta sola attorno al chiodo */
-.es-go .es-in .es-poster { transform-origin: 50% -30px; animation: gl-appesa .62s linear .06s backwards; }
-@keyframes gl-appesa { 0% { translate: 0 -70vh; rotate: -9deg; animation-timing-function: var(--e-dentro); } 30% { translate: 0 0; rotate: 6deg; animation-timing-function: cubic-bezier(.3, 0, .5, 1); } 62% { rotate: -3deg; animation-timing-function: cubic-bezier(.3, 0, .5, 1); } 100% { translate: 0 0; rotate: 0deg; } }
+/* la lastra sale incontro al nome: prima il nero (o la carta), la tinta un attimo dopo */
+.fn-play::before, .fn-play::after { animation: ma-sale .16s var(--e-dentro) calc(var(--gl) + .6s) backwards; } .fn-play::after { animation: ma-sale .2s var(--e-dentro) calc(var(--gl) + .6s) backwards; }
+@keyframes ma-sale { from { transform: translateY(104%); } }
+/* gli occhi e la targa battono sopra al nome */
+.fn-play .fn-portrait { animation: ma-batte .15s linear calc(var(--gl) + .8s) backwards; } .fn-play .fn-title { animation: ma-batte .15s linear calc(var(--gl) + .87s) backwards; }
+@keyframes ma-batte { 0% { translate: 0 -110vh; animation-timing-function: var(--e-dentro); } 60% { translate: 0 9px; animation-timing-function: steps(1); } 85% { translate: 0 -4px; } 100% { translate: 0 0; } }
+/* i pesi */
+.fn-play :is(.fn-stats > div, .fn-mate) { animation: ma-peso .17s linear calc(var(--gl) + .86s) backwards, ma-schiaccia .12s calc(var(--gl) + 1.26s); }
+.fn-play :is(.fn-stats > div, .fn-mate):nth-child(n + 4) { animation-delay: calc(var(--gl) + .86s), calc(var(--gl) + 1.26s); } .fn-play :is(.fn-stats > div, .fn-mate):nth-child(3) { animation-delay: calc(var(--gl) + .94s), calc(var(--gl) + 1.26s); } .fn-play :is(.fn-stats > div, .fn-mate):nth-child(2) { animation-delay: calc(var(--gl) + 1.02s), calc(var(--gl) + 1.26s); }
+.fn-play :is(.fn-stats > div, .fn-mate):first-child { animation: ma-peso .2s linear calc(var(--gl) + 1.11s) backwards; }
+@keyframes ma-peso { 0% { translate: 0 -115vh; animation-timing-function: var(--e-dentro); } 72% { translate: 0 10px; animation-timing-function: var(--e-fuori); } 100% { translate: 0 0; } }
+@keyframes ma-schiaccia { 0%, 50% { translate: 0 12px; } 100% { translate: 0 0; } }
+/* alla fine il resto: squadra, testata, comandi */
+.fn-play .fn-sub { animation: ma-srotola .16s var(--e-fuori) calc(var(--gl) + 1.36s) backwards; } @keyframes ma-srotola { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } to { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
+.fn-play .fn-top { animation: ma-dallalto .2s var(--e-fuori) calc(var(--gl) + 1.4s) backwards; } @keyframes ma-dallalto { from { translate: 0 -170px; } }
+.fn-play .resactions { animation: ma-dalbasso .28s var(--e-fuori) calc(var(--gl) + 1.47s) backwards; } @keyframes ma-dalbasso { from { translate: 0 60vh; } }
+.ma-buio .testa > * { animation: ma-dallalto .2s var(--e-fuori) calc(var(--ma-t, 1.4s) + 1.34s) backwards; } @media (max-width: 760px) { .ma-buio .testa > .passi { animation-name: ma-dalbasso; } }
 
-/* ---------- 4 · le righe che si aprono: un colpo ad aprire, niente a chiudere ---------- */
-#resBody details > summary { transition: translate .08s var(--e-fuori); } #resBody details > summary:active { translate: 4px 2px; }
-#resBody details[open] > summary ~ * { transform-origin: 0 0; animation: gl-apre .24s var(--e-fuori) backwards; }
-@keyframes gl-apre { 0% { clip-path: inset(0 0 100% 0); translate: 0 -14px; } 60% { clip-path: inset(0 -20px -20px -20px); translate: 0 4px; } 100% { clip-path: inset(0 -20px -20px -20px); translate: 0 0; } }
-/* le storie: lastre che arrivano da destra, senza veli */
-.es-go .es-in .story2 { animation: gl-entra-dx .3s var(--e-fuori) .05s backwards; } .es-go .es-in .story2:nth-child(2) { animation-delay: .09s; } .es-go .es-in .story2:nth-child(n + 3) { animation-delay: .13s; } @keyframes gl-entra-dx { 0% { translate: 70vw 0; } 72% { translate: -10px 0; } 100% { translate: 0 0; } }
+/* ---------- 2 · il ritorno: una spinta sola ---------- */
+.ma-torna::before, .ma-torna::after { animation: ma-spinta-l .5s linear .8s backwards; } .ma-torna > :is(.fn-mid, .fn-stats, .fn-crew, .resactions) { animation: ma-spinta .5s linear .8s backwards; }
+@keyframes ma-spinta { 0% { translate: 0 80vh; animation-timing-function: cubic-bezier(.3, 0, .1, 1); } 44% { translate: 0 -16px; } 62% { translate: 0 -16px; animation-timing-function: var(--e-dentro); } 78%, 100% { translate: 0 0; } }
+@keyframes ma-spinta-l { 0% { transform: translateY(80vh); animation-timing-function: cubic-bezier(.3, 0, .1, 1); } 44% { transform: translateY(-16px); } 62% { transform: translateY(-16px); animation-timing-function: var(--e-dentro); } 78%, 100% { transform: none; } }
+.ma-torna h1.fn-nome { animation: ma-spento 1.3s; } .ma-torna .ma-l { animation: ma-fuori 1.19s; } .winhero:not(.ma-torna, .fn-play) > .fn-mid .ma-nome { display: none; }
 
-/* movimento ridotto: il buio e la lama non compaiono */
-@media (prefers-reduced-motion: reduce) { .fn-play .es-campo::before, .fn-play .es-campo::after, .fn-play .fn-portrait::before, .fn-play > .gl-coro { display: none; } }
-[data-reduced-motion] .fn-play .es-campo::before, [data-reduced-motion] .fn-play .es-campo::after, [data-reduced-motion] .fn-play .fn-portrait::before, [data-reduced-motion] .fn-play > .gl-coro { display: none; }
+/* ---------- 3 · scendendo ---------- */
+/* quello che non ha un gesto suo sta fermo */
+#resBody.es-go .es-in :is(.pod, .step, .award, .es-n, .es-line, .es-area, .es-end, .ch-dura, .kstat, .bar, .story2, .es-day, .ev, .iv, .es-poster), #resBody.es-go .es-in .tr i, #resBody.es-go .es-in[data-es="classifica"] tbody tr { animation: none; }
+/* la lastra è un muro che si chiude; il titolo si stampa: fuori registro due pose, poi a posto */
+.es-go .es-in::before { animation: ma-muro .24s linear backwards; } @keyframes ma-muro { 0% { transform: translateX(var(--da, -104%)); animation-timing-function: cubic-bezier(.5, 0, .3, 1); } 100% { transform: none; } }
+.es-go .es-in > .cartello > span { animation: ma-registro .16s .06s backwards; } .es-go .es-in > .cartello > span::before { animation: ma-registro-l .16s .06s backwards; } .es-go .es-in > .cartello > span + span, .es-go .es-in > .cartello > span + span::before { animation-delay: .12s; }
+@keyframes ma-registro { 0% { opacity: 0; } 1%, 99% { opacity: 1; translate: 10px -7px; } 100% { translate: 0 0; } } @keyframes ma-registro-l { 0%, 99% { transform: translate(-20px, 15px); } 100% { transform: none; } }
+
+/* podio: il montacarichi. Le altezze sono 100, 74 e 60: alla stessa velocità, tempi in proporzione */
+:is(.ma-aspetta, .ma-ora) .podium { clip-path: inset(-70vh -20vw -34px); }
+.ma-aspetta .pod { translate: 0 calc(100% + 40px); } .ma-aspetta .step { opacity: 0; }
+#resBody.es-go .ma-ora .pod { animation: ma-monta .4s linear; } #resBody.es-go .ma-ora .pod.p2 { animation: ma-monta .3s linear, ma-sobbalza .12s .4s; } #resBody.es-go .ma-ora .pod.p3 { animation: ma-monta .245s linear, ma-sobbalza .12s .4s; }
+@keyframes ma-monta { 0% { translate: 0 calc(100% + 40px); } 86% { translate: 0 -12px; animation-timing-function: var(--e-dentro); } 100% { translate: 0 0; } } @keyframes ma-sobbalza { 0%, 45% { translate: 0 9px; } 100% { translate: 0 0; } }
+#resBody.es-go .ma-ora .step { animation: ma-cifra .2s .4s backwards; } #resBody.es-go .ma-ora .p2 .step { animation-delay: .3s; } #resBody.es-go .ma-ora .p3 .step { animation-delay: .245s; }
+@keyframes ma-cifra { 0% { opacity: 0; } 1%, 45% { opacity: 1; translate: -.07em .05em; text-shadow: .16em -.09em 0 #f7f5f0; } 46%, 80% { translate: .03em -.02em; text-shadow: -.06em .04em 0 #f7f5f0; } 100% { opacity: 1; translate: 0 0; text-shadow: none; } }
+
+/* premi: lo schiaffo */
+.ma-aspetta .es-top { opacity: 0; } .ma-ora[data-es="premi"] > .cartello { position: relative; z-index: 3; } #resBody.es-go .ma-ora .es-top { z-index: 2; animation: ma-schiaffo .32s linear; }
+@keyframes ma-schiaffo { 0% { opacity: 1; translate: 6vw -62vh; rotate: 11deg; scale: 1.5; animation-timing-function: var(--e-dentro); } 50% { translate: 0 10px; rotate: -.8deg; scale: 1; animation-timing-function: steps(1); } 74% { translate: 0 -5px; rotate: .3deg; } 100% { translate: 0 0; rotate: 0deg; scale: 1; } }
+#resBody.es-go .ma-ora .award:not(.es-top) { animation: ma-salta .26s linear .16s; } #resBody.es-go .ma-ora .award:not(.es-top):nth-child(odd) { animation-name: ma-salta-b; }
+@keyframes ma-salta { 0% { translate: 0 0; animation-timing-function: var(--e-fuori); } 42% { translate: 0 -30px; rotate: -1.6deg; animation-timing-function: var(--e-dentro); } 100% { translate: 0 0; rotate: 0deg; } } @keyframes ma-salta-b { 0% { translate: 0 0; animation-timing-function: var(--e-fuori); } 48% { translate: 0 -20px; rotate: 1.3deg; animation-timing-function: var(--e-dentro); } 100% { translate: 0 0; rotate: 0deg; } }
+
+/* momenti: due strattoni */
+.ma-aspetta .highlights { translate: -112vw 0; } #resBody.es-go .ma-ora .highlights { animation: ma-strattoni .5s linear; }
+@keyframes ma-strattoni { 0% { translate: -112vw 0; animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 32%, 48% { translate: -26vw 0; animation-timing-function: cubic-bezier(.4, 0, .2, 1); } 84% { translate: 12px 0; } 100% { translate: 0 0; } }
+
+/* grafico: la frana */
+.ma-frana { display: none; fill: var(--key); } :is(.ma-aspetta, .ma-ora) .ma-frana { display: block; } :is(.ma-aspetta, .ma-ora) .chart { clip-path: inset(-6px -30vw 0); }
+.ma-aspetta .ch-dura { opacity: 0; } #resBody.es-go .ma-ora .ma-frana { transform-box: fill-box; transform-origin: 100% 100%; animation: ma-scivola .66s linear forwards; }
+@keyframes ma-scivola { 0% { translate: 0 0; rotate: 0deg; animation-timing-function: steps(1); } 10% { translate: 6px -10px; rotate: -.7deg; } 26% { translate: 6px -10px; rotate: -.7deg; animation-timing-function: var(--e-dentro); } 100% { translate: 112% 104%; rotate: 9deg; } }
+#resBody.es-go .ma-ora .ch-dura { animation: ma-scatta .12s .3s backwards; } #resBody.es-go .ma-ora .ch-dura ~ .ch-dura { animation-delay: .42s; } #resBody.es-go .ma-ora .ch-dura ~ .ch-dura ~ .ch-dura { animation-delay: .54s; } @keyframes ma-scatta { 0% { opacity: 0; } 1%, 60% { opacity: 1; translate: 12px -8px; } 100% { opacity: 1; translate: 0 0; } }
+
+/* classifica: il mazzo pareggiato */
+:is(.ma-aspetta, .ma-ora) .tablewrap { overflow: visible; } [data-es="classifica"] tbody tr { --fs: 5vw; } [data-es="classifica"] tbody tr:nth-child(4n + 2) { --fs: 13vw; } [data-es="classifica"] tbody tr:nth-child(5n + 3) { --fs: 1.5vw; } [data-es="classifica"] tbody tr:nth-child(3n + 4) { --fs: 9vw; } [data-es="classifica"] tbody tr:nth-child(7n + 1) { --fs: 17vw; }
+.ma-aspetta tbody tr { translate: var(--fs) 0; } #resBody.es-go .ma-ora[data-es="classifica"] tbody tr { animation: ma-pareggia .36s linear; }
+@keyframes ma-pareggia { 0% { translate: var(--fs) 0; animation-timing-function: var(--e-fuori); } 26%, 34% { translate: calc(var(--fs) + 1.6vw) 0; animation-timing-function: var(--e-dentro); } 62% { translate: -9px 0; animation-timing-function: steps(1); } 82% { translate: 3px 0; } 100% { translate: 0 0; } }
+
+/* locandina: l'affissione */
+.appesa .es-poster { animation: none; } .ma-aspetta .es-poster { opacity: 0; } #resBody.es-go .ma-ora .es-poster { animation: ma-affigge .34s linear; }
+@keyframes ma-affigge { 0% { opacity: 1; scale: 1.9; rotate: 9deg; animation-timing-function: var(--e-dentro); } 50% { scale: .985; rotate: -1deg; animation-timing-function: steps(1); } 76% { scale: 1.01; rotate: .4deg; } 100% { opacity: 1; scale: 1; rotate: 0deg; } }
+#resBody.es-go .ma-ora .es-poster::before { animation: ma-lastra-a .34s linear; } #resBody.es-go .ma-ora .es-poster::after { animation: ma-lastra-b .34s linear; }
+@keyframes ma-lastra-a { 0% { translate: 90vw 0; animation-timing-function: var(--e-dentro); } 50%, 80% { translate: 16px -26px; } 100% { translate: 0 0; } } @keyframes ma-lastra-b { 0% { translate: -90vw 0; animation-timing-function: var(--e-dentro); } 50%, 80% { translate: -30px 20px; } 100% { translate: 0 0; } }
+
+/* gli altri: la pressa, lo scontro, la saracinesca */
+.ma-aspetta .bars { clip-path: inset(-12px 100% -12px 0); } #resBody.es-go .ma-ora .bars { animation: ma-pressa .32s linear; } @keyframes ma-pressa { 0% { clip-path: inset(-12px 100% -12px 0); } 100% { clip-path: inset(-12px -4px -12px 0); } }
+.ma-aspetta .story2 { translate: -110vw 0; } .ma-aspetta .story2:nth-child(even) { translate: 80vw 0; } #resBody.es-go .ma-ora .story2 { animation: ma-scontro-a .36s linear; } #resBody.es-go .ma-ora .story2:nth-child(even) { animation-name: ma-scontro-b; }
+@keyframes ma-scontro-a { 0% { translate: -110vw 0; animation-timing-function: var(--e-dentro); } 58% { translate: 13px 0; animation-timing-function: var(--e-fuori); } 80% { translate: -10px 0; } 100% { translate: 0 0; } } @keyframes ma-scontro-b { 0% { translate: 80vw 0; animation-timing-function: var(--e-dentro); } 58% { translate: -13px 0; animation-timing-function: var(--e-fuori); } 80% { translate: 10px 0; } 100% { translate: 0 0; } }
+.ma-aspetta .es-day { opacity: 0; } #resBody.es-go .ma-ora .es-day { animation: ma-saracinesca .3s linear; } @keyframes ma-saracinesca { 0% { clip-path: inset(-60px -10px 100%); translate: 0 -46px; animation-timing-function: var(--e-dentro); } 64% { clip-path: inset(-60px -10px -10px); translate: 0 7px; } 100% { clip-path: inset(-60px -10px -10px); translate: 0 0; } }
+
+/* ---------- 4 · le righe che si aprono ---------- */
+#resBody details[open] > summary ~ * { animation: ma-cassetto .16s linear backwards; }
+@keyframes ma-cassetto { 0% { clip-path: inset(0 0 100%); translate: 0 -18px; animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 70% { clip-path: inset(0 -20px -20px); translate: 0 3px; } 100% { clip-path: inset(0 -20px -20px); translate: 0 0; } }
+
+/* movimento ridotto: la scena non nasce; se la preferenza cambia a metà, sparisce */
+[data-reduced-motion] :is(.ma-scena, .ma-nome, .ma-frana) { display: none !important; } @media (prefers-reduced-motion: reduce) { .ma-scena, .ma-nome, .ma-frana { display: none !important; } }

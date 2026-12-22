@@ -1,143 +1,167 @@
-/* ================= DIRETTA · IL MOTO =================
- * Solo movimento: le pose finali sono quelle di 40-diretta.css. Le classi dm-* le mette 41-diretta-moto.js (decorazione).
- * LA REGIA
- * 1 AVANTI      0 ms la lastra scatta (240) · 0–170 il titolo vecchio è tagliato via nel verso del passo e una lama passa sulle
- *               righe · 0 il tipo, 70+ le lettere cadono piene, una ogni 20 ms (300 l'una) · 170 la casella nuova cresce con un
- *               colpo, la vecchia si sgonfia · 150+ le righe, una ogni 90 ms.
- * 2 RIGHE       comuni: taglio da sinistra, 220 · uccisione: appesa storta, lama rossa (0–110), cade e batte (110–210), ferma a 360
- *               · morte: compare, si piega e resta giù, poi torna (500) · tradimento: due metà sfalsate per 180, poi lo schiocco
- *               · dono: cala da sopra (170) e rimbalza una volta; nell'angolo in alto a destra un pacco col paracadute cala
- *               con la riga, tocca a 200 (due schegge), la vela si affloscia (220–340), il pacco si schiaccia via (490–600) · alleanza e amore: volti da sinistra, testo da destra, si
- *               agganciano (300) · mentore e regia: timbro, grande e storto → fermo (300).
- * 3 CADUTO      a ogni caduto il numero cala da sopra e schiaccia la lastra (340), una sbarra rossa lo attraversa, la tacca si spezza.
- * 4 DADI        0–550 le cifre scattano sul posto (solo in verticale) · 550 la cifra vera batte da alta a schiacciata (115) e si
- *               assesta (300) · 670 una cornice storta, aperta dal lato della soglia, la timbra da sinistra (100), ferma fino a
- *               935, poi è tagliata via (→ 1070). Il «/soglia» non è mai coperto. Scoppi: sul bordo della riga, 360.
- * 5 SOTTOTITOLI didascalia, voci e targhe entrano con un taglio (220–260) e stanno ferme; escono di netto.
- * 6 I CADUTI    il titolo, poi una carta ogni 220 ms: cade (230), batte, la sbarra rossa la segna (200). Tutto in 1,2 s.
- * 7 CASSETTO    sbatte aperto in 300 con un rimbalzo corto, la lastra di tinta arriva dopo; si chiude accelerando in 200.
- *               Sul telefono non c'è cassetto: il contenuto cala da sotto le linguette con un taglio (240).
- * 8 DA SOLA     in fondo alla lastra AVANTI una banda a righe si riempie di nero nel tempo che manca alla fase dopo (--dm-att),
- *               riparte a ogni fase; la freccia batte il tempo. */
+/* ================= DIRETTA · LA MESSA IN ONDA =================
+ * Solo movimento: le pose finali sono quelle di 40-diretta.css. Le classi do-* le mette 41-diretta-moto.js.
+ * LA REGIA (ms dal tocco)
+ * 1 AVANTI      0 la pagina di prima è già spezzata lungo la frattura della lastra: due fasce sfalsate, tinta nella crepa · 0–60 ferme
+ *               · 60–180 la fascia alta scatta via a sinistra, 60–210 quella bassa a destra, attraverso tutto lo schermo: sotto ci sono due
+ *               fogli di tinta (carta per i caduti, rossi per un disastro) col numero del canale nuovo, enorme · 95–190 il titolo ci si stampa sopra in tre lastre · 190–260 fuori registro · 260 a registro · 265–390 i
+ *               fogli si sfilano dai due lati e la pagina nuova è già al suo posto.
+ *   CARTELLONE  se davanti c'è un cartellone (--dopo) il cambio lo aspetta a metà, col titolo fuori registro: appena se ne va, o qualcuno
+ *               lo tocca, riparte da lì e la pagina va in onda in 180.
+ *   INDIETRO    lo stesso film al contrario: i fogli si chiudono, le fasce portano la pagina, combaciano a 318.
+ *   IL TASTO    0 lastra, parola e freccia fuori registro · 110 a posto. Se la partita va da sola, sulla lastra gira la lancetta del conto
+ *               alla rovescia: la carta si mangia la tinta, a giro finito si va in onda.
+ * 2 RIGHE       comune: la testina di tinta corre da sinistra e si lascia dietro la striscia stampata (230).
+ *   uccisione   lastra rossa piena (90), ferma 70, un taglio in diagonale la apre in due (→ 330)
+ *   morte       una saracinesca cala storta e batte (100), ferma 60, poi sprofonda (→ 350)
+ *   tradimento  la lastra arriva in due metà, una da sopra e una da sotto; non combaciano (120–250), poi lo schiocco
+ *   dono        un pacco col nastro piomba sulla riga (110), fermo 90, si apre dal centro (→ 340)
+ *   alleanza    due blocchi si incastrano a freccia (110), fermi 90, e si schiacciano insieme nel bordo basso (→ 350)
+ *   mentore     la freccia dell'ordine passa sotto alla riga da parte a parte (340); se non è ascoltata sbatte a metà, si fa rossa, torna
+ *   regia       il monitor si accende: una linea (90), poi la lastra intera (→ 260)
+ * 3 SUPERSTITI  0 la lastra col numero vecchio è rossa, ferma 60 · 60–170 cede e resta appesa a un angolo · 230–560 cade fuori dallo
+ *               schermo. Quello nuovo era già dietro e non si muove. Indietro: risale. Senza 3D ne cade uno solo per tutta la fase.
+ * 4 SOTTOTITOLI stampati da sinistra (170), il cartellino batte fuori registro e a 130 si mette a posto; escono di netto.
+ * 5 I CADUTI    le lapidi si piantano da sotto, una ogni 60 · 120 di silenzio · un colpo solo le segna tutte.
+ * 6 CASSETTO    il foglio di tinta arriva prima, la lastra lo raggiunge (45 dopo), lo passa e scatta a registro (240). */
+@property --do-g { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
-/* ---------- 1 · AVANTI ---------- */
-#nextBtn.dm-scatto { animation: dm-scatto .24s linear -16ms; } /* parte un fotogramma avanti: al primo disegno la lastra è già spostata */ #nextBtn.dm-scatto::before { animation: dm-squadra .24s var(--e-fuori); } #nextBtn.dm-scatto svg { animation: dm-freccia .28s linear; }
-@keyframes dm-scatto { 0% { translate: 0 0; scale: 1; animation-timing-function: var(--e-dentro); } 24% { translate: 10px 3px; scale: .93 .88; animation-timing-function: var(--e-colpo); } 100% { translate: 0 0; scale: 1; } }
-@keyframes dm-squadra { from { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
-@keyframes dm-freccia { 0% { translate: 0 0; scale: 1; animation-timing-function: var(--e-fuori); } 34% { translate: .3em 0; scale: 1.7 1; animation-timing-function: var(--e-colpo); } 100% { translate: 0 0; scale: 1; } }
-/* il titolo di prima: una copia che viene tagliata via */
-.dm-fantasma { position: fixed; z-index: 2; margin: 0; pointer-events: none; text-transform: uppercase; animation: dm-via .17s cubic-bezier(.3, .3, .9, .7) both; } .dm-ind .dm-fantasma { animation-name: dm-via-ind; }
-/* la prima posa è già tagliata: il gesto si vede dal primo fotogramma dopo il tocco */
-@keyframes dm-via { from { clip-path: polygon(15% -20%, 110% -20%, 110% 120%, 3% 120%); translate: 9px 0; } to { clip-path: polygon(112% -20%, 110% -20%, 110% 120%, 100% 120%); translate: 54px 0; } }
-@keyframes dm-via-ind { from { clip-path: polygon(-10% -20%, 97% -20%, 85% 120%, -10% 120%); translate: -9px 0; } to { clip-path: polygon(-10% -20%, 0 -20%, -12% 120%, -10% 120%); translate: -54px 0; } }
-/* il tipo, il titolo, la riga sotto */
-.dm-fase #bcKind { animation: dm-taglio .2s var(--e-fuori) backwards; animation-delay: var(--dopo, 0ms); }
-.dm-fase #phIntro { animation: dm-taglio .26s var(--e-fuori) backwards; animation-delay: calc(var(--dopo, 0ms) + 260ms); }
-.dm-fase #phTitle:not(:has(.kc)) { animation: dm-taglio .24s var(--e-fuori) backwards; animation-delay: 110ms; } .dm-fase.dm-ind :is(#bcKind, #phIntro, #phTitle:not(:has(.kc))) { animation-name: dm-taglio-ind; }
-@keyframes dm-taglio-ind { from { clip-path: inset(-20% -6% -20% 100%); translate: 24px 0; } to { clip-path: inset(-20% -6% -20% -4%); translate: 0 0; } }
-@keyframes dm-taglio { from { clip-path: inset(-20% 100% -20% -4%); translate: calc(var(--dx-dir, 1) * -24px) 0; } to { clip-path: inset(-20% -6% -20% -4%); translate: 0 0; } }
-#phTitle .kc { animation: dm-cade .3s linear backwards; animation-delay: calc(var(--dopo, 0ms) + 30ms + var(--i) * 20ms + var(--j, 0ms)); transform-origin: 50% 100%; }
-#phTitle .kc-shake { animation-name: dm-botta; animation-duration: .4s; } #phTitle .kc-fade { animation-name: dm-sorge; animation-duration: .36s; animation-timing-function: var(--e-fuori); animation-delay: calc(var(--dopo, 0ms) + 30ms + var(--i) * 26ms + var(--j, 0ms)); }
-@keyframes dm-cade { 0% { clip-path: inset(0 -40% 100% -40%); transform: translateY(-.56em) rotate(var(--r, 0deg)); animation-timing-function: cubic-bezier(.5, 0, 1, .7); } 42% { clip-path: inset(-40%); transform: translateY(.04em) scale(1.06, .9); animation-timing-function: var(--e-fuori); } 100% { clip-path: inset(-40%); transform: none; } }
-@keyframes dm-botta { 0% { clip-path: inset(50%); animation-timing-function: step-end; transform: scale(2.1) rotate(var(--r, 0deg)); } .5% { clip-path: inset(-60%); transform: scale(2.1) rotate(var(--r, 0deg)); animation-timing-function: var(--e-dentro); } 30% { transform: none; } 46% { transform: translate(5px, -3px); } 62% { transform: translate(-4px, 2px); } 78% { transform: translate(2px, -1px); } 100% { clip-path: inset(-60%); transform: none; } }
-@keyframes dm-sorge { from { clip-path: inset(100% -40% -10% -40%); transform: translateY(.5em) rotate(calc(var(--r, 0deg) * .5)); } to { clip-path: inset(-40%); transform: none; } }
-/* la linea del tempo: la casella nuova cresce con un colpo, quella di prima si sgonfia */
-.dm-fase .tph.cur { transform-origin: 50% 100%; animation: dm-casella .34s var(--e-colpo) backwards; animation-delay: calc(var(--dopo, 0ms) + 170ms); }
-.dm-fase .tph.dm-ex { transform-origin: 50% 100%; animation: dm-sgonfia .18s var(--e-dentro) backwards; animation-delay: calc(var(--dopo, 0ms) + 110ms); }
-@keyframes dm-casella { from { scale: .72 .66; } } @keyframes dm-sgonfia { from { scale: 1.36 1.42; background-color: var(--key); color: var(--key-ink); } }
-/* la lama che passa sulle righe e porta via la fase di prima */
-.livefeed { position: relative; --dm-r: 150ms; }
-.dm-fase .livefeed::before { content: ''; position: absolute; z-index: 3; left: calc(var(--bordo) * -1); right: -3vw; top: -8px; height: min(100%, 78svh); background: var(--key); pointer-events: none; animation: dm-passa .22s cubic-bezier(.3, .3, .9, .7) both; animation-delay: calc(var(--dopo, 0ms) - 3ms); } /* 3 ms avanti: senza cartellone il primo fotogramma è già la lama dentro la colonna */
-.dm-fase.dm-ind .livefeed::before { animation-direction: reverse; }
-@keyframes dm-passa { 0% { clip-path: polygon(-4% 0, 0 0, -8% 100%, -12% 100%); animation-timing-function: step-end; } .5% { clip-path: polygon(-2% 0, 10% 0, 2% 100%, -10% 100%); } to { clip-path: polygon(108% 0, 114% 0, 106% 100%, 100% 100%); } }
+/* ---------- 1 · il cambio di canale ---------- */
+.do-cambio { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; --foglio: var(--key); --via: 100vw; --lar: calc(var(--testo) + 14px); --lastrone: polygon(0 0, 100% 0, 95.4% 51%, 97.8% 51.8%, 91.5% 100%, 0 100%); --a: polygon(0 0, 100% 0, 95.4% 51%, 0 47.4%); --b: polygon(0 47.1%, 95.4% 50.7%, 97.8% 51.8%, 91.5% 100%, 0 100%); }
+.do-cambio { --inchiostro: #0a0a0c; } .do-lutto { --foglio: var(--contro); --inchiostro: var(--lastra); } .do-guaio { --foglio: var(--rosso-pieno); }
+.do-cambio *, .do-cambio *::before, .do-cambio *::after { animation: none; transition: none; }
+.do-f, .do-p, .do-t { position: absolute; left: 0; top: 0; width: var(--lar); height: 100%; }
+.do-p { width: 100%; } .do-p > .do-pz { position: absolute; margin: 0 !important; } .do-pz > .ev, .do-pz > .memorial { margin: 0 !important; }
+.do-f::before, .do-p::before { content: ''; position: absolute; inset: 0; background: var(--scritta); clip-path: var(--lastrone); } .do-p::before { background: var(--lastra); }
+/* la fascia è tagliata solo lungo la frattura: le lastre dei morti ne escono di lato. Il bordo del taglio ha un filo di inchiostro opposto */
+.do-f.a { clip-path: polygon(0 0, 130% 0, 130% 52.3%, 0 47.4%); } .do-f.b { clip-path: polygon(0 47.4%, 130% 52.3%, 130% 100%, 0 100%); }
+.do-f.a > .do-p { clip-path: polygon(0 0, 130% 0, 130% calc(52.3% - 5px), 0 calc(47.4% - 5px)); } .do-f.b > .do-p { clip-path: polygon(0 calc(47.4% + 5px), 130% calc(52.3% + 5px), 130% 100%, 0 100%); }
+.do-t { background: var(--foglio); translate: 13px 0; } .do-t.a { clip-path: var(--a); } .do-t.b { clip-path: var(--b); }
+.do-cambio > .do-f.a { animation: do-via-a .18s both; animation-delay: var(--dopo); } .do-cambio > .do-f.b { animation: do-via-b .21s both; animation-delay: var(--dopo); }
+@keyframes do-via-a { 0%, 33% { translate: -2.6vw 0; animation-timing-function: cubic-bezier(.55, 0, .9, .5); } to { translate: calc(var(--lar) * -1.06) 0; } }
+@keyframes do-via-b { 0%, 29% { translate: 2.6vw 0; animation-timing-function: cubic-bezier(.55, 0, .9, .5); } to { translate: var(--via) 0; } }
+.do-cambio > .do-t.a { animation: do-sfila-a .125s cubic-bezier(.6, 0, .9, .6) both; animation-delay: calc(var(--dopo) + 265ms); } .do-cambio > .do-t.b { animation: do-sfila-b .125s cubic-bezier(.6, 0, .9, .6) both; animation-delay: calc(var(--dopo) + 265ms); }
+@keyframes do-sfila-a { from { translate: 13px 0; } to { translate: calc(var(--lar) * -1.06) 0; } } @keyframes do-sfila-b { from { translate: 13px 0; } to { translate: var(--via) 0; } }
+/* il numero del canale: la fase, alta due terzi di schermo, che esce dal fondo, stampata sui due fogli; quando si sfilano la frattura la spezza */
+.do-t > b { position: absolute; right: .1em; bottom: calc(var(--alza, 0px) - .07em); font: italic 900 min(94vh, 64vw)/.74 var(--f-titolo); font-stretch: 62%; letter-spacing: -.07em; color: var(--inchiostro); }
+/* indietro: gli stessi moti, dalla fine all'inizio */
+.do-ind > .do-t:is(.a, .b) { animation-direction: reverse; animation-delay: -20ms; } .do-ind > .do-f.a { animation-direction: reverse; animation-delay: 135ms; } .do-ind > .do-f.b { animation-direction: reverse; animation-delay: 110ms; }
 
-/* ---------- 2 · LE RIGHE ---------- */
-/* dove una riga nasce chiusa (inset 50%) il primo passo è a scatto: mai un fotogramma con un pezzetto di riga a metà */
-.livefeed > .ev.in { animation: dm-riga .22s var(--e-fuori) backwards; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); }
-@keyframes dm-riga { from { clip-path: inset(-12% 100% -12% -70px); translate: -34px 0; } to { clip-path: inset(-12% -8vw -12% -70px); translate: 0 0; } }
-/* alleanza e amore: i volti da una parte, le parole dall'altra, e si agganciano */
-.livefeed > .ev.in:is(.fx-ally, .fx-love) { animation: dm-appare .3s steps(1, end) backwards; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); }
-.livefeed > .ev.in:is(.fx-ally, .fx-love) > .avs { animation: dm-gancio-a .3s var(--e-colpo) backwards; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); }
-.livefeed > .ev.in:is(.fx-ally, .fx-love) > .evbody { animation: dm-gancio-b .3s var(--e-colpo) backwards; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); }
-@keyframes dm-appare { 0% { clip-path: inset(50%); animation-timing-function: step-end; } 1%, 100% { clip-path: inset(-40% -12vw); } } @keyframes dm-gancio-a { from { translate: -64px 0; } } @keyframes dm-gancio-b { from { translate: 72px 0; } }
-/* il dono cala dall'alto e rimbalza una volta */
-.livefeed > .ev.in:is(.fx-sponsor, .ev-dono) { transform-origin: 50% 100%; animation: dm-dono .42s linear backwards; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); }
-@keyframes dm-dono { 0% { clip-path: inset(50%); animation-timing-function: step-end; transform: translateY(-74px); } .5% { clip-path: inset(-300% -12vw -40%); transform: translateY(-74px); animation-timing-function: cubic-bezier(.5, 0, 1, .7); } 40% { transform: translateY(0) scale(1.02, .93); animation-timing-function: var(--e-fuori); } 64% { transform: translateY(-10px); animation-timing-function: cubic-bezier(.5, 0, 1, .7); } 84% { transform: translateY(0) scale(1.01, .98); } 100% { clip-path: inset(-300% -12vw -40%); transform: none; } }
-/* mentore e regia battono come un timbro */
-.livefeed > .ev.in:is(.ev-mentor, .ev-regia) { animation: dm-timbro .3s linear backwards; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); }
-@keyframes dm-timbro { 0% { clip-path: inset(50%); animation-timing-function: step-end; transform: scale(1.16) rotate(-1.8deg); } .5% { clip-path: inset(-60% -12vw); transform: scale(1.16) rotate(-1.8deg); animation-timing-function: var(--e-dentro); } 40% { transform: scale(.98) rotate(.3deg); animation-timing-function: var(--e-fuori); } 100% { clip-path: inset(-60% -12vw); transform: none; } }
-/* il tradimento: due metà che non combaciano, poi lo schiocco */
-.livefeed > .ev.in.fx-betray { animation: dm-spezza .4s linear backwards; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); }
-@keyframes dm-spezza { 0% { clip-path: polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%); animation-timing-function: step-end; transform: skewY(-1.6deg) translate(-8px, 0); } .5%, 45% { clip-path: polygon(-12% -40%, 50% -40%, 50% 20%, 112% 20%, 112% 140%, 50% 140%, 50% 80%, -12% 80%); transform: skewY(-1.6deg) translate(-8px, 0); } 46% { clip-path: inset(-40% -12vw); transform: skewY(1.1deg) translate(5px, 0); animation-timing-function: var(--e-fuori); } 100% { clip-path: inset(-40% -12vw); transform: none; } }
-.livefeed .dx-fx .b-tear { animation-duration: .4s; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); } .livefeed .ev.in.fx-betray .avs .av:nth-child(n) { animation-duration: .4s; animation-delay: calc(var(--d, 0ms) + var(--dm-r) + 180ms); }
-/* la morte senza colpevole: compare, si piega e resta giù un momento */
-.livefeed > .ev.in.fx-death { transform-origin: 0 0; animation: dm-spegne .5s linear backwards; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); }
-@keyframes dm-spegne { 0% { clip-path: inset(50%); animation-timing-function: step-end; } .5% { clip-path: inset(-60% -12vw); transform: none; animation-timing-function: cubic-bezier(.5, 0, 1, .7); } 30% { transform: rotate(1.7deg) translateY(3px); } 64% { transform: rotate(1.7deg) translateY(3px); animation-timing-function: var(--e-fuori); } 100% { clip-path: inset(-60% -12vw); transform: none; } }
-.livefeed .dx-fx :is(.d-flat, .d-blip, .d-blind) { animation-duration: .62s; animation-delay: calc(var(--d, 0ms) + var(--dm-r) + 60ms); }
-/* l'uccisione: la riga arriva appesa, la lama rossa la taglia, cade al suo posto e batte */
-.livefeed > .ev.in.fx-kill { transform-origin: 0 50%; animation: dm-cala .42s linear backwards; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); }
-@keyframes dm-cala { 0% { clip-path: inset(50%); animation-timing-function: step-end; transform: translateY(-30px) rotate(-2.1deg); } .5% { clip-path: inset(-80% -12vw); transform: translateY(-30px) rotate(-2.1deg); } 38% { transform: translateY(-30px) rotate(-2.1deg); animation-timing-function: cubic-bezier(.6, 0, 1, .7); } 60% { transform: translateY(6px) rotate(.5deg) scale(1, .96); animation-timing-function: var(--e-fuori); } 100% { clip-path: inset(-80% -12vw); transform: none; } }
-.livefeed .dx-fx-kill .k-line { height: 16px; margin-top: -8px; background: var(--rosso-pieno); box-shadow: none; clip-path: polygon(0 50%, 100% 0, 100% 100%); animation: dm-lama .32s linear both; animation-delay: calc(var(--d, 0ms) + var(--dm-r) + 20ms); }
-.livefeed .dx-fx-kill .k-ghost:nth-child(n) { height: 38px; margin-top: -19px; background: #0a0a0c; clip-path: polygon(0 50%, 100% 0, 100% 100%); animation: dm-lama .28s linear both; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); } .livefeed .dx-fx-kill .k-ghost::before { display: none; }
-@keyframes dm-lama { 0% { opacity: 1; transform: rotate(var(--a)) scaleX(0); animation-timing-function: var(--e-fuori); } 40%, 56% { opacity: 1; transform: rotate(var(--a)) scaleX(1); animation-timing-function: var(--e-dentro); } 100% { opacity: 1; transform: rotate(var(--a)) scale(1, 0); } }
-.livefeed .dx-fx-kill :is(.k-frame, .k-chip, .k-tone) { animation-fill-mode: forwards; } .livefeed .dx-fx-kill .k-frame { bottom: auto; height: calc(var(--rh) + 6px); clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); animation-duration: .1s; animation-delay: calc(var(--d, 0ms) + var(--dm-r) + 250ms); } .livefeed .dx-fx-kill .k-chip { animation-duration: .32s; animation-delay: calc(var(--d, 0ms) + var(--dm-r) + 250ms); } .livefeed .dx-fx-kill .k-tone { animation-duration: .3s; animation-delay: calc(var(--d, 0ms) + var(--dm-r) + 250ms); }
-.livefeed .ev.in.fx-kill .avs .av.dead > *, .livefeed .ev.in.fx-kill .avs .av.dead::after { animation-duration: .3s; animation-delay: calc(var(--d, 0ms) + var(--dm-r) + 250ms); }
-/* doni, mentore, regia: gli strati partono con la riga */
-.livefeed .dx-fx .g-drop { animation: dm-pacco .6s linear both; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); } .livefeed .dx-fx .g-beam { animation: dm-vela .6s linear both; animation-delay: calc(var(--d, 0ms) + var(--dm-r)); } .livefeed .dx-fx .g-star { animation: dm-polvere .24s var(--e-fuori) both; animation-delay: calc(var(--d, 0ms) + var(--dm-r) + 200ms); }
-/* il dono: 0 il pacco cala col paracadute insieme alla riga (la vela dondola) · 200 tocca, si schiaccia, due schegge ai lati · 220–340 la vela si affloscia di lato e sparisce · 490–600 il pacco si schiaccia dentro la riga */
-@keyframes dm-pacco { 0% { opacity: 1; transform: translateY(-64px); } 33% { opacity: 1; transform: translateY(0); } 39% { transform: translateY(0) scale(1.18, .76); animation-timing-function: var(--e-fuori); } 52% { transform: none; } 82% { opacity: 1; transform: none; animation-timing-function: var(--e-dentro); } 100% { opacity: 1; transform: scale(1.3, 0); } }
-@keyframes dm-vela { 0% { opacity: 1; transform: translateY(-64px) rotate(-9deg); } 17% { transform: translateY(-31px) rotate(7deg); } 33% { opacity: 1; transform: translateY(0) rotate(0deg); } 38% { transform: translateY(5px) scale(1.12, .78); animation-timing-function: var(--e-dentro); } 57% { opacity: 1; transform: translate(-13px, 12px) rotate(-24deg) scale(1.1, .12); } 58%, 100% { opacity: 0; transform: translate(-13px, 12px) scale(1.1, 0); } }
-@keyframes dm-polvere { 0% { opacity: 1; transform: scale(0) rotate(-30deg); } 45% { opacity: 1; transform: translateX(-7px) scale(1.25); } 100% { opacity: 1; transform: translateX(-12px) scale(0) rotate(40deg); } } .livefeed .dx-fx .g-star:nth-of-type(2) { animation-name: dm-polvere-d; } @keyframes dm-polvere-d { 0% { opacity: 1; transform: scale(0) rotate(30deg); } 45% { opacity: 1; transform: translateX(6px) scale(1.25); } 100% { opacity: 1; transform: translateX(10px) scale(0) rotate(-40deg); } }
-.livefeed .dx-fx :is(.m-run, .m-band, .r-clap, .r-run) { animation-delay: calc(var(--d, 0ms) + var(--dm-r) + 110ms); }
-/* sotto lo schermo niente moto: le righe sono già al loro posto */
-.livefeed > .ev.in.dm-giu, .livefeed > .ev.dm-giu *, .memorial.rise .mem.dm-giu, .memorial.rise .mem.dm-giu * { animation: none !important; } .dm-giu > .dx-fx { display: none; }
+/* il titolo in tre lastre: quella sotto è la carta della pagina, grossa; poi la tinta; poi l'inchiostro che resta */
+.do-nome { position: absolute; text-transform: uppercase; text-wrap: balance; } .do-nome > b { position: absolute; inset: 0 0 auto; font: inherit; font-stretch: inherit; }
+.do-ln { color: var(--lastra); -webkit-text-stroke: .3em var(--lastra); paint-order: stroke fill; } .do-lt { color: var(--key); } .do-guaio .do-lt { color: var(--rosso-pieno); } .do-lc { color: var(--scritta); }
+.do-nome > .do-ln { animation: do-st-n .23s both; } .do-nome > .do-lt { animation: do-st-t .23s both; } .do-nome > .do-lc { animation: do-st-c .23s both; } .do-nome > b:nth-child(n) { animation-delay: calc(var(--dopo) + 85ms); }
+@keyframes do-st-n { 0% { translate: 0 -70vh; animation-timing-function: cubic-bezier(.3, .6, .4, 1); } 26% { translate: -.05em -.04em; } 74% { translate: -.05em -.04em; animation-timing-function: step-end; } 75%, 100% { translate: 0 0; } }
+@keyframes do-st-t { 0%, 8% { translate: -116vw .1em; animation-timing-function: cubic-bezier(.3, .6, .4, 1); } 36% { translate: -.13em .13em; } 74% { translate: -.13em .13em; animation-timing-function: step-end; } 75%, 100% { translate: .035em .035em; } }
+@keyframes do-st-c { 0%, 16% { translate: 115vw -.06em; animation-timing-function: cubic-bezier(.3, .6, .4, 1); } 45% { translate: .09em -.06em; } 74% { translate: .09em -.06em; animation-timing-function: step-end; } 75%, 100% { translate: 0 0; } }
+/* il titolo vero è già stampato sotto ai fogli: le sue lettere non si muovono */
+#phTitle .kc { animation: none; }
 
-/* ---------- 3 · UN CADUTO ---------- */
-.dr-conto.colpo .dr-n { transform-origin: 100% 100%; animation: dm-conto .34s linear; }
-@keyframes dm-conto { 0% { transform: none; } 30% { transform: none; animation-timing-function: var(--e-fuori); } 31% { transform: translateY(8px) scale(1.05, .88); animation-timing-function: var(--e-fuori); } 100% { transform: none; } }
-.dr-conto.colpo #aliveBig { animation: dm-cifra .11s cubic-bezier(.6, 0, 1, .7), dr-cifra .42s steps(3, end); } @keyframes dm-cifra { from { translate: 0 -.42em; rotate: -5deg; } }
-.dr-conto.colpo .dr-n::after { content: ''; position: absolute; left: -8%; right: -8%; top: 44%; height: .09em; background: var(--rosso-pieno); rotate: -9deg; transform-origin: 100% 50%; pointer-events: none; animation: dm-sbarra .36s linear both; }
-@keyframes dm-sbarra { 0% { transform: scaleX(0); animation-timing-function: var(--e-fuori); } 36%, 58% { transform: scaleX(1); animation-timing-function: var(--e-dentro); } 100% { transform: scale(1, 0); } }
-#tally i.d.new { animation: dm-tacca .32s var(--e-colpo) backwards; } @keyframes dm-tacca { from { scale: 2 2.3; rotate: 34deg; translate: 0 -9px; background-color: #f7f5f0; } }
+/* il tasto: i tre inchiostri si scollano sotto al dito */
+.pbtn.do-preme::before { animation: do-scolla .15s; --x: -8px; --y: 6px; } .pbtn.do-preme > * { animation: do-scolla .15s; --x: 5px; --y: -5px; } .pbtn.next.do-preme > svg { --x: 17px; --y: -5px; } #prevBtn.do-preme::before { --x: 8px; } #prevBtn.do-preme > svg { --x: -10px; }
+@keyframes do-scolla { 0%, 72% { translate: var(--x) var(--y); animation-timing-function: step-end; } 73%, 100% { translate: 0 0; } }
+/* la lancetta */
+#nextBtn.do-conta::before { background: conic-gradient(#f7f5f0 max(0deg, var(--do-g) - 7deg), #0a0a0c 0 var(--do-g), var(--key) 0); animation: do-lancetta var(--do-ms, 3.8s) linear both; }
+#nextBtn.do-conta.do-preme::before { animation: do-lancetta var(--do-ms, 3.8s) linear both, do-scolla .15s; }
+@keyframes do-lancetta { from { --do-g: 0deg; } to { --do-g: 360deg; } }
 
-/* ---------- 5 · SOTTOTITOLI ---------- */
-.dr-momento { transform: none; transition: right .4s var(--e-fuori); } .dr-momento.on { animation: dm-sotto .22s var(--e-fuori); } .dr-momento.on .cat { animation: dm-targa .26s var(--e-colpo) .07s backwards; }
-@keyframes dm-sotto { from { clip-path: inset(-30% 100% -30% -3%); translate: -22px 0; } to { clip-path: inset(-30% -3% -30% -3%); translate: 0 0; } } @keyframes dm-targa { from { scale: 1.7; translate: -16px -9px; } }
-.dr-voci { transition: opacity 0s .3s, right .4s var(--e-fuori); }
-.zt { transition: none; } .zt.on { animation: dm-zt .2s var(--e-fuori); } @keyframes dm-zt { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -4% -10% 0); } }
-.zt i.dm-n { animation: dm-zt-n .3s var(--e-colpo); } @keyframes dm-zt-n { from { scale: 1.45; } }
-@media (min-width: 1000px) { .pc-line { animation: dm-voce .26s var(--e-fuori) backwards; } .pc-line ~ .pc-line { animation-delay: .12s; } }
-@keyframes dm-voce { from { clip-path: inset(-10% 100% -10% -2%); translate: -18px 0; } to { clip-path: inset(-10% -2% -10% -2%); translate: 0 0; } }
+/* ---------- 2 · le righe ---------- */
+.livefeed { position: relative; --do-r: 60ms; --do-k: 1; --quando: calc(var(--d, 0ms) * var(--do-k) + var(--do-r)); }
+.livefeed > .ev { --quando: calc(var(--d, 0ms) * var(--do-k) + var(--do-r)); }
+.livefeed .dx-fx, :root[data-vista="diretta"] .dom-burst { display: none !important; }
+.livefeed > .ev.in { animation: do-striscia .23s cubic-bezier(.3, .55, .6, 1) backwards; animation-delay: var(--quando); }
+@keyframes do-striscia { from { clip-path: inset(-10% 100% -10% -70px); } to { clip-path: inset(-10% -16% -10% -70px); } }
+/* la testina: larga quanto un volto, corre insieme al taglio */
+.livefeed > .ev.in:not(.lethal, .c-betray, .ev-mentor, .ev-regia, .ev-dono, .fx-sponsor, .fx-ally, .fx-love)::before { content: ''; position: absolute; z-index: 3; inset: 7px 0; background: linear-gradient(90deg, transparent 84%, var(--key) 0); translate: 100vw 0; pointer-events: none; animation: do-testina .23s cubic-bezier(.3, .55, .6, 1) backwards; animation-delay: var(--quando); }
+@keyframes do-testina { from { translate: calc(-100% - 80px) 0; } to { translate: 16% 0; } }
 
-/* ---------- 6 · I CADUTI ---------- */
-#phBody .memorial.rise h2 { animation: dm-taglio .3s var(--e-fuori) backwards; animation-delay: 60ms; }
-#phBody .memorial.rise .mem { --md: .18s; transform-origin: 50% 100%; animation: dm-lapide .44s linear backwards; animation-delay: var(--md); } #phBody .memorial.rise .mem:nth-child(2) { --md: .4s; } #phBody .memorial.rise .mem:nth-child(3) { --md: .58s; } #phBody .memorial.rise .mem:nth-child(n+4) { --md: .76s; }
-@keyframes dm-lapide { 0% { clip-path: inset(50%); animation-timing-function: step-end; translate: 0 -96px; rotate: -6deg; } .5% { clip-path: inset(-120% -30% -20%); translate: 0 -96px; rotate: -6deg; animation-timing-function: cubic-bezier(.55, 0, 1, .7); } 52% { clip-path: inset(-120% -30% -20%); translate: 0 6px; rotate: .9deg; scale: 1.02 .96; animation-timing-function: var(--e-fuori); } 53% { clip-path: polygon(0 0, 100% 2%, 97.5% 100%, 2.5% 98%); } 100% { clip-path: polygon(0 0, 100% 2%, 97.5% 100%, 2.5% 98%); translate: 0 0; rotate: 0deg; scale: 1; } }
-#phBody .memorial.rise .mem .av.dead > * { animation-duration: .4s; animation-delay: calc(var(--md) + .22s); } #phBody .memorial.rise .mem .av.dead::after { animation-duration: .2s; animation-delay: calc(var(--md) + .26s); }
+.do-fx { position: absolute; inset: 0; z-index: 3; pointer-events: none; } .do-fx > i { position: absolute; inset: 0; display: block; }
+/* finché la lastra del gesto non è arrivata la riga non c'è (con visibility basta il primo fotogramma: subito dopo è già visibile) */
+@keyframes do-tardi { 0%, 99% { visibility: hidden; } to { visibility: visible; } }
 
-/* ---------- 7 · IL CASSETTO ---------- */
+/* uccisione: rosso pieno, silenzio, un taglio */
+.livefeed > .ev.do-kill { animation: do-sbatte .09s cubic-bezier(.5, 0, .9, .6) backwards; animation-delay: var(--quando); } @keyframes do-sbatte { from { clip-path: polygon(-70px -60px, -70px -60px, -70px 130%, -70px 130%); } to { clip-path: polygon(-70px -60px, 125% -60px, 112% 130%, -70px 130%); } }
+.do-kill > .do-fx { inset: -3px 0; } .do-kill > .do-fx > i { background: var(--rosso-pieno); clip-path: polygon(0 5%, 71% 0, 62% 50%, 36% 100%, 0 98%); animation: do-squarcia-a .34s both; animation-delay: var(--quando); }
+.do-kill > .do-fx > i:nth-child(2) { clip-path: polygon(62% 1%, 100% 2%, 97.6% 47%, 95.6% 100%, 36% 97%); animation-name: do-squarcia-b; } .do-kill > .do-fx > i:nth-child(3) { background: #f7f5f0; animation-name: do-filo; }
+@keyframes do-squarcia-a { 0%, 46% { clip-path: polygon(0 5%, 64% 1%, 64% 1%, 36% 99%, 0 98%); translate: 0 0; animation-timing-function: step-end; } 47% { clip-path: polygon(0 5%, 64% 1%, 64% 1%, 36% 99%, 0 98%); translate: -7px 9px; } 62% { clip-path: polygon(0 5%, 64% 1%, 64% 1%, 36% 99%, 0 98%); translate: -7px 9px; animation-timing-function: cubic-bezier(.5, 0, .8, .5); } 99% { clip-path: polygon(0 5%, 0 1%, 0 1%, -28% 99%, 0 98%); translate: -7px 9px; visibility: visible; } to { clip-path: polygon(0 5%, 0 1%, 0 1%, -28% 99%, 0 98%); visibility: hidden; } }
+@keyframes do-squarcia-b { 0%, 46% { clip-path: polygon(63.6% 1%, 100% 2%, 97.6% 47%, 95.6% 100%, 35.6% 99%); translate: 0 0; animation-timing-function: step-end; } 47% { clip-path: polygon(63.6% 1%, 100% 2%, 97.6% 47%, 95.6% 100%, 35.6% 99%); translate: 7px -9px; } 62% { clip-path: polygon(63.6% 1%, 100% 2%, 97.6% 47%, 95.6% 100%, 35.6% 99%); translate: 7px -9px; animation-timing-function: cubic-bezier(.5, 0, .8, .5); } 99% { clip-path: polygon(128% 1%, 128% 2%, 126% 47%, 124% 100%, 100% 99%); translate: 7px -9px; visibility: visible; } to { clip-path: polygon(128% 1%, 128% 2%, 126% 47%, 124% 100%, 100% 99%); visibility: hidden; } }
+@keyframes do-filo { 0%, 38% { visibility: visible; clip-path: polygon(64% -8%, 65.4% -8%, 65.4% -8%, 64% -8%); animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 47%, 60% { visibility: visible; clip-path: polygon(64% -8%, 66.4% -8%, 35.4% 108%, 33% 108%); } 61%, 100% { visibility: hidden; } }
+.livefeed .ev.in.fx-kill .avs .av.dead > * { animation: none; } .livefeed .ev.in.fx-kill .avs .av.dead::after { animation-duration: .16s; animation-delay: calc(var(--quando) + 350ms); } .livefeed .ev.in.fx-betray .avs .av:nth-child(n) { animation: none; }
+
+/* morte senza colpevole: la saracinesca */
+.livefeed > .ev.do-death { animation: do-cala .1s cubic-bezier(.6, 0, .9, .7) backwards; animation-delay: var(--quando); } @keyframes do-cala { from { clip-path: polygon(-70px -60px, 112% -60px, 112% -60px, -70px -60px); } to { clip-path: polygon(-70px -60px, 112% -60px, 112% 112%, -70px 134%); } }
+.do-death > .do-fx > i { inset: -36px 0 0; background: linear-gradient(transparent 82%, var(--rosso-pieno) 0), var(--dr-op); animation: do-sprofonda .35s both; animation-delay: var(--quando); }
+@keyframes do-sprofonda { 0%, 29% { clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%); translate: 0 0; animation-timing-function: cubic-bezier(.3, 0, .5, 1); } 36% { translate: 0 7px; } 47% { clip-path: polygon(0 0, 100% 0, 96% 100%, 0 100%); translate: 0 0; animation-timing-function: cubic-bezier(.6, 0, .9, .6); } to { clip-path: polygon(0 122%, 100% 100%, 96% 100%, 0 122%); } }
+
+/* tradimento: le due metà non combaciano */
+.livefeed > .ev.do-betray { animation: none; } .livefeed > .ev.do-betray::before { animation: do-tardi .25s backwards; animation-delay: var(--quando); } .do-betray > :not(.do-fx) { animation: do-tardi .11s backwards; animation-delay: var(--quando); }
+.do-betray > .do-fx { z-index: -1; } .do-betray > .do-fx > i:first-child { background: var(--key); clip-path: polygon(0 -6%, 100% -4%, 98% 104%, 0 106%); animation: do-rivela .25s both; animation-delay: var(--quando); } @keyframes do-rivela { 0%, 34% { visibility: hidden; } 35%, 99% { visibility: visible; } to { visibility: hidden; } }
+.do-betray > .do-fx > i:nth-child(2) { background: var(--dr-op); clip-path: polygon(0 3%, 55% 0, 47% 100%, 0 97%); animation: do-meta-a .25s both; animation-delay: var(--quando); } .do-betray > .do-fx > i:nth-child(3) { background: var(--dr-op); clip-path: polygon(55% 0, 100% 4%, calc(100% - 20px) 96%, 47% 100%); animation: do-meta-b .25s both; animation-delay: var(--quando); }
+@keyframes do-meta-a { 0% { translate: 0 -78%; visibility: hidden; animation-timing-function: cubic-bezier(.6, 0, .9, .7); } 40%, 99% { translate: -9px -17px; visibility: visible; } to { translate: 0 0; visibility: hidden; } } @keyframes do-meta-b { 0% { translate: 0 78%; visibility: hidden; animation-timing-function: cubic-bezier(.6, 0, .9, .7); } 48%, 99% { translate: 9px 17px; visibility: visible; } to { translate: 0 0; visibility: hidden; } }
+
+.lethal.do-betray > .do-fx > i:nth-child(n+2) { background: var(--key); } .lethal.do-betray > .do-fx > i:first-child { background: var(--rosso-pieno); }
+
+/* dono: il pacco */
+.livefeed > .ev.do-dono { animation: none; } .livefeed > .ev.do-dono::before, .do-dono > :not(.do-fx) { animation: do-tardi .11s backwards; animation-delay: var(--quando); }
+.do-dono > .do-fx > i { background: linear-gradient(90deg, transparent calc(24% - 17px), var(--dr-op) 0 calc(24% + 17px), transparent 0), linear-gradient(transparent calc(50% - 12px), var(--dr-op) 0 calc(50% + 12px), transparent 0), var(--key); animation: do-pacco .36s both; animation-delay: var(--quando); }
+@keyframes do-pacco { 0% { translate: 0 -90px; visibility: hidden; clip-path: polygon(0 0, 24% 0, 24% 50%, 24% 50%, 24% 50%, 24% 50%, 24% 50%, 24% 0, 100% 0, 98% 100%, 0 100%); animation-timing-function: cubic-bezier(.6, 0, .9, .7); } 30%, 40% { translate: 0 0; } 34% { translate: 0 6px; } 56% { clip-path: polygon(0 0, 24% 0, 24% 50%, 24% 50%, 24% 50%, 24% 50%, 24% 50%, 24% 0, 100% 0, 98% 100%, 0 100%); animation-timing-function: cubic-bezier(.5, 0, .7, .6); } 99% { translate: 0 0; visibility: visible; clip-path: polygon(0 0, 24% 0, 24% -190%, -90% 50%, 24% 290%, 190% 50%, 24% -190%, 24% 0, 100% 0, 98% 100%, 0 100%); } to { visibility: hidden; } }
+
+/* alleanza: i due blocchi si incastrano */
+.livefeed > .ev.do-patto { animation: none; } .do-patto > :not(.do-fx) { animation: do-tardi .11s backwards; animation-delay: var(--quando); } .do-patto > .do-fx { inset: 4px 0 5px calc(var(--bordo) * -1); }
+.do-patto > .do-fx > i { background: var(--key); animation: do-patto-a .36s both; animation-delay: var(--quando); } .do-patto > .do-fx > i:nth-child(2) { background: var(--dr-op); animation-name: do-patto-b; }
+@keyframes do-patto-a { 0% { clip-path: polygon(0 0, 0 0, 0 50%, 0 100%, 0 100%); animation-timing-function: cubic-bezier(.6, 0, .9, .7); } 31% { clip-path: polygon(0 0, 46% 0, 56% 50%, 46% 100%, 0 100%); } 56% { clip-path: polygon(0 0, 46% 0, 56% 50%, 46% 100%, 0 100%); animation-timing-function: cubic-bezier(.6, 0, .4, 1); } 82% { clip-path: polygon(0 88%, 46% 88%, 47% 94%, 46% 100%, 0 100%); animation-timing-function: cubic-bezier(.6, 0, .9, .7); } to { clip-path: polygon(0 100%, 46% 100%, 47% 100%, 46% 100%, 0 100%); } }
+@keyframes do-patto-b { 0% { clip-path: polygon(100% 0, 100% 0, 110% 50%, 100% 100%, 100% 100%); animation-timing-function: cubic-bezier(.6, 0, .9, .7); } 31% { clip-path: polygon(100% 0, 46% 0, 56% 50%, 46% 100%, 98% 100%); } 56% { clip-path: polygon(100% 0, 46% 0, 56% 50%, 46% 100%, 98% 100%); animation-timing-function: cubic-bezier(.6, 0, .4, 1); } 82% { clip-path: polygon(98% 88%, 46% 88%, 47% 94%, 46% 100%, 98% 100%); animation-timing-function: cubic-bezier(.6, 0, .9, .7); } to { clip-path: polygon(98% 100%, 46% 100%, 47% 100%, 46% 100%, 98% 100%); } }
+
+/* mentore: la freccia dell'ordine, sotto al testo */
+.livefeed > .ev.do-mentore { animation: do-striscia .16s linear backwards; animation-delay: var(--quando); } .do-mentore > .do-fx { z-index: -1; overflow: hidden; clip-path: polygon(0 4px, 100% 0, calc(100% - 16px) 100%, 0 calc(100% - 3px)); }
+.do-mentore { --freccia: color-mix(in srgb, var(--key) 62%, var(--dr-op)); --stop: color-mix(in srgb, var(--rosso-pieno) 82%, var(--dr-op)); }
+.do-mentore > .do-fx > i { right: 38%; background: var(--freccia); clip-path: polygon(0 0, 78% 0, 100% 50%, 78% 100%, 0 100%); animation: do-ordine .36s both; animation-delay: var(--quando); } .do-mentore.ev-ko > .do-fx > i { animation: do-rifiuto .52s both; animation-delay: var(--quando); }
+@keyframes do-ordine { 0% { translate: -100% 0; animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 45% { translate: 20% 0; animation-timing-function: cubic-bezier(.6, 0, .9, .7); } to { translate: 165% 0; } }
+@keyframes do-rifiuto { 0% { translate: -100% 0; animation-timing-function: cubic-bezier(.3, .3, .8, .8); } 25% { translate: 6% 0; background: var(--freccia); animation-timing-function: step-end; } 26% { translate: -3% 0; background: var(--stop); } 60% { translate: -3% 0; background: var(--stop); animation-timing-function: cubic-bezier(.6, 0, .9, .7); } to { translate: -101% 0; background: var(--stop); } }
+
+/* regia: il monitor si accende */
+.livefeed > .ev.do-regia { animation: do-accende .24s backwards; animation-delay: var(--quando); } .do-regia > .do-fx > i { background: var(--key); animation: do-schermo .3s both; animation-delay: var(--quando); }
+@keyframes do-accende { 0% { clip-path: inset(calc(50% - 5px) 50% calc(50% - 5px) 50%); animation-timing-function: cubic-bezier(.2, .8, .4, 1); } 38%, 50% { clip-path: inset(calc(50% - 5px) -12vw calc(50% - 5px) -70px); animation-timing-function: cubic-bezier(.5, 0, .3, 1); } to { clip-path: inset(-10% -12vw -10% -70px); } }
+@keyframes do-schermo { 0% { visibility: hidden; } 1%, 58% { clip-path: polygon(0 0, 100% 0, 98% 100%, 0 100%, 0 50%, 99% 50%, 99% 50%, 0 50%); visibility: visible; animation-timing-function: cubic-bezier(.5, 0, .7, .7); } 99% { clip-path: polygon(0 0, 100% 0, 98% 100%, 0 100%, 0 100%, 99% 100%, 99% 0, 0 0); visibility: visible; } to { visibility: hidden; } }
+/* sotto lo schermo niente si muove */
+.livefeed .do-giu.do-giu.do-giu, .livefeed .do-giu.do-giu.do-giu *, .livefeed .do-giu.do-giu.do-giu::before { animation: none; }
+
+/* ---------- 3 · i superstiti: un piano in meno ---------- */
+.dr-conto.colpo .dr-n:not(.do-piano), .dr-conto.colpo #aliveBig, #tally i.d.new { animation: none; }
+.dr-conto > :is(.do-piano, .do-sotto) { position: absolute; z-index: 2; margin: 0; } .dr-conto > .dr-n.do-piano { transform-origin: 96% 6%; color: #f7f5f0; animation: do-piano .56s both; } .do-piano #aliveTot, .do-piano > span { color: #f7f5f0; } .do-piano::before { background: var(--rosso-pieno); }
+.do-piano > span, .do-sotto > span { margin: 0 0 .12em .16em; font-size: .28em; letter-spacing: -.02em; line-height: 1; } .do-sotto > span { color: var(--key-contro); }
+@keyframes do-piano { 0%, 10% { transform: none; animation-timing-function: cubic-bezier(.6, 0, .9, .6); } 28% { transform: rotate(-17deg); animation-timing-function: cubic-bezier(.2, .6, .4, 1); } 40% { transform: rotate(-13deg); animation-timing-function: cubic-bezier(.55, 0, .95, .6); } to { transform: translate(-7vw, 116vh) rotate(-46deg); } }
+.dr-conto > .dr-n.do-piano.do-su { animation: do-piano .42s reverse both; }
+
+/* ---------- 4 · i sottotitoli ---------- */
+.dr-momento { transform: none; transition: right .4s var(--e-fuori); } .dr-momento.on { animation: do-sotto-t .17s cubic-bezier(.3, .55, .6, 1); } .dr-momento.on .cat { animation: do-cartellino .17s; } .dr-momento.on p { animation: do-cartellino .17s; --x: 7px; --y: 6px; }
+@keyframes do-sotto-t { from { clip-path: inset(-30% 100% -30% -3%); } to { clip-path: inset(-30% -3% -30% -3%); } } @keyframes do-cartellino { 0%, 76% { translate: var(--x, -12px) var(--y, -9px); animation-timing-function: step-end; } 77%, 100% { translate: 0 0; } }
+.dr-voci { transition: opacity 0s .3s, right .4s var(--e-fuori); } .zt { transition: none; }
+/* sul telefono le due voci si danno il cambio sullo stesso posto (il giro è in 40): di netto, come una striscia che passa */
+@keyframes pc-cambio { 0% { opacity: 1; clip-path: inset(-30% 100% -30% -3%); animation-timing-function: cubic-bezier(.3, .55, .6, 1); } 2.2%, 48% { opacity: 1; clip-path: inset(-30% -3% -30% -3%); animation-timing-function: cubic-bezier(.6, 0, .9, .6); } 50% { opacity: 1; clip-path: inset(-30% -3% -30% 103%); animation-timing-function: step-start; } 50.01%, 100% { opacity: 0; clip-path: inset(-30% -3% -30% 103%); } }
+@media (min-width: 1000px) { .pc-line { animation: do-sotto-t .2s cubic-bezier(.3, .55, .6, 1) .3s backwards; } .pc-line ~ .pc-line { animation-delay: .42s; } }
+
+/* ---------- 5 · i caduti ---------- */
+#phBody .memorial.rise .mem { --md: 0ms; animation: do-pianta .3s backwards; animation-delay: calc(var(--do-r) + 20ms + var(--md)); } #phBody .memorial.rise .mem:nth-child(2) { --md: 60ms; } #phBody .memorial.rise .mem:nth-child(3) { --md: 120ms; } #phBody .memorial.rise .mem:nth-child(n+4) { --md: 180ms; }
+@keyframes do-pianta { 0% { translate: 0 90vh; animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 62% { translate: 0 -18px; animation-timing-function: cubic-bezier(.6, 0, .9, .7); } 84% { translate: 0 5px; animation-timing-function: step-end; } 100% { translate: 0 0; } }
+#phBody .memorial.rise .mem .av.dead > * { animation: none; } #phBody .memorial.rise .mem .av.dead::after { animation: dxScarBar .12s linear backwards; animation-delay: calc(var(--do-r) + 640ms); }
+
+/* ---------- 6 · il cassetto ---------- */
 @media (min-width: 1000px) {
   .dr-lato { transition: transform .2s var(--e-dentro); } .dr-lato::before, .dr-lato::after, .sbody { transition: visibility 0s .2s; }
-  .lato-aperto .dr-lato { transition: none; animation: dm-sbatte .3s linear; } .lato-aperto .dr-lato::after { animation: dm-controlastra .34s var(--e-colpo) .12s backwards; }
-  @keyframes dm-sbatte { 0% { transform: translateX(100%); animation-timing-function: cubic-bezier(.3, .6, .6, 1); } 56% { transform: none; animation-timing-function: var(--e-fuori); } 72% { transform: translateX(10px); animation-timing-function: var(--e-dentro); } 100% { transform: none; } }
-  @keyframes dm-controlastra { from { transform: translateX(26px); } }
-  .dr-conto { transition: translate .26s var(--e-fuori); }
+  .lato-aperto .dr-lato { transition: transform .19s cubic-bezier(.2, .7, .4, 1); } .lato-aperto .dr-lato::before { animation: do-lastra .24s; } .lato-aperto .dr-lato::after { animation: do-foglio .24s; } .lato-aperto .sbody { animation: do-lastra .24s; }
+  @keyframes do-foglio { 0%, 76% { translate: -20px 0; animation-timing-function: step-end; } 77%, 100% { translate: 0 0; } }
+  @keyframes do-lastra { 0% { translate: 70% 0; animation-timing-function: cubic-bezier(.3, .4, .5, 1); } 62%, 76% { translate: 12px 0; animation-timing-function: step-end; } 77%, 100% { translate: 0 0; } }
+  .dr-conto { transition: translate .19s cubic-bezier(.2, .7, .4, 1); }
 }
-/* sul telefono il cassetto prende il posto del testo: il contenuto cala da sotto le linguette con un taglio (la classe la mette il .js, solo all'apertura) */
-.sbody.dm-apre > * { animation: dm-apre .24s var(--e-fuori) backwards; } .sbody.dm-apre > :nth-child(2) { animation-delay: 40ms; } .sbody.dm-apre > :nth-child(n+3) { animation-delay: 80ms; }
-@keyframes dm-apre { from { clip-path: polygon(-4% -20px, 104% -20px, 104% -20px, -4% 20px); translate: 0 -18px; } to { clip-path: polygon(-4% -20px, 104% -20px, 104% 64svh, -4% 72svh); translate: 0 0; } } /* in svh: il contenuto può essere più alto dello schermo */
-.sbody.dx-swap > * { animation: dm-scheda .26s var(--e-fuori) backwards; } .sbody.dx-swap > :nth-child(2) { animation-delay: 40ms; } .sbody.dx-swap > :nth-child(3) { animation-delay: 80ms; } .sbody.dx-swap > :nth-child(n+4) { animation-delay: 120ms; }
-@keyframes dm-scheda { from { clip-path: inset(-4% 100% -4% -4%); translate: calc(var(--dx-dir, 1) * 44px) 0; } to { clip-path: inset(-4% -4% -4% -4%); translate: 0 0; } }
+@media (max-width: 999px) { .lato-aperto .sbody { animation: do-scende .2s cubic-bezier(.2, .7, .4, 1); } @keyframes do-scende { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } } }
+.sbody.dx-swap > * { animation: do-scheda .2s cubic-bezier(.2, .7, .4, 1) backwards; } @keyframes do-scheda { from { clip-path: inset(-4% 100% -4% -20px); translate: calc(var(--dx-dir, 1) * 40px) 0; } to { clip-path: inset(-4% -20px -4% -20px); translate: 0 0; } }
 
-/* ---------- 8 · LA PARTITA VA DA SOLA ---------- */
-/* la banda in fondo alla lastra AVANTI: a righe quando parte, il nero pieno la riempie nel tempo che manca alla fase dopo (--dm-att, da 41-diretta-moto.js) */
-@property --dm-p { syntax: '<number>'; inherits: false; initial-value: 0; }
-#nextBtn.dm-attesa::before { background: linear-gradient(#0a0a0c, #0a0a0c) 0 calc(100% - 4px) / calc(var(--dm-p) * 100%) max(5px, 9%) no-repeat, repeating-linear-gradient(115deg, #0a0a0c 0 3px, transparent 3px 9px) 0 calc(100% - 4px) / 100% max(5px, 9%) no-repeat, var(--key); animation: dm-attesa var(--dm-att, 3.8s) linear both; }
-#nextBtn.dm-attesa.dm-scatto::before { animation: dm-squadra .24s var(--e-fuori), dm-attesa var(--dm-att, 3.8s) linear both; }
-@keyframes dm-attesa { from { --dm-p: 0; } to { --dm-p: 1; } }
-.playerin:has(#playBtn[aria-label="Pausa"]) #nextBtn:not(.dm-scatto) svg { animation: dm-marcia var(--dm-t, 1.2s) linear infinite; } .playerin:has(#speedSeg [data-v="lenta"][aria-pressed="true"]) { --dm-t: 1.8s; } .playerin:has(#speedSeg [data-v="veloce"][aria-pressed="true"]) { --dm-t: .7s; }
-@keyframes dm-marcia { 0%, 62% { translate: 0 0; animation-timing-function: var(--e-fuori); } 76% { translate: .16em 0; animation-timing-function: var(--e-dentro); } 100% { translate: 0 0; } }
+/* ---------- telefono: tutto resta dentro alla colonna del racconto ---------- */
+@media (max-width: 999px) { .do-cambio { inset: auto; --via: 106%; --lar: 100%; --lastrone: polygon(0 0, 100% 0, 100% 100%, 0 100%); --a: polygon(0 0, 100% 0, 100% 51%, 0 47.4%); --b: polygon(0 47.1%, 100% 50.7%, 100% 100%, 0 100%); } .do-t { width: 100%; } .do-t > b { font-size: min(46vh, 84vw); }
+  @keyframes do-via-a { 0%, 33% { translate: -4vw 0; animation-timing-function: cubic-bezier(.55, 0, .9, .5); } to { translate: -106% 0; } } @keyframes do-sfila-a { from { translate: 0 0; } to { translate: -106% 0; } } @keyframes do-sfila-b { from { translate: 0 0; } to { translate: 106% 0; } } }
 
-/* movimento ridotto: i pezzi aggiunti non compaiono, le pose restano quelle finali */
-:root[data-reduced-motion] .dm-fantasma, :root[data-reduced-motion] .dm-fase .livefeed::before, :root[data-reduced-motion] .dr-conto.colpo .dr-n::after { display: none; } :root[data-reduced-motion] .playerin #nextBtn svg { animation: none; } :root[data-reduced-motion] #nextBtn.dm-attesa::before { background: var(--key); animation: none; }
-@media (prefers-reduced-motion: reduce) { .dm-fantasma, .dm-fase .livefeed::before, .dr-conto.colpo .dr-n::after { display: none; } .playerin #nextBtn svg { animation: none !important; } #nextBtn.dm-attesa::before { background: var(--key); animation: none !important; } }
+@media (max-width: 999px) and (max-height: 520px) { .do-t > b { font-size: 74vh; } }
+
+/* movimento ridotto: i pezzi aggiunti spariscono */
+:root[data-reduced-motion] :is(.do-cambio, .do-fx, .do-piano, .do-sotto), :root[data-reduced-motion] .livefeed > .ev.in:not(.lethal, .c-betray, .ev-mentor, .ev-regia, .ev-dono)::before { display: none; } :root[data-reduced-motion] #nextBtn.do-conta::before { background: var(--key); }
+@media (prefers-reduced-motion: reduce) { .do-cambio, .do-fx, .do-piano, .do-sotto, .livefeed > .ev.in:not(.lethal, .c-betray, .ev-mentor, .ev-regia, .ev-dono)::before { display: none; } #nextBtn.do-conta::before { background: var(--key); } }

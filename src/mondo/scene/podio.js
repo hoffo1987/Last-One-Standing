@@ -1,122 +1,112 @@
-/* Scenario dell'esito: il piedistallo rotto dell'ultimo rimasto.
- * Al centro il monolite: sei conci di roccia tagliata che salgono a gradini attorno al cuore, spaccati da crepe piene di luce
- * (di notte è lui a illuminare la scena); dietro, come un'aureola, il sole di carta con l'anello spezzato del logo che gira
- * piano, l'alloro e i raggi neri; ai lati i rocchi di colonna dove sale la squadra e le gradinate dei caduti, schierati ad
- * arco come carte spente; gli stendardi appesi ai pennoni storti; ai piedi dei gradini il mucchio delle armi. */
+/* Last One Standing — il podio dell'esito (src/mondo/scene/podio.js).
+ * Il colosso: LA MANO. Un avambraccio enorme esce da un mare d'inchiostro e solleva sul palmo chi ha vinto; le dita gli si
+ * aprono dietro come una corona irregolare. Dall'alto un'altra mano, nera, cala la corona spezzata in otto pezzi. Attorno, le
+ * mani di chi non ce l'ha fatta: se i vincitori sono più d'uno salgono anche loro, col palmo aperto. Tra le onde, le carte dei caduti. */
 (function (G) {
   'use strict';
-  const M = G.LOS_MONDO; if (!M || !M.scenario) return;
-  const { sin, cos, PI, max, min, ceil, floor } = Math, lerp = M.lerp;
-  const GRADINI = [[0, 5, 0], [-7.6, 3.3, -1.4], [7.6, 2.7, -1.2], [-14.4, 1.5, 1.6], [14.4, 1, 1.9]], SOLE = [0, 10.6, -10.5], SCALA = 0.76;
-  /* ---------- i caduti: due ali di gradinate ad arco, ai lati e dietro (mai davanti). Ogni fila sta più in alto di quella
-   * davanti quasi quanto una carta, così si leggono tutte; il passo è regolare e le file sono centrate sull'ala ---------- */
-  const ALA = [0.9, 1.82], GRADONI = 4, PASSO = 2.45, raggio = (j) => 16.8 + j * 2.6, quota = (j) => 1.5 + j * 1.9, capienza = (j) => 2 * floor(((ALA[1] - ALA[0]) * raggio(j)) / PASSO);
-  const caduti = (n) => {
-    const o = []; let file = 1, posti = capienza(0); while (file < GRADONI && posti < n) posti += capienza(file++); n = min(n, posti); let resto = n;
-    for (let j = 0; j < file; j++) { const c = capienza(j), q = j === file - 1 ? resto : min(c, Math.round((n * c) / posti)); resto -= q;
-      for (const lato of [-1, 1]) { const m = lato < 0 ? ceil(q / 2) : floor(q / 2), passo = PASSO / raggio(j), centro = (ALA[0] + ALA[1]) / 2; for (let i = 0; i < m; i++) { const a = lato * (centro + (i - (m - 1) / 2) * passo); o.push([sin(a) * raggio(j), quota(j), -cos(a) * raggio(j)]); } } }
-    return o;
+  const M = G.LOS_MONDO; if (!M || !M.T) return;
+  const T = M.T, PELLE = 'tinta/nero', OMBRA = 'scuro/nero', OSSO = 'carta/chiaro';
+  const { sin, cos, PI, abs, max } = Math, gr = PI / 180;
+  const piu = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sca = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norma = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, vett = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+  /* un dito: parte da p e segue tre direzioni, una per falange. pal: da che parte sta il polpastrello. Nocche larghe, falangi
+   * magre, le pieghe nere all'interno, l'unghia che sporge dalla punta */
+  const dito = (k, p, dir, lun, r, pal, o) => {
+    const D = dir.map(norma), pts = [piu(p, D[0], -r * 0.9), p], rag = [[r * 0.8, r * 0.7], [r * 1.12, r * 1.08]]; let q = p; const nodi = [], nor = (d) => norma(piu(pal, d, -sca(pal, d)));
+    D.forEach((d, i) => { const l = lun[i], w = r * (1 - i * 0.13), n = nor(d);
+      pts.push(piu(piu(q, d, l * 0.42), n, w * 0.1)); rag.push([w * 0.88, w * 0.86]);
+      if (i < D.length - 1) { pts.push(piu(q, d, l * 0.82)); rag.push([w * 0.9, w * 0.84]); q = piu(q, d, l); pts.push(piu(q, n, -w * 0.12)); rag.push([w * 1.04, w * 1.02]); nodi.push([q, norma(piu(d, D[i + 1], 1)), w]); }
+      else { pts.push(piu(q, d, l * 0.78), piu(piu(q, d, l), n, w * 0.12)); rag.push([w * 0.78, w * 0.68], [w * 0.3, w * 0.24]);
+        const s = (a, h) => piu(piu(q, d, l * a), n, -w * h); k.arto([s(0.4, 0.62), s(0.78, 0.66), s(1.2, 0.3)], [[w * 0.5, w * 0.16], [w * 0.56, w * 0.16], [w * 0.22, w * 0.05]], { t: o.unghia || OSSO, lati: 4, su: n, linea: 0.7, fase: PI / 4 }); } });
+    k.arto(pts, rag, { t: o.t, lati: 8, su: nor(D[0]) });
+    nodi.forEach(([c, d, w]) => { const n = nor(d), u = vett(d, n), a = piu(c, n, w * 0.92); k.arto([piu(piu(a, u, -w * 0.72), n, -w * 0.3), piu(a, d, w * 0.08), piu(piu(a, u, w * 0.72), n, -w * 0.3)], [0.02, [w * 0.13, w * 0.1], 0.02], { t: 'nero', lati: 4, linea: 0, su: n }); });
   };
-  // spicchio d'anello in verticale (angoli da mezzogiorno, in senso orario) e settore di gradone in pianta (0 = dietro)
-  const spicchio = (k, r1, r2, a0, a1, sp, o) => { const n = max(2, ceil((a1 - a0) / 0.15)), p = []; for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; p.push([sin(a) * r2, cos(a) * r2]); } for (let i = n; i >= 0; i--) { const a = a0 + ((a1 - a0) * i) / n; p.push([sin(a) * r1, cos(a) * r1]); } return k.sagoma(p, sp, o); };
-  const settore = (k, r1, r2, a0, a1, h, o) => { const n = max(2, ceil((a1 - a0) / 0.14)), p = []; for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; p.push([sin(a) * r2, -cos(a) * r2]); } for (let i = n; i >= 0; i--) { const a = a0 + ((a1 - a0) * i) / n; p.push([sin(a) * r1, -cos(a) * r1]); } return k.estrudi(p, h, o); };
-  /* ---------- il monolite: i tagli (angoli, 0 = davanti), le altezze dei conci, i raggi e lo zig-zag delle crepe ---------- */
-  const TAGLI = [0.5, 1.5, 2.5, 3.6, 4.6, 5.6], ALTE = [3.1, 4.2, 4.9, 4.45, 3.3, 1.9], RAGGI = [2.5, 3.2, 4, 4.8, 5.7], ORLI = [1, 0.93, 1.07, 0.97, 1.05, 0.92], ZIG = [0, 0.3, -0.24, 0.28, 0], FESSURA = 0.5, SALTO = 1.1;
-  const polo = (r, a, d) => [sin(a) * r + cos(a) * (d || 0), cos(a) * r - sin(a) * (d || 0)]; // punto a raggio r e angolo a, spostato di d lungo il giro
-  const taglio = (i, j, lato) => polo(RAGGI[j] * (j === 4 ? ORLI[i % 6] : 1), TAGLI[i % 6], (i % 2 ? -1 : 1) * ZIG[j] + (lato * FESSURA) / 2);
-  // un concio di roccia: poligono in pianta, quota di ogni vertice (la cima è storta), e quali lati danno sulla crepa (gole)
-  const concio = (k, pts, alte, gole, o) => { const n = pts.length, gira = M.geom2.area(pts) < 0, p = gira ? pts.slice().reverse() : pts, h = gira ? alte.slice().reverse() : alte, g = (i) => gole.includes(gira ? (2 * n - 2 - i) % n : i), F = [], Go = [], C = [];
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = p[i], b = p[j]; (g(i) ? Go : F).push([[b[0], h[j], b[1]], [a[0], h[i], a[1]], [a[0], 0, a[1]], [b[0], 0, b[1]]]); }
-    M.geom2.piani(p).forEach((t) => C.push(t.map((i) => [p[i][0], h[i], p[i][1]]))); k.facce(F, { t: o.t, linea: 1.4 }); k.facce(C, { t: o.cima, linea: 1.4 }); if (Go.length) k.facce(Go, { t: 'carta/chiaro', linea: 1.4, luce: 0.75 }); };
-  const fulmine = [[0.1, 0], [0.44, 1], [0.1, 1.16], [0.52, 2.3], [0.16, 2.42], [0.4, 3.75], [0.08, 3.75], [-0.2, 2.75], [0.1, 2.62], [-0.3, 1.5], [0.04, 1.36], [-0.26, 0]]; // la crepa sul cuore
-  /* ---------- le armi e le sagome del mucchio ---------- */
-  const spada = (k) => { k.sagoma([[0, 0], [0.2, 0.5], [0.2, 2.7], [-0.2, 2.7], [-0.2, 0.5]], 0.07, { t: 'carta/chiaro' }); k.box(1.1, 0.17, 0.17, { y: 2.7, t: 'nero' }); k.box(0.15, 0.8, 0.15, { y: 2.86, t: 'tinta/scuro' }); k.prisma(4, 0.17, 0.17, 0.22, { y: 3.64, t: 'nero' }); };
-  const lancia = (k) => { k.tubo([[0, 0, 0], [0, 5.4, 0]], 0.07, { t: 'nero', lati: 4 }); k.prisma(4, 0.26, 0, 1, { y: 5.4, t: 'carta/chiaro' }); k.sagoma([[0, 5.3], [0.9, 5], [0.3, 4.7], [0.8, 4.3], [0, 4.4]], 0.04, { t: 'tinta/scuro', vento: 1 }); };
-  const ascia = (k) => { k.tubo([[0, 0, 0], [0, 3.2, 0]], 0.08, { t: 'nero', lati: 4 }); k.sagoma([[0, 2.2], [1.05, 1.9], [1.2, 3.2], [0, 2.9]], 0.09, { t: 'carta/chiaro' }); k.sagoma([[0, 2.35], [-0.6, 2.2], [-0.6, 2.9], [0, 2.75]], 0.09, { t: 'nero' }); };
-  const scudo = (k) => k.gruppo({ rx: -1.05, y: 0.5 }, () => { k.prisma(8, 1.2, 1.1, 0.16, { t: 'tinta/scuro' }); k.prisma(8, 0.9, 0.86, 0.05, { y: 0.16, t: 'nero', linea: 0 }); k.prisma(8, 0.36, 0.2, 0.2, { y: 0.2, t: 'carta/chiaro' }); });
-  const caduta = (k) => { k.sagoma([[-0.8, 0], [0.8, 0], [0.8, 1.85], [0.5, 2.2], [-0.8, 2.2]], 0.08, { t: 'chiaro/scuro' }); k.sagoma([[-0.55, 0.3], [0.55, 0.3], [0.5, 0.9], [0.22, 1.05], [0.3, 1.6], [0, 1.9], [-0.3, 1.6], [-0.22, 1.05], [-0.5, 0.9]], 0.02, { z: 0.06, t: 'nero', linea: 0 }); };
-  // una colonna a rocchi, spezzata in cima
-  const colonna = (k, r, n, o) => k.oggetto(o, () => { const R = k.rnd; k.box(r * 2.7, r * 0.5, r * 2.7, { t: 'carta/scuro' }); let y = r * 0.5; for (let i = 0; i < n; i++) { const h = r * R.tra(1.5, 2.3); k.prisma(10, r * (i ? 1 : 1.08), r * 0.98, h, { x: R.tra(-0.08, 0.08) * r * i, y, ry: i, t: i % 2 ? 'chiaro/scuro' : 'carta/scuro' }); y += h; } k.prisma(10, r * 0.98, r * 0.6, r * 0.9, { y, x: r * 0.2, rz: -0.22, t: 'carta/scuro' }); k.prisma(5, r * 0.5, 0, r * 1.3, { y: y + r * 0.2, x: -r * 0.36, z: r * 0.2, rz: 0.2, t: 'nero' }); });
+  // le cinque dita di un palmo aperto verso l'alto: base, giro, quanto pende in fuori, alzate delle tre falangi (gradi), lunghezze, raggio
+  const DITA = [
+    { p: [-4, 4.1, -3.7], a: -36, f: -0.55, e: [40, 66, 92], l: [3.9, 2.9, 2.5], r: 1.28 },
+    { p: [-1.5, 4.5, -4.6], a: -18, f: -0.36, e: [44, 72, 100], l: [5.1, 3.8, 3], r: 1.46 },
+    { p: [1.1, 4.6, -4.8], a: 0, f: -0.12, e: [38, 70, 96], l: [5.3, 3.9, 3], r: 1.5 },
+    { p: [3.7, 4.3, -4.2], a: 28, f: 0.4, e: [48, 76, 104], l: [5, 3.8, 3], r: 1.48 },
+  ], POLLICE = { p: [4, 2.7, 1.5], d: [[0.86, 0.42, -0.3], [0.5, 0.84, -0.22], [0.2, 1, 0.05]], l: [3.4, 3.3, 3], r: 1.72 };
+  const verso = (g, e) => { const c = cos(e * gr), s = sin(e * gr); return [sin(g.a * gr) * c + g.f * s, s, -cos(g.a * gr) * c]; };
+  const indice = (k, i, da, t, piega) => { const g = DITA[i]; dito(k, piu(g.p, da, -1), g.e.map((e, j) => verso(g, e + (piega || 0) * (j + 1))), g.l, g.r, [-g.f * 0.6, 0.35, 1], { t, unghia: t === PELLE ? 'nero' : OSSO }); };
+  const pollice = (k, da, t) => dito(k, piu(POLLICE.p, da, -1), POLLICE.d, POLLICE.l, POLLICE.r, [-1, 0.2, 0.3], { t, unghia: t === PELLE ? 'nero' : OSSO });
+  /* palmo, polso e braccio in un corpo solo. Ogni sezione: centro, inclinazione (0 = il braccio sale, 78 = il palmo guarda il cielo),
+   * mezza larghezza, spessore verso il palmo, conca, rialzo del pollice, rialzo opposto, spessore del dorso */
+  const sezione = ([x, y, z, g, a, p, c, m, i, b]) => { const s = sin(g * gr), q = cos(g * gr); return [[-1, 0], [-0.8, p * 0.8 + i], [-0.42, p - c * 0.55], [0, p - c], [0.4, p - c * 0.5], [0.76, p * 0.85 + m], [1, 0.05], [0.84, -b * 0.72], [0.36, -b], [-0.36, -b], [-0.84, -b * 0.72]].map(([u, v]) => [x + u * a, y + v * s, z + v * q]); };
+  const BRACCIO = [[7.4, -34, 2, 0, 4.6, 3.6, 0, 0, 0, 3.6], [5, -20, 3.4, 0, 4.4, 3.4, 0, 0, 0, 3.4], [2.6, -10, 4.8, 0, 3.9, 2.9, 0, 0, 0, 2.9], [1, -4.6, 5.6, 2, 3, 2.1, 0.1, 0, 0, 2.2], [0.35, -1.9, 5.9, 10, 2.65, 1.75, 0.15, 0, 0, 1.9],
+    [0.1, 0, 5.7, 34, 2.95, 1.8, 0.1, 0.2, 0.2, 1.8], [0, 1.35, 4.5, 62, 3.85, 1.7, 0.2, 0.5, 0.4, 1.6], [0.1, 1.85, 2.5, 70, 4.9, 1.6, 0.55, 0.95, 0.5, 1.5], [0, 2.5, 0, 72, 5.3, 1.55, 0.5, 0.5, 0.45, 1.4], [-0.1, 3.4, -2.6, 70, 5.4, 1.4, 0.35, 0.2, 0.3, 1.25], [-0.1, 4.2, -4.6, 68, 4.9, 0.9, 0.1, 0, 0, 0.9]];
+  const SEZ = BRACCIO.map(sezione);
+  // un punto sulla pelle del palmo: i corre dal polso (5) alle dita (10), j dal bordo opposto (1) al pollice (5); su: quanto sporge
+  const pelle = (i, j, su) => { const a = Math.min(9, Math.floor(i)), b = Math.min(4, Math.floor(j)), u = i - a, v = j - b, g = (BRACCIO[a][3] * (1 - u) + BRACCIO[a + 1][3] * u) * gr, q = [0, 1, 2].map((c) => (SEZ[a][b][c] * (1 - v) + SEZ[a][b + 1][c] * v) * (1 - u) + (SEZ[a + 1][b][c] * (1 - v) + SEZ[a + 1][b + 1][c] * v) * u); return [q[0], q[1] + su * sin(g), q[2] + su * cos(g)]; };
+  // una linea della mano: un solco d'inchiostro che si assottiglia alle due estremità
+  const solco = (k, pts, w) => { const f = [], n = pts.length - 1, P = []; for (let q = 0; q <= n; q++) for (let h = 0; h < (q < n ? 3 : 1); h++) { const e = h / 3, a = pts[q], b = pts[Math.min(n, q + 1)]; P.push([a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]); } for (let q = 0; q < P.length - 1; q++) { const L = (x) => w * sin(PI * (x / (P.length - 1))), a = P[q], b = P[q + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / d, ny = -(b[0] - a[0]) / d, A = L(q) + 0.004, B = L(q + 1) + 0.004, g = [pelle(a[0] - nx * A, a[1] - ny * A, 0.13), pelle(a[0] + nx * A, a[1] + ny * A, 0.13), pelle(b[0] + nx * B, b[1] + ny * B, 0.13), pelle(b[0] - nx * B, b[1] - ny * B, 0.13)]; f.push(g, g.slice().reverse()); } k.facce(f, { t: 'nero', linea: 0 }); };
+  const braccio = (k, t, tp) => { k.pelle(SEZ, { t });
+    for (const a of [-0.9, 0.75]) k.arto([[a * 0.6 + 0.4, 0.4, 7.35], [a + 0.5, -2, 7.66], [a * 1.1 + 1, -4.8, 7.72]], [0.02, [0.12, 0.16], 0.02], { t: 'nero', lati: 4, linea: 0, su: [0, 0, 1] });   // i tendini del polso
+    // il palmo in piena luce: una pezza più chiara che non arriva ai bordi, così si legge che è un piano e non una parete
+    if (tp) { const f = [], n = 9, R = (x) => [1.35 + 1.1 * Math.pow(1 - x, 4), 4.75 - 0.95 * Math.pow(1 - x, 3)], g = (a, b) => { const x = a / n, [l, m] = R(x); return pelle(6.25 + x * 3.6, l + (m - l) * b / 6, 0.07); }; for (let a = 0; a < n; a++) for (let b = 0; b < 6; b++) f.push([g(a, b), g(a, b + 1), g(a + 1, b + 1), g(a + 1, b)]); k.facce(f, { t: tp, linea: 0 }); }
+    solco(k, [[9.6, 4.6], [8.9, 3.7], [7.9, 3.25], [6.9, 3.3], [6, 3.7]], 0.1); solco(k, [[9.2, 4.3], [8.7, 3.1], [8.3, 1.5]], 0.09); solco(k, [[9.5, 1.3], [9.35, 2.5], [9.75, 3.6]], 0.08); };   // vita, testa, cuore
+  // il polsino: una corolla di stoffa strappata attorno al braccio, a punte diseguali
+  const polsino = (k, x, y, z, r, h, n, t, o) => { const f = []; for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2, b = ((i + 1) / n) * PI * 2, m = (a + b) / 2, q = h * (0.55 + k.rnd() * 0.9), g = (w, s, e) => [x + sin(w) * s, y + e, z + cos(w) * s * 0.84], A = g(a, r, -h * 0.5), B = g(b, r, -h * 0.5), C = g(b, r * 1.22, h * 0.1), D = g(a, r * 1.22, h * 0.1), E = g(m + 0.1, r * 1.62, q); f.push([A, B, C, D], [D, C, E], [B, A, D, C], [C, D, E]); } k.facce(f, Object.assign({ t }, o)); };
+
+  /* ---------- i posti ----------
+   * Il primo è il palmo grande, gli altri le mani attorno. A ogni esito il sito chiama
+   * vivo.vincitori(n): salgono solo le mani che reggono qualcuno, le altre restano basse, tra le onde */
+  const AZ = -0.28, vista = (l, y, d) => [l * cos(AZ) + d * sin(AZ), y, d * cos(AZ) - l * sin(AZ)];      // AZ: da dove si guarda chi ha vinto; vista: di lato e in profondità, viste da lì
+  const gradini = [[0, 3.55, 0.2], vista(-7.7, 1.9, 4.4), vista(7.9, 1.3, 4.8), vista(-12.6, 4.6, -3), vista(12.4, 3.7, -4.6)], TAGLIA = [1, 0.58, 0.58, 0.6, 0.6];
+
+  /* le onde: tre sipari di lame ricurve attorno al palco, ognuno un arco che scorre lungo se stesso. r: raggio; y: piede; h: altezza;
+   * n: quante lame. CRESTA: una lama sola, per colonne: [piede, orlo x, orlo y, cima x, cima y]; tra orlo e cima c'è la schiuma */
+  const ONDE = [{ r: 15, y: -9, h: 6.5, n: 15, v: 0.13 }, { r: 24, y: -8, h: 10.5, n: 13, v: -0.09 }, { r: 34, y: -7, h: 15, n: 12, v: 0.06 }], ARCO = 2.85;
+  const CRESTA = [[0, 0, -0.04, 0, 0.02], [0.3, 0.32, 0.02, 0.28, 0.12], [0.55, 0.58, 0.2, 0.52, 0.36], [0.74, 0.8, 0.5, 0.74, 0.74], [0.84, 0.98, 0.72, 1.02, 0.98], [0.86, 1.03, 0.7, 1.42, 0.76], [0.86, 1.03, 0.66, 1.03, 0.66], [0.9, 0.9, 0, 0.9, 0]], NP = CRESTA.length;
+  const alta = (o, a) => o.h * (0.34 + 0.66 * Math.min(1, abs(a) / 1.05)) * (abs(a) < 1.5 ? 1 : max(0.16, 1 - (abs(a) - 1.5) * 1.1)), piede = (o, a) => o.y + alta(o, a) * 0.3;      // al centro si abbassano, ai lati salgono: il palco resta aperto
 
   M.scenario('podio', {
-    tinta: 42, sole: [0.42, 0.62, 0.62], luna: [-0.4, 0.66, 0.6], cielo: { disegno: 'raggi' }, ombra: { centro: [0, 3, -2], raggio: 30 }, nebbia: [80, 190, 0, 5],
-    gradini: GRADINI, caduti, altaFigura: 9, altaCarta: 6, altaPedina: 3,
-    pose: { base: { o: [0, 9.3, 0], r: 42.5, az: -0.16, el: -0.03, fov: 30, asp: 1.1 }, larga: { o: [0, 8, -2], r: 64, az: 0.36, el: 0.2, fov: 30, asp: 1.5 }, basso: { o: [0, 9.6, 0], r: 31, az: 0.3, el: -0.2, fov: 30, asp: 0.9 } },
+    tinta: 42, linea: 2.2, spunta: 1500, cielo: { dipinto: null, disegno: 'raggi', disco: [0.16, 0.1, 0.36] }, sole: [0.42, 0.62, 0.66], luna: [-0.4, 0.66, 0.6], ombra: { centro: [0, 4, -2], raggio: 27 }, nebbia: [70, 170, 0, 5],
+    pose: { base: { o: [0, 7.4, 0], r: 62, az: AZ, el: 0.1, fov: 30, asp: 1.2 }, eroe: { o: [0.4, 7.7, 0], r: 48, az: AZ, el: 0.07, fov: 30, asp: 1.02 }, larga: { o: [0, 5.6, 0], r: 66, az: -0.1, el: 0.17, fov: 30, asp: 1.25 }, basso: { o: [0, 9, 0], r: 34, az: -0.6, el: -0.12, fov: 34, roll: -0.12, asp: 1 } },
+    gradini, altaFigura: 9, altaCarta: 6, altaPedina: 4.2,
+    // i caduti: lapidi piantate dietro alle creste, da vicino a lontano, mai alle spalle del palmo né davanti
+    caduti: (n) => { const c = Math.ceil(n * 0.42), b = Math.ceil((n - c) * 0.6), v = []; [n - c - b, b, c].forEach((m, i) => { const o = ONDE[i]; for (let j = 0; j < m; j++) { const s = j % 2 ? 1 : -1, q = (Math.floor(j / 2) + 0.5) / Math.ceil(m / 2), a = -AZ + s * ([0.62, 0.5, 0.36][i] + q * 1.02), R = o.r + 1.1; v.push([sin(a) * R, piede(o, a) + 0.3 + sin(j * 5 + i) * 0.5, -cos(a) * R]); } }); return v; },
+    coriandoli: { centro: [0, 12, -2] },
     costruisci(k) {
-      const r = k.rnd;
-      /* l'isola: una lastra scura spezzata, con il bordo d'oro e sotto le punte di roccia */
-      const orlo = Array.from({ length: 17 }, (_, i) => { const a = (i / 17) * PI * 2, q = 30.5 * (0.88 + r() * 0.2) * (cos(a) > 0.55 ? 0.72 : 1); return [sin(a) * q, cos(a) * q - 4]; });
-      k.gruppo({ y: -1.6 }, () => { k.estrudi(orlo, 1.6, { t: 'scuro/nero' }); orlo.forEach((p, i) => { const h = r.tra(5, 14); k.prisma(5, 0, r.tra(5, 9), h, { x: p[0] * 0.66, z: p[1] * 0.66 - 1.4, y: -h + 0.05, ry: i, t: i % 2 ? 'scuro/nero' : 'tinta/nero' }); }); });
-      k.oggetto({}, () => { for (let i = 0; i < 7; i++) { const a = -2.4 + i * 0.8; k.corona(13.9, 14.5, a, a + 0.62, { t: 'tinta' }); } k.corona(9.6, 9.9, 0.9, 5.4, { t: 'nero' }); });
-      /* le crepe a terra: continuano quelle del monolite fino al bordo; di notte fanno luce */
-      TAGLI.forEach((a, i) => k.oggetto({ ry: a, rit: 0.1 }, () => { const l = [15, 12, 14, 13, 12, 14][i], p = [], w = []; for (let j = 0; j <= 7; j++) { p.push([(j % 2 ? 0.7 : -0.7) * (j ? 1 : 0) + r.tra(-0.3, 0.3), 5 + (j * l) / 7]); w.push(1.1 * (1 - j / 7.6)); } k.nastro(p, w, { t: 'carta', luce: 1, alta: 0.07 }); k.nastro([p[3], [p[3][0] + (i % 2 ? 2.4 : -2.4), p[3][1] + 2.2], [p[3][0] + (i % 2 ? 3 : -3), p[3][1] + 4.6]], [0.4, 0.26, 0.04], { t: 'carta', luce: 1, alta: 0.07 }); }));
-      /* il monolite. Sotto, uno zoccolo irregolare e un tappeto di luce che si vede solo dentro le crepe; sopra, i sei conci:
-       * ognuno ha una fascia interna alta e una esterna più bassa (i gradini), il corpo scuro e la cima chiara. Dal davanti
-       * (basso) salgono ai lati fino allo schienale dietro; in mezzo il cuore, con la lastra dove sta chi ha vinto */
-      k.oggetto({ rit: 0 }, () => {
-        k.estrudi(Array.from({ length: 11 }, (_, i) => polo(r.tra(6.1, 6.9), (i / 11) * PI * 2 + 0.2)), 0.9, { t: 'scuro/nero' }); k.prisma(12, 5.1, 5.1, 0.06, { y: 0.9, t: 'carta', linea: 0, luce: 1 });
-        for (let i = 0; i < 6; i++) { const a0 = TAGLI[i], a1 = i < 5 ? TAGLI[i + 1] : TAGLI[0] + PI * 2, m = (a0 + a1) / 2, h = ALTE[i], hb = max(0.8, h - SALTO);
-          const dentro = [taglio(i, 0, 1), taglio(i, 1, 1), taglio(i, 2, 1), polo(4, m), taglio(i + 1, 2, -1), taglio(i + 1, 1, -1), taglio(i + 1, 0, -1), polo(2.5, m)];
-          const fuori = [taglio(i, 2, 1), taglio(i, 3, 1), taglio(i, 4, 1), polo(5.7 * r.tra(0.94, 1.1), lerp(a0, a1, 0.34)), polo(5.7 * r.tra(0.9, 1.08), lerp(a0, a1, 0.68)), taglio(i + 1, 4, -1), taglio(i + 1, 3, -1), taglio(i + 1, 2, -1), polo(4, m)];
-          const su = (q, n) => Array.from({ length: n }, (_, j) => q[j] + r.tra(-0.14, 0.14));
-          k.gruppo({ x: sin(m) * 0.08, z: cos(m) * 0.08, y: 0.9, rz: (i % 2 ? 1 : -1) * 0.022 }, () => {
-            concio(k, dentro, su([h, h - 0.1, h - 0.3, h - 0.4, h - 0.3, h - 0.1, h, h + 0.2], 8), [0, 1, 4, 5], { t: 'scuro/nero', cima: 'tinta/scuro' });
-            concio(k, fuori, su([hb, hb - 0.15, hb - 0.45, hb - 0.5, hb - 0.5, hb - 0.45, hb - 0.15, hb, hb + 0.1], 9), [0, 1, 5, 6], { t: 'scuro/nero', cima: i === 5 ? 'chiaro/tinta' : 'tinta/scuro' }); });
-          // la luce nella crepa: una parete sottile che segue lo zig-zag, alta quanto il più basso dei due conci
-          const hm = min(h, ALTE[(i + 5) % 6]), f = []; for (let j = 0; j < 4; j++) { const p = polo(RAGGI[j], a0, (i % 2 ? -1 : 1) * ZIG[j]), q = polo(RAGGI[j + 1], a0, (i % 2 ? -1 : 1) * ZIG[j + 1]), y = 0.45 + (j < 2 ? hm : max(0.8, hm - SALTO)); f.push([[p[0], 0.9, p[1]], [q[0], 0.9, q[1]], [q[0], y, q[1]], [p[0], y, p[1]]], [[p[0], y, p[1]], [q[0], y, q[1]], [q[0], 0.9, q[1]], [p[0], 0.9, p[1]]]); } k.facce(f, { t: 'carta', linea: 0, luce: 1 }); }
-        // il cuore: una colonna scura, spaccata da tre fulmini di luce; sopra, la lastra chiara di chi ha vinto
-        k.prisma(9, 2.42, 2.36, 3.85, { y: 0.9, fase: 0.3, t: 'scuro/nero' });
-        [[8.5, 1, 1], [0.5, 0.8, -1], [7.5, 0.86, 1]].forEach(([n, s, v]) => k.gruppo({ ry: 0.3 + (n * PI * 2) / 9 }, () => k.sagoma(fulmine.map((p) => [p[0] * v * s, p[1] * (s > 0.9 ? 1 : 1.02)]), 0.05, { y: 0.95, z: 2.3, t: 'carta', linea: 0, luce: 1 })));
-        k.estrudi(Array.from({ length: 7 }, (_, i) => polo(i % 2 ? 2.75 : 3.25, (i / 7) * PI * 2 + 0.1)), 0.34, { y: 4.66, t: 'carta/chiaro', linea: 1.5 });
-        // i gradini tagliati nella roccia, dal terreno al cuore
-        k.estrudi([polo(6.2, 5.5), polo(8.9, 5.62), polo(9.5, 6.04), polo(8.7, 6.46), polo(6.3, 6.6)], 0.46, { t: 'tinta/scuro' }); k.estrudi([polo(6.3, 5.68), polo(7.6, 5.76), polo(7.9, 6.1), polo(7.3, 6.42), polo(6.3, 6.5)], 0.4, { y: 0.46, t: 'chiaro/tinta' });
-        k.estrudi([polo(2.4, 5.84), polo(3.5, 5.9), polo(3.75, 6.2), polo(3.4, 6.5), polo(2.4, 6.56)], 1.05, { y: 0.9 + ALTE[5], t: 'scuro/nero' }); k.estrudi([polo(2.4, 5.82), polo(3.56, 5.88), polo(3.82, 6.2), polo(3.46, 6.52), polo(2.4, 6.58)], 0.2, { y: 1.95 + ALTE[5], t: 'tinta/scuro' });
-        // i pezzi saltati via dal concio di destra
-        for (let i = 0; i < 7; i++) { const q = r.tra(0.45, 0.95); k.prisma(5, q, q * r.tra(0.5, 0.9), r.tra(0.5, 1.1), { x: 6.6 + r.tra(-1, 2.4), z: 4.4 + r.tra(-1.6, 2), y: i < 2 ? 0.9 : 0, ry: r.tra(0, 3), rz: r.tra(-0.5, 0.5), rx: r.tra(-0.3, 0.3), t: i % 3 ? 'scuro/nero' : 'tinta/scuro' }); }
-      });
-      /* l'aureola: il sole di carta, la fascia nera, l'alloro d'oro, i raggi */
-      k.oggetto({ x: SOLE[0], y: SOLE[1], z: SOLE[2], s: SCALA, rit: 0.6 }, () => {
-        k.prisma(40, 16.2, 16.2, 0.4, { rx: PI / 2, z: -1.6, t: 'nero', linea: 0 }); k.prisma(40, 8.9, 8.9, 0.3, { rx: PI / 2, z: -0.9, t: 'carta/chiaro', luce: 1, linea: 0 });
-        for (let i = 0; i < 20; i++) { const a = (i / 20) * PI * 2 + 0.1, l = i % 2 ? r.tra(3, 6) : r.tra(8, 15); k.sagoma([[-1.7, 15.8], [1.7, 15.8], [r.tra(-1, 1), 16 + l]], 0.4, { rz: -a, z: -1.4, t: 'nero', linea: 0 }); }
-        for (const s of [-1, 1]) { spicchio(k, 14.2, 14.5, s > 0 ? 0.7 : -2.8, s > 0 ? 2.8 : -0.7, 0.3, { z: -0.9, t: 'tinta/scuro', linea: 0 }); for (let i = 0; i < 12; i++) { const a = s * (2.8 - i * 0.185), f = [[0, 0], [0.52, 0.8], [0, 2.3], [-0.52, 0.8]]; k.gruppo({ rz: -a, z: -0.8 }, () => k.gruppo({ y: 14.35 }, () => { k.sagoma(f, 0.16, { rz: s * (PI / 2 - 0.7), t: 'tinta/scuro', linea: 0.8 }); k.sagoma(f, 0.16, { rz: s * (PI / 2 + 0.6), s: 0.84, t: 'chiaro/tinta', linea: 0.8 }); })); } }
-      });
-      /* i rocchi della squadra: quattro colonne mozze di altezza diversa, ben distanti (vuote, restano rovine) */
-      GRADINI.slice(1).forEach(([x, y, z], i) => k.oggetto({ x, z, rit: 0.3 }, () => { k.box(5, 0.5, 5, { ry: 0.2 + i, t: 'tinta/scuro' }); k.prisma(12, 2.45, 2.3, y - 0.8, { y: 0.5, t: i % 2 ? 'chiaro/scuro' : 'carta/scuro' }); k.prisma(12, 2.65, 2.65, 0.3, { y: y - 0.3, t: 'chiaro/tinta' }); k.prisma(12, 2.2, 2.2, 0.05, { y, t: 'tinta', linea: 0 }); k.prisma(12, 2.5, 2.5, 0.22, { y: 0.5 + (y - 0.8) * 0.5, t: 'tinta/scuro' }); for (let j = 0; j < 12; j++) k.box(0.2, y - 1, 0.1, { y: 0.6, ry: (j / 12) * PI * 2, z: 2.34, t: 'nero', linea: 0 }); }));
-      /* le gradinate dei caduti: chiare, perché le carte spente ci stacchino sopra; un filo nero segna l'orlo di ogni fila */
-      for (let j = 0; j < GRADONI; j++) for (const s of [-1, 1]) k.oggetto({ rit: 0.4 + j * 0.1 }, () => { const a = [ALA[0] - 0.13 + r.tra(0, 0.05), ALA[1] + 0.1 + r.tra(0, 0.08) - j * 0.03], da = s > 0 ? a[0] : -a[1], fino = s > 0 ? a[1] : -a[0];
-        settore(k, raggio(j) - 1.3, raggio(j) + 1.3, da, fino, quota(j) + 2, { y: -2, t: 'chiaro/tinta' }); settore(k, raggio(j) - 1.36, raggio(j) - 1.1, da, fino, 0.14, { y: quota(j), t: 'nero', linea: 0 });
-        if (j) for (let i = 0; i < 5; i++) { const q = lerp(a[0] + 0.1, a[1] - 0.1, i / 4) * s; k.box(0.16, 1.5, 0.1, { x: sin(q) * (raggio(j) - 1.33), z: -cos(q) * (raggio(j) - 1.33), y: quota(j) - 1.9, ry: PI - q, t: 'tinta', linea: 0 }); } });
-      /* il colonnato rotto dietro le gradinate, e i rocchi caduti davanti */
-      [[1.02, 27.4, 1.5, 9], [1.5, 27.6, 1.3, 7], [0.62, 26, 1.4, 10], [-1.08, 27.2, 1.6, 8], [-1.56, 27.6, 1.25, 6], [-0.66, 26.2, 1.3, 11]].forEach(([a, q, g, n], i) => colonna(k, g, n, { x: sin(a) * q, z: -cos(a) * q, ry: i, rz: (i % 2 ? 1 : -1) * 0.03 }));
-      [[-9.4, 10, 0.4], [14.6, 7.6, 2.2], [8.4, 9.8, 1.1]].forEach(([x, z, ry], i) => k.oggetto({ x, z, ry }, () => k.prisma(10, 1.15, 1.1, 2.6 - i * 0.5, { rx: PI / 2, y: 1.15, z: -1, t: 'carta/scuro' })));
-      /* il mucchio ai piedi dei gradini: armi piantate, scudi, sagome cadute */
-      [[4.2, 11.4, 15], [-18.6, 10.4, 6]].forEach(([x, z, n], b) => k.oggetto({ x, z, rit: 0.5 }, () => {
-        k.roccia(3.2 - b, { piatta: 0.3, t: 'scuro/nero' }); k.roccia(1.8, { x: 2.4, z: 0.8, piatta: 0.3, t: 'nero' });
-        for (let i = 0; i < n; i++) { const a = r.tra(0, 6.28), q = r.tra(0.2, 2.6), o = { x: sin(a) * q * 1.2, z: cos(a) * q * 0.7, y: 0.6 - q * 0.2, ry: r.tra(-0.7, 0.7), s: 1 }; if (i % 5 === 4) k.gruppo(o, () => scudo(k)); else if (i % 5 === 3) k.gruppo(Object.assign(o, { rx: -1.1 - r() * 0.3, ry: r.tra(-1, 1), y: o.y + 0.2 }), () => caduta(k)); else k.gruppo(Object.assign(o, i % 5 === 1 ? { rz: (i % 2 ? 1 : -1) * r.tra(1.05, 1.3), y: o.y + 0.3 } : { rz: r.tra(-0.55, 0.55), rx: r.tra(-0.3, 0.3) }), () => [spada, lancia, ascia][i % 5](k)); }
-      }));
-      [[-3.4, 13, 0.4, -1.45], [9.6, 10, -0.6, -1.3], [-7.6, 10.6, 0.8, -1.4], [0.2, 14.4, 1.3, -1.5]].forEach(([x, z, ry, rx]) => k.oggetto({ x, z, ry, rx, y: 0.12, s: 1.3 }, () => caduta(k)));
-      /* i pennoni storti degli stendardi */
-      for (const s of [-1, 1]) k.oggetto({ x: s * 25.1, z: -9, rit: 0.8 }, () => { k.tubo([[0, 0, 0], [-s * 4, 13, 2], [-s * 8.6, 25.4, 4.6]], [0.5, 0.36, 0.2], { t: 'nero', lati: 5 }); k.tubo([[-s * 11.6, 24.2, 4.6], [-s * 5.2, 24.9, 4.6]], 0.16, { t: 'nero', lati: 4 }); k.prisma(4, 0.5, 0, 1.4, { x: -s * 8.6, y: 25.4, z: 4.6, t: 'carta/chiaro' }); k.box(2.6, 1, 2.6, { t: 'nero' }); });
+      // IL BRACCIO — sale storto da destra; il palmo è una conca, la pelle è la tinta piena
+      k.gruppo({ rit: 0.2 }, () => { k.st.perno = [4, -30, 3]; braccio(k, PELLE, 'chiaro/tinta'); { const o = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * PI * 2; return pelle(8 - cos(a) * 0.36 + 0.1, 3.15 + sin(a) * 1.55, 0.16); }); k.facce([o, o.slice().reverse()], { t: 'nero', linea: 0 }); }   // l'ombra di chi sta in piedi
+        // il bracciale: otto maglie di carta strette al polso
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2 + 0.2; k.gruppo({ x: 0.75 + sin(a) * 2.95, y: -3.3, z: 5.75 + cos(a) * 2.35, ry: a, rz: 0.05 }, () => k.tronco(1.95, 0.5, 1.75, 0.5, 1.5, { t: OSSO })); }
+        polsino(k, 1.9, -8.2, 5.1, 3.9, 3.6, 13, 'nero/scuro'); polsino(k, 2.3, -10.4, 5, 4.6, 4.4, 11, 'carta/tinta'); });
     },
     vivo(S) {
-      // gli stendardi: appesi in alto, dondolano piano
-      const stendardo = (s) => S.mobile({ x: s * 16.6, y: 24.4, z: -4.4 }, (k) => { const w = 2.7, l = 14.5; k.sagoma([[-w, 0], [w, 0], [w, -l], [0, -l + 2.6], [-w, -l]], 0.08, { t: 'tinta/scuro', vento: 0.5 }); k.box(w * 2 + 0.5, 0.3, 0.3, { y: -0.15, t: 'nero' });
-        for (const x of [-w + 0.45, w - 0.45]) k.box(0.3, l - 1.2, 0.04, { x, y: -l + 0.6, z: 0.06, t: 'nero', linea: 0, vento: 0.5 });
-        k.gruppo({ y: -5.2, z: 0.07 }, () => { for (const [a, b] of [[-2.7, -1.5], [-1.2, 0.6], [0.9, 2.5]]) spicchio(k, 1.3, 1.85, a, b, 0.04, { t: 'carta', linea: 0, vento: 0.5 }); k.sagoma([[0, 0.9], [0.6, 0], [0, -0.9], [-0.6, 0]], 0.04, { t: 'nero', linea: 0, vento: 0.5 }); });
-        for (let i = 0; i < 3; i++) k.box(w * 2 - 1.4, 0.22, 0.04, { y: -8.6 - i * 0.7, z: 0.06, t: i === 1 ? 'carta' : 'nero', linea: 0, vento: 0.5 }); });
-      const st = [stendardo(-1), stendardo(1)];
-      // l'anello spezzato del logo: gira lento attorno al sole
-      const anello = S.mobile({ x: SOLE[0], y: SOLE[1], z: SOLE[2] - 0.6, s: SCALA, ombra: false }, (k) => { [[-2.9, -2.1], [-1.9, -1.0], [-0.84, 0.2], [0.36, 1.3], [1.46, 2.0], [2.2, 3.1]].forEach(([a, b]) => spicchio(k, 10.2, 12.7, a, b, 0.5, { t: 'carta/chiaro', linea: 1.2 })); for (let i = 0; i < 24; i++) k.box(0.3, 0.3, 0.1, { rz: (i / 24) * PI * 2, y: 11.45, z: 0.3, t: 'nero', linea: 0 }); });
-      const fasci = [S.fascio({ da: [-25, 8, -10], a: [-34, 52, -16], r1: 0.5, r2: 5, forza: 0.5, dietro: 0 }), S.fascio({ da: [25, 8, -10], a: [34, 52, -16], r1: 0.5, r2: 5, forza: 0.5, dietro: 0 })];
-      // dal cuore del monolite sale un fascio stretto, alle spalle di chi ha vinto: di giorno si vede appena, di notte è la luce della scena
-      const cuore = S.fascio({ da: [0, 4.6, -1.2], a: [0, 30, -4], r1: 2.2, r2: 6.5, forza: 0.2, dietro: 4 });
-      const braci = S.polvere({ tipo: 'brace', n: 120, area: [18, 16, 14], centro: [0, 8, 2], vel: [0.2, 1.7, 0.1], grande: 0.2, toni: ['carta', 'chiaro', 'tinta'] });
-      let notte = 0;
-      return {
-        aggiorna(dt, t) { st[0].rotation.z = sin(t * 0.55) * 0.05 - 0.02; st[0].rotation.x = sin(t * 0.4 + 1) * 0.05; st[1].rotation.z = sin(t * 0.5 + 2) * 0.05 + 0.02; st[1].rotation.x = sin(t * 0.43) * 0.05; anello.rotation.z = -t * 0.035;
-          fasci[0].a.x = -34 + sin(t * 0.2) * 12; fasci[1].a.x = 34 + sin(t * 0.17 + 1) * 12; cuore.forza(notte * (0.5 + 0.08 * sin(t * 1.3) + 0.04 * sin(t * 3.7))); },
-        ora(n) { notte = n; fasci.forEach((f) => f.forza(0.15 + n * 0.6)); braci.userData.quanta = 0.4 + n * 0.6; cuore.forza(n * 0.5); },
-      };
+      // le dita del palmo grande respirano tutte insieme, e ognuna oscilla un poco per conto suo (il vento, che parte dalla sua nocca)
+      const B = [0, 3.8, -4.4], dita = S.mobile({ x: B[0], y: B[1], z: B[2], bordo: 2.2 }, (k) => DITA.forEach((g, i) => k.gruppo({ vento: 0.16, rit: i * 0.2 }, () => { k.st.perno = piu(g.p, B, -1); indice(k, i, B, PELLE); })));
+      const pol = S.mobile({ x: POLLICE.p[0], y: POLLICE.p[1], z: POLLICE.p[2], bordo: 2.2 }, (k) => pollice(k, POLLICE.p, PELLE));
+      // le altre quattro mani: stesso corpo, più piccole, girate e specchiate; ognuna sale solo se c'è qualcuno da reggere
+      const mani = [1, 2, 3, 4].map((i) => S.mobile({ bordo: 2 }, (k) => { const p = gradini[i], s = TAGLIA[i], d = i % 2 ? 1 : -1; k.gruppo({ x: p[0], y: p[1] - 3.45 * s, z: p[2], ry: AZ + d * 0.1, sx: s * -d, sy: s, sz: s }, () => { braccio(k, OMBRA); for (let j = 0; j < 4; j++) indice(k, j, [0, 0, 0], OMBRA, [4, -5, 6, -2][(j + i) % 4]); pollice(k, [0, 0, 0], OMBRA); polsino(k, 1, -4.4, 5.6, 3.1, 3.4, 9, 'carta/tinta'); }); }));
+      const GIU = [-7.4, -7.9, -9.6, -9.2], meta = GIU.slice(), quota = GIU.slice(), posa = (n, subito) => GIU.forEach((g, i) => { meta[i] = n > i + 1 ? 0 : g; if (subito) { quota[i] = meta[i]; mani[i].position.y = quota[i]; M.ombreNuove(S.L, 2); } });
+      posa(1, true);
+      // LA MANO DALL'ALTO — nera, esce dal bordo e lascia scendere la corona
+      const cala = S.mobile({ x: 0.4, y: 14.8, z: 0, bordo: 2.2, ombra: false }, (k) => { const t = OMBRA, su = [0.3, 0.1, 1];
+        k.arto([[7.4, 22, -3], [6, 14, -2.2], [5, 10.4, -1.6], [4.1, 7.6, -1.2], [3.1, 5, -0.8]], [[2.4, 2], [1.9, 1.6], [1.6, 1.3], [2.5, 1.2], [2.35, 0.95]], { t, lati: 8, su });
+        dito(k, [1.4, 4.9, -0.2], [[-0.62, -0.62, 0.1], [-0.42, -0.9, 0.1], [-0.05, -1, 0.05]], [2.5, 1.9, 1.5], 0.72, [0.4, -0.3, -1], { t }); dito(k, [2.7, 4.3, -0.5], [[-0.2, -0.9, -0.2], [-0.2, -1, -0.1], [0.05, -1, 0.1]], [2.7, 2, 1.6], 0.74, [0, -0.2, -1], { t });
+        dito(k, [4, 4.5, -0.9], [[0.2, -0.95, -0.2], [0.1, -1, 0], [-0.15, -1, 0.1]], [2.5, 1.9, 1.5], 0.7, [-0.2, -0.2, -1], { t }); dito(k, [5.1, 5.2, -1.2], [[0.55, -0.8, -0.1], [0.35, -0.95, 0], [0.1, -1, 0]], [1.9, 1.4, 1.2], 0.6, [-0.4, -0.2, -1], { t });
+        dito(k, [2, 7.2, 0.3], [[-0.85, -0.4, 0.5], [-0.7, -0.75, 0.3]], [2.5, 2.2], 0.8, [0.6, -0.6, -0.5], { t });
+        k.gruppo({ x: 5, y: 10.6, z: -1.6, rz: PI - 0.2 }, () => polsino(k, 0, -1.6, 0, 2.2, 2.6, 10, 'carta/tinta')); });
+      const corona = S.mobile({ dove: cala, bordo: 2.4, ombra: false }, (k) => { const R = 3.05, n = 8, g = (a, r, y) => [sin(a) * r, y, cos(a) * r]; for (let i = 0; i < n; i++) { const a0 = (i / n) * PI * 2 + 0.07, a1 = ((i + 1) / n) * PI * 2 - 0.07, h = i % 2 ? 1.5 : 2.3, A = [0, 1, 2, 3, 4].map((j) => a0 + (a1 - a0) * j / 4), H = [0.72, 0.8, h, 0.8, 0.72];
+        const q = A.map((a, j) => [g(a, R, -0.5), g(a, R + (j === 2 ? 0.34 : 0), H[j]), g(a, R - 0.42 + (j === 2 ? 0.34 : 0), H[j]), g(a, R - 0.42, -0.5)]); k.pelle(q, { t: 'chiaro/scuro' }); } });
+      // IL MARE — il fondo che ribolle e i tre sipari di lame
+      const punto = (o) => (u, v, t, p) => { const q = Math.round(u * o.n * NP), i = Math.floor(q / NP), f = CRESTA[q % NP], c = t * abs(o.v), salto = Math.floor(c), s = o.v > 0 ? 1 : -1, forza = 0.7 + 0.3 * sin((i - salto) * 2.4 + o.r), r = v < 0.25 ? 0 : v < 0.75 ? 1 : 3;
+        const a = s * ((i + f[r] + c - salto) / o.n * 2 - 1) * ARCO, H = alta(o, a); p[0] = sin(a) * o.r; p[2] = -cos(a) * o.r; p[1] = r ? piede(o, a) + f[r + 1] * forza * 0.8 * H : o.y - 8; };
+      const teli = ONDE.map((o) => S.telo({ nu: o.n * NP, nv: 2, bordo: 1.6, ombra: false, linea: 0.6, tono: (u, v) => (v > 0.5 ? 'carta/carta' : 'nero/nero'), rovescio: (u, v) => (v > 0.5 ? 'carta/carta' : 'nero/nero'), forma: punto(o) }));
+      teli.push(S.telo({ nu: 18, nv: 10, bordo: 1.4, ombra: false, linea: 0.5, tono: 'nero/nero', rovescio: 'nero/nero', forma(u, v, t, p) { const x = (u - 0.5) * 84, z = 24 - v * 58, c = x * 0.34 + z * 0.2 + t * 0.7, d = z * 0.5 - x * 0.12 - t * 0.5; p[0] = x; p[1] = -9.4 + (1 - abs(sin(c * 0.5))) * 1.9 + (1 - abs(sin(d * 0.5))) * 1.3; p[2] = z; } }));
+      // il disco del cielo sta sempre dietro a chi ha vinto, da qualunque parte si guardi e su qualunque schermo
+      const cielo = S.cielo, prima = cielo.onBeforeRender, C = new T.Vector3(), CENTRO = [0.2, 8.6, 0], RAGGIO = 10.6;
+      cielo.onBeforeRender = (r, s, cam) => { if (prima) prima.call(cielo, r, s, cam); if (!cam || !cam.projectionMatrix) return; const e = cam.projectionMatrix.elements, u = cielo.material.uniforms; C.set(CENTRO[0], CENTRO[1], CENTRO[2]).applyMatrix4(cam.matrixWorldInverse); const d = -C.z; if (d < 1) return; C.applyMatrix4(cam.projectionMatrix); u.uDisco.value.set(C.x / 2 * u.uAsp.value, C.y / 2, RAGGIO * e[5] / d / 2, u.uDisco.value.w); };
+      let ombre = 0, turno = false;
+      return { vincitori(n) { posa(n, M.qui !== S.L || M.ridotto); }, aggiorna(dt, t) {
+        dita.rotation.x = 0.02 + sin(t * 0.62) * 0.045; pol.rotation.set(0, 0, sin(t * 0.55 + 2.4) * 0.05);
+        const k = 1 - Math.exp(-dt * 4.5); mani.forEach((m, i) => { quota[i] += (meta[i] - quota[i]) * k; m.position.y = quota[i] + (meta[i] < 0 ? sin(t * 0.7 + i * 2) * 0.45 : 0); });
+        cala.position.y = 14.8 + sin(t * 0.5) * 0.32; cala.rotation.set(0, AZ * 0.7, sin(t * 0.37) * 0.025); corona.rotation.set(0.3, t * 0.32, -0.12, 'XZY');
+        if (M.livello >= 2 || (turno = !turno)) teli.forEach((x) => x.aggiorna(t)); if (M.livello >= 2 && (ombre += dt) > 0.12) { ombre = 0; M.ombreNuove(S.L, 1); }
+      } };
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,87 +1,132 @@
-/* DIRETTA · IL MOTO: solo decorazione, senza toccare ui.js (la regia è scritta in 41-diretta-moto.css).
- *  - a ogni cambio di fase: il verso (--dx-dir), il titolo vecchio che viene tagliato via (.dm-fantasma), la classe .dm-fase
- *    sulla colonna del testo, la casella vecchia della linea del tempo (.dm-ex), lo scatto della lastra AVANTI (.dm-scatto);
- *  - le righe sotto lo schermo non si animano (.dm-giu);
- *  - gli scoppi di segni vanno sul bordo sinistro della loro riga, fuori dal testo;
- *  - il numero di una targa di luogo che cambia batte un colpo (.dm-n);
- *  - quando la partita va da sola, la banda sulla lastra AVANTI si riempie nel tempo che manca alla fase dopo (.dm-attesa, --dm-att; il tempo lo scrive ui.js in #playBtn[data-ms]).
- * Ogni passo è protetto: se manca un pezzo non succede niente. Gli elementi aggiunti sono aria-hidden e si tolgono da soli. */
+/* DIRETTA · LA MESSA IN ONDA (disegno e tempi in 41-diretta-moto.css). Solo decorazione: ui.js cambia la pagina subito, qui si mette
+ * davanti per un istante quella di prima.
+ *  - foto: una copia dei pezzi in vista della colonna, presa al tocco (o poco prima che la partita vada avanti da sola);
+ *  - cambio canale: la foto si spezza in due fasce che scattano via, sotto due fogli di tinta, sopra il titolo in tre lastre (.do-cambio);
+ *    indietro le fasce portano la pagina nuova e il moto gira al contrario;
+ *  - righe: quelle sotto lo schermo stanno ferme (.do-giu), le famiglie ricevono lo strato del loro gesto (.do-fx);
+ *  - superstiti: quando il numero scende, la lastra vecchia si stacca e cade (.do-piano);
+ *  - AVANTI: i tre inchiostri fuori registro al tocco (.do-preme), la lancetta mentre la partita va da sola (.do-conta, --do-ms).
+ * Ogni passo è protetto; i pezzi aggiunti sono aria-hidden, inerti e si tolgono da soli. */
 (function (G) {
   'use strict';
-  if (!G.document) return;
-  const D = G.document, $ = (q) => D.querySelector(q);
-  const safe = (fn) => function () { try { return fn.apply(this, arguments); } catch (e) { /* solo decorazione */ } };
-  const fermo = () => D.documentElement.hasAttribute('data-reduced-motion') || (G.LOS_ANIM && G.LOS_ANIM.reduced) || (G.matchMedia && G.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  const rifai = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  const D = G.document; if (!D || typeof MutationObserver === 'undefined') return;
+  const $ = (q) => D.querySelector(q), safe = (fn) => function () { try { return fn.apply(this, arguments); } catch (e) { return null; } };
+  const fermo = () => D.documentElement.hasAttribute('data-reduced-motion') || !!(G.LOS_ANIM && G.LOS_ANIM.reduced) || !!(G.matchMedia && G.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const inVista = () => { const v = $('#v-diretta'), b = $('#liveBody'); return !!(v && b && !v.hidden && !b.hidden); };
+  const daSola = () => { const p = $('#playBtn'); return !!p && p.getAttribute('aria-label') === 'Pausa'; };
+  const colonna = () => $('#v-diretta .dr-testo');
+  const nasce = (cls, tag) => { const e = D.createElement(tag || 'i'); e.className = cls; e.setAttribute('aria-hidden', 'true'); return e; };
+  const rifai = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
+  const numero = () => { const p = $('#bcPhase'), m = p && p.textContent.match(/\d+/); return m ? +m[0] : 0; };
 
-  // la lastra AVANTI scatta: al tocco (subito, anche se la fase aspetta una scelta) e quando la riproduzione va avanti da sola
-  let scattoAlle = 0;
-  const scatto = safe(() => { const b = $('#nextBtn'), ora = performance.now(); if (!b || fermo() || ora - scattoAlle < 90) return; scattoAlle = ora; rifai(b, 'dm-scatto'); });
-
-  // la partita va da sola: ui.js scrive in #playBtn[data-ms] quanto manca alla fase dopo, e la banda si riempie in quel tempo
-  const banda = safe(() => {
-    const b = $('#nextBtn'), pl = $('#playBtn'); if (!b || !pl) return;
-    if (pl.getAttribute('aria-label') !== 'Pausa' || b.disabled || fermo()) { b.classList.remove('dm-attesa'); return; }
-    b.style.setProperty('--dm-att', (+pl.dataset.ms || 3800) + 'ms'); rifai(b, 'dm-attesa');
+  /* ---------- la foto della pagina ---------- */
+  // dove sta un pezzo dentro alla colonna, senza contare le animazioni in corso
+  const giu = (e, col) => { let x = 0, y = 0, o = e; while (o && o !== col) { x += o.offsetLeft; y += o.offsetTop; o = o.offsetParent; } return [x, y]; };
+  const copia = (e) => {
+    const c = e.cloneNode(true); [c, ...c.querySelectorAll('[id], .in, .rise')].forEach((x) => { x.removeAttribute('id'); x.classList.remove('in', 'rise', 'do-giu'); });
+    c.querySelectorAll('.dx-fx, .do-fx').forEach((x) => x.remove()); return c;
+  };
+  const posa = safe(() => {
+    const col = colonna(), feed = $('#phBody'); if (!col || !feed || !inVista()) return null;
+    const r = col.getBoundingClientRect(), H = G.innerHeight, pezzi = [], sotto = G.innerWidth < 1000 ? r.top : 0; // sul telefono lo strato è grande quanto la colonna, altrove quanto lo schermo
+    [...col.querySelectorAll(':scope > .dr-testa, :scope > .timeline, :scope > .pt-hud, :scope > .readbar'), ...feed.children].forEach((e) => {
+      const h = e.offsetHeight; if (!h) return; const [x, y] = giu(e, col), t = y - col.scrollTop + r.top; if (t > H || t + h < 0) return;
+      let c = copia(e); if (e.parentNode === feed) { const w = D.createElement('div'); w.className = feed.className; w.appendChild(c); c = w; }
+      c.classList.add('do-pz'); c.style.cssText = 'left:' + x + 'px;top:' + (t - sotto) + 'px;width:' + e.offsetWidth + 'px'; pezzi.push({ c, t, b: t + h, sl: e.scrollLeft });
+    });
+    return { n: numero(), r, pezzi };
   });
+  let foto = null, fotoT = 0;
+  const scatta = () => { if (!fermo()) foto = posa(); };
+  const scattaTra = (ms) => { clearTimeout(fotoT); fotoT = setTimeout(scatta, Math.max(0, ms)); };
 
-  // il cambio di fase
-  let prima = null, faseT = 0;
-  const titoloDi = (h) => (h.getAttribute('aria-label') || h.textContent || '').trim();
+  /* ---------- il cambio di canale ---------- */
+  let cambio = null, cambioT = 0, partito = 0, attesa = 0;
+  const togli = () => { clearTimeout(cambioT); if (cambio) { cambio.remove(); cambio = null; } };
+  const fascia = (f, lato, H) => {
+    const e = nasce('do-f ' + lato, 'div'), p = D.createElement('div'); p.className = 'do-p'; e.appendChild(p);
+    f.pezzi.forEach((z) => { if (lato === 'a' ? z.t < H * 0.54 : lato === 'b' ? z.b > H * 0.46 : true) { const c = z.c.cloneNode(true); p.appendChild(c); if (z.sl) z.dopo = [...(z.dopo || []), c]; } });
+    return e;
+  };
+  // le tre lastre del titolo, esattamente sopra a quello vero
+  const stampa = safe((box, h) => {
+    const r = h.getBoundingClientRect(), b = box.getBoundingClientRect(); if (box !== cambio || r.width < 4 || r.bottom < 40 || r.top > G.innerHeight - 40) return;
+    const s = G.getComputedStyle(h), w = nasce('do-nome', 'div'); w.style.cssText = 'left:' + (r.left - b.left) + 'px;top:' + (r.top - b.top) + 'px;width:' + r.width + 'px';
+    ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'lineHeight', 'letterSpacing', 'wordSpacing'].forEach((k) => { w.style[k] = s[k]; });
+    ['n', 't', 'c'].forEach((k) => { const l = D.createElement('b'); l.className = 'do-l' + k; l.innerHTML = h.innerHTML; w.appendChild(l); }); box.appendChild(w);
+  });
+  let prima = 0;
   const fase = safe(() => {
-    const p = $('#bcPhase'), h = $('#phTitle'), col = $('#v-diretta .dr-testo'); if (!p || !h || !col) return;
-    const m = p.textContent.match(/\d+/), n = m ? +m[0] : 0, ora = { n, testo: titoloDi(h) };
-    const vecchia = prima; prima = ora;
-    if (!vecchia || !n || vecchia.n === n || fermo() || $('#liveBody').hidden) return;
-    const dir = n > vecchia.n ? 1 : -1;
-    const r = h.getBoundingClientRect(); // prima di mettere la classe: poi il titolo è spostato dalla sua entrata
-    col.style.setProperty('--dx-dir', dir); col.style.setProperty('--dopo', h.style.getPropertyValue('--dopo') || '0ms');
-    col.classList.toggle('dm-ind', dir < 0); rifai(col, 'dm-fase');
-    clearTimeout(faseT); faseT = setTimeout(() => col.classList.remove('dm-fase'), (parseFloat(h.style.getPropertyValue('--dopo')) || 0) + 1500);
-    // il titolo di prima: una copia che la lama porta via mentre le lettere nuove cadono
-    D.querySelectorAll('.dm-fantasma').forEach((x) => x.remove());
-    if (vecchia.testo && r.width > 4 && r.bottom > 0 && r.top < G.innerHeight) {
-      const cs = G.getComputedStyle(h), f = D.createElement('div'); f.className = 'dm-fantasma'; f.setAttribute('aria-hidden', 'true'); f.textContent = vecchia.testo;
-      f.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;font-family:' + cs.fontFamily + ';font-size:' + cs.fontSize + ';font-weight:' + cs.fontWeight + ';font-style:' + cs.fontStyle + ';line-height:' + cs.lineHeight + ';font-stretch:' + cs.fontStretch + ';letter-spacing:' + cs.letterSpacing + ';text-shadow:' + cs.textShadow + ';color:' + cs.color;
-      h.parentNode.appendChild(f); f.addEventListener('animationend', () => f.remove()); setTimeout(() => f.remove(), 500);
-    }
-    // la casella da cui si viene
-    const caselle = D.querySelectorAll('#timeline .tph'), ex = caselle[vecchia.n - 1]; if (ex && !ex.classList.contains('cur')) ex.classList.add('dm-ex');
-    // le righe sotto lo schermo arrivano già ferme
-    const fondo = G.innerHeight - 24;
-    D.querySelectorAll('#phBody > .ev.in, #phBody .memorial.rise .mem').forEach((x) => { if (x.getBoundingClientRect().top > fondo) { x.classList.add('dm-giu'); const fx = x.querySelector(':scope > .dx-fx'); if (fx) fx.remove(); } });
-    if (dir > 0) scatto();
+    const n = numero(), h = $('#phTitle'), col = colonna(), feed = $('#phBody'); if (!n || !h || !col || !feed || n === prima) return;
+    const era = prima, f = foto; prima = n; foto = null; togli(); feed.style.setProperty('--do-k', daSola() ? '.45' : '1'); feed.style.setProperty('--do-r', '60ms');
+    if (!era || fermo() || !inVista() || (G.LOS_MONDO && G.LOS_MONDO.inViaggio)) return;
+    scattaTra(1300); if (!f || f.n !== era) return;
+    const avanti = n > era, dopo = avanti ? parseFloat(h.style.getPropertyValue('--dopo')) || 0 : 0, H = G.innerHeight, largo = G.innerWidth >= 1000;
+    // si arriva sempre in cima alla pagina nuova: sotto alle fasce ci si va di netto, invece di vederla scorrere
+    const chi = col.scrollTop > 0 ? col : G, dove = () => (chi === col ? col.scrollTop : G.scrollY), y = dove(), su = () => chi.scrollTo({ top: 0, behavior: 'instant' });
+    const box = (cambio = nasce('do-cambio' + (avanti ? '' : ' do-ind') + (feed.querySelector('.memorial') && !feed.querySelector('.ev') ? ' do-lutto' : h.querySelector('.kc-shake') ? ' do-guaio' : ''), 'div')); box.inert = true; box.style.setProperty('--dopo', dopo + 'ms');
+    if (!largo) box.style.cssText += ';left:' + f.r.left + 'px;top:' + f.r.top + 'px;width:' + f.r.width + 'px;height:' + f.r.height + 'px;--alza:' + Math.max(0, f.r.bottom - $('.player').getBoundingClientRect().top) + 'px';
+    if (avanti && y > 200 && !daSola()) su();
+    const porta = avanti ? f : posa(), tutto = []; if (!porta) { cambio = null; return; }
+    const foglio = (l) => { const t = nasce('do-t ' + l); t.innerHTML = '<b>' + n + '</b>'; return t; };
+    if (!avanti) tutto.push(fascia(f, 'tutta', H)); tutto.push(foglio('a'), foglio('b'), fascia(porta, 'a', H), fascia(porta, 'b', H)); box.append(...tutto); col.appendChild(box);
+    [...f.pezzi, ...porta.pezzi].forEach((z) => (z.dopo || []).forEach((c) => { c.scrollLeft = z.sl; }));
+    if (avanti) { feed.style.setProperty('--do-r', '270ms'); G.requestAnimationFrame(() => G.requestAnimationFrame(() => { if (box !== cambio) return; if (y > 200 && dove() > 0 && dove() < y) su(); stampa(box, h); if (dopo && $('.pb')) setTimeout(() => { if (box === cambio && attesa) sospendi(); }, 260); })); }
+    else risale();
+    partito = performance.now(); attesa = dopo; sospeso = false; cambioT = setTimeout(togli, avanti ? dopo + 430 : 318);
   });
+  // sotto a un cartellone (.pb) il cambio di canale si ferma col titolo ancora fuori registro: quando il cartellone se ne va, per tempo
+  // o perché qualcuno l'ha toccato, riparte da lì e la pagina nuova va in onda
+  const FERMO = 215; let sospeso = false;
+  const moti = () => [cambio, $('#phBody')].flatMap((e) => (e ? e.getAnimations({ subtree: true }) : [])).filter((a) => a.animationName);
+  const sospendi = safe(() => { if (!cambio || sospeso) return; sospeso = true; moti().forEach((a) => { if (a.playState === 'running') { a.pause(); a.currentTime = attesa + FERMO; } }); clearTimeout(cambioT); cambioT = setTimeout(riprendi, 3200); });
+  const riprendi = safe(() => { if (!cambio || !attesa) return; if (!sospeso) sospendi(); sospeso = false; attesa = 0; moti().forEach((a) => { if (a.playState === 'paused') a.play(); }); clearTimeout(cambioT); cambioT = setTimeout(togli, 430 - FERMO); });
 
-  // gli scoppi: dal punto dove li mette anim.js (sopra il testo) al bordo sinistro della riga, in fila, e via in fretta
-  const scoppi = safe((nuovi) => {
-    const s0 = nuovi[0], x = parseFloat(s0.style.left) + 11, y = parseFloat(s0.style.top);
-    if (y < 0 || y > G.innerHeight) { nuovi.forEach((s) => s.remove()); return; } // la riga è fuori dallo schermo: niente da far vedere
-    const sotto = D.elementFromPoint(Math.max(1, Math.min(G.innerWidth - 2, x)), Math.max(1, Math.min(G.innerHeight - 2, y))), riga = sotto && sotto.closest ? sotto.closest('.ev') : null; if (!riga) return;
-    const r = riga.getBoundingClientRect(), n = nuovi.length, stretto = r.left < 70; // poco margine: restano nel bordo, senza uscire dallo schermo
-    nuovi.forEach((s, k) => {
-      s.style.left = (stretto ? Math.max(3, r.left - 27 + rnd(-2, 4)) : r.left - 6 + rnd(-8, 6)) + 'px'; s.style.top = r.top + r.height * (0.1 + 0.8 * (k + rnd(0.1, 0.9)) / n) - 11 + 'px';
-      s.style.setProperty('--dx', (stretto ? rnd(-3, 3) : -rnd(10, 30)) + 'px'); s.style.setProperty('--dy', rnd(-22, 22) + 'px'); s.style.animationDelay = Math.round(k * 14) + 'ms'; s.classList.add('dm-bordo');
+  /* ---------- le righe ---------- */
+  const PEZZI = { kill: 3, death: 1, betray: 3, dono: 1, patto: 2, mentore: 1, regia: 1 };
+  const famiglia = (c) => (c.contains('ev-regia') ? 'regia' : c.contains('ev-mentor') ? 'mentore' : c.contains('fx-betray') ? 'betray' : c.contains('fx-death') ? 'death' : c.contains('lethal') ? 'kill' : c.contains('fx-sponsor') || c.contains('ev-dono') ? 'dono' : c.contains('fx-ally') || c.contains('fx-love') ? 'patto' : '');
+  const righe = safe(() => {
+    const feed = $('#phBody'), col = colonna(); if (!feed || !col || fermo()) return; const alto = col.getBoundingClientRect().top + (G.innerWidth < 1000 ? 0 : G.scrollY), fondo = G.innerHeight - 20;
+    feed.querySelectorAll(':scope > .ev.in, .memorial.rise .mem').forEach((r) => {
+      if (alto + giu(r, col)[1] > fondo) { r.classList.add('do-giu'); return; }
+      const k = r.classList.contains('ev') && famiglia(r.classList); if (!k || r.querySelector(':scope > .do-fx')) return;
+      r.classList.add('do-' + k); const fx = nasce('do-fx'); fx.innerHTML = '<i></i>'.repeat(PEZZI[k]); r.appendChild(fx); setTimeout(() => fx.remove(), 4200);
     });
   });
 
-  // le targhe dei luoghi: il numero che cambia
-  const targhe = safe((ms) => {
-    if (fermo()) return;
-    ms.forEach((m) => { const i = m.target.nodeType === 1 ? m.target : m.target.parentNode; if (!i || i.tagName !== 'I') return; const t = i.textContent; if (i.dataset.dmN != null && i.dataset.dmN !== t) rifai(i, 'dm-n'); i.dataset.dmN = t; });
+  /* ---------- i superstiti ---------- */
+  let ultimo = NaN;
+  const lastra = (n, cls) => { const v = $('.dr-conto > .dr-n'), c = copia(v); c.classList.add(cls); c.setAttribute('aria-hidden', 'true'); c.firstElementChild.textContent = n; c.style.left = v.offsetLeft + 'px'; c.style.top = v.offsetTop + 'px'; c.style.width = v.offsetWidth + 'px'; return c; };
+  const cade = (era) => {
+    const cadono = D.querySelectorAll('.do-piano'); if (cadono.length > 4) cadono[cadono.length - 1].remove();
+    const c = lastra(era, 'do-piano'); $('.dr-conto > .dr-n').after(c); setTimeout(() => c.remove(), 900); // la più vecchia resta davanti
+  };
+  // senza 3D il numero scorre da solo in un secondo: cade un piano solo, e se c'è un cartellone davanti aspetta che se ne vada
+  let scorre = 0, attende = null;
+  const piano = safe(() => {
+    const e = $('#aliveBig'), n = parseInt(e.textContent, 10), era = ultimo; ultimo = n; if (!(n < era) || fermo() || !inVista()) return;
+    e.getAnimations().forEach((a) => a.cancel()); if (!D.documentElement.classList.contains('senza-mondo')) { cade(era); return; }
+    const ora = performance.now(), segue = ora - scorre < 300; scorre = ora; if (segue) return; if ($('.pb')) { if (attende == null) attende = era; } else cade(era);
+  });
+  // si torna indietro: il piano caduto risale e si rimette al suo posto
+  function risale() { const n = parseInt($('#aliveBig').textContent, 10), era = ultimo; if (!(n > era)) return; const sotto = lastra(era, 'do-sotto'), c = lastra(n, 'do-piano'); c.classList.add('do-su'); $('.dr-conto > .dr-n').after(sotto, c); setTimeout(() => { sotto.remove(); c.remove(); }, 480); }
+
+  /* ---------- i comandi ---------- */
+  let premuto = 0;
+  const preme = safe((b) => { const ora = performance.now(); if (!b || fermo() || ora - premuto < 60) return; premuto = ora; rifai(b, 'do-preme'); });
+  const lancetta = safe(() => {
+    const b = $('#nextBtn'), p = $('#playBtn'), ms = +p.dataset.ms || 3800; if (!daSola() || b.disabled || fermo()) { b.classList.remove('do-conta'); return; }
+    b.style.setProperty('--do-ms', ms + 'ms'); rifai(b, 'do-conta'); if (partito && performance.now() - partito < 60) preme(b); scattaTra(ms - 140);
   });
 
   const via = safe(() => {
-    if (typeof MutationObserver === 'undefined') return;
-    const p = $('#bcPhase'); if (p) { new MutationObserver(fase).observe(p, { childList: true, characterData: true, subtree: true }); fase(); }
-    const pl = $('#playBtn'); if (pl) new MutationObserver(banda).observe(pl, { attributes: true, attributeFilter: ['aria-label', 'data-ms'] }); // ogni volta che il tempo riparte, riparte anche la banda
-    const b = $('#nextBtn'); if (b) b.addEventListener('click', scatto);
-    new MutationObserver((ms) => { const nuovi = []; ms.forEach((m) => m.addedNodes.forEach((x) => { if (x.nodeType === 1 && x.classList.contains('dom-burst')) nuovi.push(x); })); if (nuovi.length) scoppi(nuovi); }).observe(D.body, { childList: true });
-    // sul telefono il cassetto si apre al posto del testo: il contenuto entra con un taglio (solo all'apertura)
-    const lb = $('#liveBody'), sb = $('#sideBody'); let eraAperto = !!(lb && lb.classList.contains('lato-aperto')), apreT = 0;
-    if (lb && sb) new MutationObserver(safe(() => { const a = lb.classList.contains('lato-aperto'); if (a && !eraAperto && !fermo() && G.innerWidth < 1000) { rifai(sb, 'dm-apre'); clearTimeout(apreT); apreT = setTimeout(() => sb.classList.remove('dm-apre'), 420); } eraAperto = a; })).observe(lb, { attributes: true, attributeFilter: ['class'] });
-    const z = $('#zoneTag'); if (z) new MutationObserver(targhe).observe(z, { childList: true, characterData: true, subtree: true });
+    const guarda = (q, fn, o) => { const e = $(q); if (e) new MutationObserver(fn).observe(e, o); }, testo = { childList: true, characterData: true, subtree: true };
+    prima = numero(); ultimo = parseInt(($('#aliveBig') || {}).textContent, 10);
+    guarda('#bcPhase', fase, testo); guarda('#aliveBig', piano, testo); guarda('#phBody', (ms) => { if (ms.some((m) => m.target.id === 'phBody' && m.addedNodes.length)) righe(); }, { childList: true });
+    guarda('#playBtn', lancetta, { attributes: true, attributeFilter: ['aria-label', 'data-ms'] });
+    new MutationObserver((ms) => { if (ms.some((m) => [...m.removedNodes].some((x) => x.classList && x.classList.contains('pb')))) { riprendi(); if (attende != null) { const n = attende; attende = null; if (inVista() && !fermo() && n > ultimo) cade(n); } } }).observe(D.body, { childList: true });
+    D.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#v-diretta :is(#nextBtn, #prevBtn, #playBtn, .tph)'); if (!b) return; scatta(); if (b.matches('.pbtn')) preme(b); }, true);
+    D.addEventListener('keydown', (e) => { if (!inVista() || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || /input|textarea|select/i.test(e.target.tagName) || D.querySelector('dialog[open]')) return; scatta(); preme($(e.key === 'ArrowRight' ? '#nextBtn' : '#prevBtn')); }, true);
   });
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', via); else via();
 })(typeof window !== 'undefined' ? window : globalThis);

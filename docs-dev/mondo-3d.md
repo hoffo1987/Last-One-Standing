@@ -9,6 +9,10 @@ marchi. Niente loghi, caratteri, personaggi, motivi riconoscibili di Atlus, mai.
 
 **Un manifesto stampato in tre dimensioni.** Ogni fotogramma, fermato, deve reggere come illustrazione.
 
+- **Un colosso per luogo.** Ogni posto è dominato da **un corpo solo, gigantesco**, che sta dietro all'isola e si muove piano: un drago che
+  la avvolge, un astronauta che ci si aggrappa, un titano che esce da sotto la città. È lui che si ricorda; il resto gli fa da scala.
+- **Una cosa sola per zona, fuori misura**: un carrello della spesa alto come un palazzo, un libro grande come una casa. Mai una raccolta
+  di oggettini.
 - **Sei toni e basta**: nero, scuro, tinta, chiaro, carta, cielo. La tinta è quella dell'arena; tutto il resto è nero e
   carta. Niente colori fuori tavolozza (le uniche eccezioni sono le foto dei concorrenti e il filo del colore di squadra).
 - **Luce netta**: ogni faccia è in luce o in ombra; nelle luci radenti i due toni si mescolano a **retino**. Le ombre
@@ -74,7 +78,8 @@ fessura e unita da passerelle e scale (le mette il motore). Quando una zona chiu
 LOS_MONDO.arena('classico', {
   terra: 'chiaro/scuro', bordo: 'carta/tinta', fianco: 'scuro/nero', fianco2: 'tinta/scuro', // toni comuni: luce/ombra
   sentiero: 'nero', ponte: 'carta/scuro', segno: 'nero',      // tratteggio, passerelle, anello a terra delle piazze
-  cielo: { disco: [0.5, 0.2, 0.2], disegno: 'raggi' },        // sole o luna [x, y, raggio] (x: ±0.8, y: ±0.5; 0 = centro); disegno: raggi | fasce | righe | vuoto
+  cielo: { disco: [0.5, 0.2, 0.2], disegno: 'raggi' },        // sole o luna [x, y, raggio] (x: ±0.8, y: ±0.5; 0 = centro); disegno: raggi | fasce | righe | vuoto | lama | cerchi | sbarre | macchie | scacchi
+                                                              // con dipinto: null il cielo è solo grafico; piega regola gli ultimi cinque (vedi 10-inchiostro.js)
   sole: [0.62, 0.62, 0.34], luna: [-0.5, 0.62, 0.5],          // direzione della luce di giorno e di notte
   pose: { base: { o: [0, -0.4, 0], r: 84, az: 0.5, el: 0.5 } },
   zone: [ { alta: 1.2, terra: 'carta/tinta', piazza: [-0.6, 0.6, 3.4] }, … ], // nell'ordine delle zone del gioco
@@ -118,6 +123,11 @@ linea luce vento`. `linea: 0` toglie il bordo (dettagli piatti e piccoli), `luce
   `falda(w, d, h)` tetto · `cuneo(w, h, d)` · `sfera(r)` · `roccia(r)` · `tornito([[r, y]…], lati)` · `estrudi([[x, z]…], h)` ·
   `sagoma([[x, y]…], spessore)` disegno verticale · `tubo([[x, y, z]…], r)` (r anche a elenco) · `anello(r, sp)` · `arco(w, h, sp)` ·
   `scala(w, h, d, n)` · `facce([[[x, y, z]…]…])` poligoni a mano (antiorari visti da fuori).
+- Corpi: `arto([[x, y, z]…], raggi, { su, lati })` una membra che segue i punti (un raggio per punto, oppure `[largo, spesso, giro]`; raggio
+  quasi zero = punta) · `pelle([[[x, y, z]…]…], { aperta })` una pelle tesa su anelli di punti, per teste, busti, elmi ·
+  `fette([[y, rx, rz, cx, cz]…], n, { pieno, tono })` una figura tagliata in lastre staccate.
+- Stoffa viva: `S.telo({ nu, nv, forma(u, v, t, p), tono, rovescio, spessore })` → `{ mesh, aggiorna(t) }`, per sciarpe, mantelli, onde
+  (nelle arene `M.telo(A.L, …)`).
 - A terra: `macchia([[x, z]…])` · `chiazza(r)` · `nastro([[x, z]…], w)` · `corona(r1, r2, a0, a1)`.
 - Pronti: `pino(h)` `chioma(h)` `secco(h)` `palma(h)` `cespuglio(r)` `casa({ w, d, h })` `palazzo({ w, d, h, accese })` `torre(r, h, { merli })`
   `colonna(r, h, { rotta })` `traliccio(h)` `cassa(s)` `barile(r)` `tenda(w, h)` `lapide()` `lampione(h)` `bandiera(h)` `recinto(pts, { h, buchi })`
@@ -128,8 +138,8 @@ La base di ogni forma poggia a `y = 0`; `z` positivo è «davanti». Le pedine s
 
 ## 5. Regole di composizione
 
-1. **Si riconosce in un secondo, da lontano e in piccolo.** Ogni zona ha **un simbolo gigante** (il corno, la torre, la ruota
-   panoramica…) e poche cose attorno. Prima la sagoma, poi i dettagli.
+1. **Si riconosce in un secondo, da lontano e in piccolo.** Prima il colosso (la testa sopra l'isola, contro il disco del cielo), poi
+   **un oggetto gigante per zona**. Il colosso sta dietro (`-x -z`, la camera base guarda da `az` 0,62) e non passa mai davanti a una pedina.
 2. **Le pedine si vedono sempre.** Dall'inquadratura base, davanti alla piazza solo cose basse. Le cose alte dietro (`quinta`).
 3. **Dietro alto, davanti basso.** Le lastre lontane dalla camera salgono, quelle vicine scendono: il palco si apre.
 4. **Zone vicine, terreni diversi.** Alterna carta, nero, tinta, scuro: le lastre si devono distinguere a colpo d'occhio.

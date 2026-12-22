@@ -1,4 +1,4 @@
-// Rifà assets/anteprima.jpg, l'immagine che compare quando si condivide il link: l'isola del mondo 3D e una lastra col titolo.
+// Rifà assets/anteprima.jpg, l'immagine che compare quando si condivide il link: la scena della home e il titolo stampato su tre lastre.
 // Uso: node tools/mondo/anteprima.mjs <cartella node_modules con playwright-core> [--url=http://…] [--out=file.jpg]
 //      (senza --url apre il sito costruito in docs/: prima node tools/build.js, e dopo di nuovo)
 import fs from 'node:fs';
@@ -19,23 +19,21 @@ try {
   await p.waitForFunction(() => window.LOS_MONDO && LOS_MONDO.attivo && LOS_MONDO.qui, null, { timeout: 30000 });
   const u = await p.evaluate(async () => {
     const M = LOS_MONDO, L = M.costruisci('isola'), K = 2, W = 1200, H = 630, TINTA = '#1ff5b1', NERO = '#0a0a0c', CARTA = '#f7f5f0'; await new Promise((r) => setTimeout(r, 1500));
-    const foto = await M.ritratto({ luogo: 'isola', w: W * K, h: H * K, notte: 0, tinta: 162, punti: 11, posa: { ...L.pose.base, o: [-6.4, 7.6, 0], r: 24, az: 0.16, el: -0.13, fov: 34, asp: 1 } });
-    await Promise.all(['italic 900 120px Archivo', 'italic 800 30px Archivo'].map((f) => document.fonts.load(f, 'CHI RESTERÀ')));
+    const B = L.pose.base, foto = await M.ritratto({ luogo: 'isola', w: W * K, h: H * K, notte: 0, tinta: 162, punti: 11, posa: { ...B, r: B.r * 0.76, o: [B.o[0], B.o[1] + 0.6, B.o[2]], asp: 1, sx: 0.44, sy: 0 } });
+    await document.fonts.load('italic 900 120px Archivo', 'CHI RESTERÀ');
     const c = document.createElement('canvas'); c.width = W * K; c.height = H * K; const g = c.getContext('2d'); g.scale(K, K); g.drawImage(foto, 0, 0, W, H);
     const forma = (pts, col) => { g.fillStyle = col; g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q))); g.closePath(); g.fill(); };
-    // la lastra: il bordo spezzato della home, prima la lama nella tinta e poi il nero
-    forma([[0, 0], [728, 0], [674, 190], [714, 178], [560, 630], [0, 630]], TINTA);
-    forma([[0, 0], [684, 0], [622, 206], [664, 192], [512, 630], [0, 630]], NERO);
-    const testo = (t, x, y, px, stretch, peso) => { g.font = `italic ${peso || 900} ${px}px Archivo`; g.fontStretch = stretch; g.letterSpacing = (-0.03 * px).toFixed(1) + 'px'; g.textBaseline = 'alphabetic'; return [t, x, y]; };
+    const stile = (px, stretch, peso) => { g.font = `italic ${peso || 900} ${px}px Archivo`; g.fontStretch = stretch; g.letterSpacing = (-0.025 * px).toFixed(1) + 'px'; g.textBaseline = 'alphabetic'; };
+    // una parola per lastra, larga quanto deve: sotto la lastra di tinta fuori registro, sopra quella piena
+    const lastra = (t, x, y, w, h, giro, fondo, ink) => {
+      g.save(); g.translate(x, y); g.rotate(giro); const q = [[h * 0.16, 0], [w, 0], [w - h * 0.16, h], [0, h]];
+      forma(q.map(([a, b]) => [a + 13, b + 11]), fondo === NERO ? TINTA : NERO); forma(q, fondo);
+      stile(100, 'extra-condensed'); const m = g.measureText(t), alto = m.actualBoundingBoxAscent + 0, ky = (h * 0.72) / g.measureText('H').actualBoundingBoxAscent, kx = (w - h * 0.5) / m.width;
+      g.translate(h * 0.23, h * 0.86); g.scale(kx, ky); g.fillStyle = ink; g.fillText(t, 0, 0); g.restore(); return alto;
+    };
+    lastra('CHI', 50, 152, 250, 128, -0.06, CARTA, NERO); lastra('RESTERÀ', 70, 268, 560, 178, -0.06, NERO, CARTA); lastra('IN PIEDI?', 28, 438, 500, 128, -0.06, CARTA, NERO);
     const im = new Image(); im.src = LOS_ART.assets.logo; await im.decode().catch(() => {});
-    g.save(); g.translate(52, 58); g.rotate(-0.05); g.drawImage(im, 0, -6, 420, (420 * im.height) / im.width); g.restore();
-    // il titolo: due righe a scala, ombra piena nella tinta, inchiostro attorno
-    g.save(); g.translate(48, 512); g.rotate(-0.07); g.lineJoin = 'miter'; g.miterLimit = 3;
-    [['CHI RESTERÀ', 6, -128, 150], ['IN PIEDI?', 46, 0, 168]].forEach(([t, x, y, px]) => { testo(t, x, y, px, 'extra-condensed'); g.strokeStyle = NERO; g.lineWidth = 15; g.strokeText(t, x, y); g.strokeText(t, x + 7, y + 6.3); g.fillStyle = TINTA; for (let i = 7; i > 0; i--) g.fillText(t, x + i, y + i * 0.9); g.fillStyle = CARTA; g.fillText(t, x, y); });
-    g.restore();
-    // due targhe storte in fondo
-    const targa = (t, x, y, fondo, ink) => { testo(t, 0, 0, 27, 'condensed', 800); g.letterSpacing = '0px'; const w = g.measureText(t).width + 40; g.save(); g.translate(x, y); g.rotate(-0.035); forma([[9, 0], [w, 0], [w - 9, 42], [0, 42]], fondo); g.fillStyle = ink; g.fillText(t, 19, 31); g.restore(); return w; };
-    const w1 = targa('10 ARENE IN 3D', 52, 552, TINTA, NERO); targa('IL TUO CAST', 52 + w1 + 4, 552 - w1 * 0.035, CARTA, NERO);
+    g.save(); g.translate(34, 34); g.rotate(-0.06); forma([[14, 0], [352, 0], [338, 104], [0, 104]], NERO); g.drawImage(im, 26, 2, 300, (300 * im.height) / im.width); g.restore();
     const f = document.createElement('canvas'); f.width = W; f.height = H; const h = f.getContext('2d'); h.imageSmoothingQuality = 'high'; h.drawImage(c, 0, 0, W, H); return f.toDataURL('image/jpeg', 0.86);
   });
   const x = Buffer.from(u.split(',')[1], 'base64'); fs.writeFileSync(OUT, x); console.log(OUT, (x.length / 1024).toFixed(0) + ' KB');

@@ -14,7 +14,6 @@
   const root = doc.documentElement;
   const LOOK = () => G.LOS_LOOK || {}, FX = () => LOOK().fx || {};
   const reduced = () => !!((G.LOS_ANIM && G.LOS_ANIM.reduced) || root.hasAttribute('data-reduced-motion'));
-  const sfx = (n, o) => { try { const s = LOOK().sfx; if (s && s.play) s.play(n, o); } catch (e) { /* niente */ } };
   const h = (tag, cls, txt) => { const el = doc.createElement(tag); if (cls) el.className = cls; if (txt != null) el.textContent = txt; return el; };
   const safe = (fn) => { try { fn(); } catch (e) { /* solo decorazione */ } };
   const pick = (group, av) => { const f = LOOK().pickFor; return f && av ? f(group, av.dataset.g, av.dataset.k || av.title) : null; };
@@ -179,7 +178,6 @@
           const r = u.getBoundingClientRect();
           if (!all && (r.top > vh * 0.9 || r.bottom < 0) && (r.width || r.height)) return true;
           u.classList.add('es-in');
-          if (!all && u.dataset.es === 'podio') { sfx('cut'); sfx('stamp', { at: 520 }); }
           return false;
         });
         if (!left.length) stop();

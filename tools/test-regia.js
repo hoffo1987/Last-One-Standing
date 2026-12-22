@@ -48,7 +48,8 @@ const terra = (B, ph, dove) => { const A = B.M.qui.arena, giu = new Set(ph.snap.
     }
   });
   await test('dopo «I caduti» la camera scende subito dal cielo', async () => {
-    const [C, c] = cerca((s) => s.phases.findIndex((p, q) => p.kind === 'fallen' && (p.deaths || []).length && s.phases[q + 1])); const B = await diretta(C, c); assert.ok(B.M.qui.camera.p.o[1] > 8); B.P.fase(C, c + 1, { avanti: true }); await B.scorri(1300); assert.ok(B.M.qui.camera.p.o[1] < 8, 'camera a ' + B.M.qui.camera.p.o[1]);
+    const [C, c] = cerca((s) => s.phases.findIndex((p, q) => p.kind === 'fallen' && (p.deaths || []).length && s.phases[q + 1])); const B = await diretta(C, c); const L = B.M.qui, cielo = L.camera.p.o[1], terra0 = L.pose.base.o[1]; assert.ok(L.regia.alto && cielo > terra0 + 0.5, 'camera a ' + cielo); // ogni arena ha la sua quota di base
+    B.P.fase(C, c + 1, { avanti: true }); await B.scorri(1300); assert.equal(L.regia.alto, null); assert.ok(L.camera.p.o[1] < terra0 + (cielo - terra0) * 0.25, 'camera a ' + L.camera.p.o[1]);
   });
   await test('la partita finisce sul vincitore, coi coriandoli; tornando indietro spariscono', async () => {
     const u = S.phases.length - 1, B = await diretta(S, u - 1); B.P.fase(S, u, { avanti: true }); await B.scorri(16000); const R = B.M.qui.regia; assert.equal(R.festa.userData.quanta, 1); assert.ok(B.M.qui.camera.p.o[1] < 8); assert.equal(R.P.una(S.winners[0]).eT, 1);

@@ -40,7 +40,7 @@
     const d = S.def, F = [], carte = M.pedine(L, { alta: d.altaCarta || 6, crescono: false, nitida: 3 }), P = M.pedine(L, { alta: d.altaPedina || 2.4, crescono: false }); let chiave = '', festa = null;
     return {
       vincitori(l, o) {
-        o = o || {}; const g = d.gradini, k0 = l.map((t) => t.id + (t.img ? t.img.length : '')).join('|'); if (k0 === chiave && !o.ancora) return Promise.resolve(); chiave = k0; const chi = l.slice(0, g.length), senza = [];
+        o = o || {}; const g = d.gradini, k0 = l.map((t) => t.id + (t.img ? t.img.length : '')).join('|'); if (k0 === chiave && !o.ancora) return Promise.resolve(); chiave = k0; const chi = l.slice(0, g.length), senza = []; if (S.vivo.vincitori) S.vivo.vincitori(chi.length);
         F.forEach((f, i) => { if (i >= chi.length) f.visibile(false); });
         return Promise.all(chi.map((t, i) => { const f = F[i] || (F[i] = M.figura(L, { alta: (d.altaFigura || 9) * (i ? 0.84 : 1) })); f.gruppo.position.set(...g[i]); f.visibile(true); f.scopri(o.subito || M.ridotto ? 1 : 0); return f.metti(t).then((ok) => { if (chiave !== k0) return; if (!ok) { f.visibile(false); senza.push([t, g[i]]); return; } if (!o.subito) return M.anima({ ms: 900, ritardo: 160 + i * 140, ease: E.lin }, (k) => f.scopri(k)).fine; }); })).then(() => { if (chiave !== k0) return; carte.elenco(senza.map((x) => x[0])); senza.forEach((x) => carte.poni(x[0].id, x[1])); });
       },
@@ -58,7 +58,7 @@
     const disponi = () => { lista.forEach((x, i) => { const q = i - dove; let f = vive.get(x.id); if (Math.abs(q) > V + 0.6) { if (f) { f.libera(); vive.delete(x.id); } return; } if (!f) { f = M.figura(L, { alta: d.altaInsegna || 7 }); f.arriva = f.metti({ id: x.id, name: x.nome || '' }, x.url).then(() => { f.spento(!x.preso); }); vive.set(x.id, f); } const p = posto(q); f.gruppo.position.set(...p.p); f.gruppo.scale.setScalar(p.s * clamp(V + 0.6 - Math.abs(q), 0, 1)); f.gruppo.rotation.y = p.ry || 0; f.q = q; }); M.sporca(); };
     return {
       elenco(l) { lista = l.slice(); vive.forEach((f, id) => { if (!lista.some((x) => x.id === id)) { f.libera(); vive.delete(id); } }); dove = clamp(dove, 0, Math.max(0, lista.length - 1)); disponi(); lista.forEach((x) => { const f = vive.get(x.id); if (f && f.fogli[3].u.uMappa.value) f.spento(!x.preso); }); },
-      scegli(id, o) { const i = lista.findIndex((x) => x.id === id); if (i < 0) return; if (volo) volo.ferma(); const a = dove, lontano = Math.abs(i - a); if (o && o.subito) { dove = i; disponi(); return; } volo = M.anima({ ms: clamp(320 + lontano * 70, 320, 900), ease: E.out }, (k) => { dove = lerp(a, i, k); disponi(); }); if (S.vivo.scelto) S.vivo.scelto(!!lista[i].preso); },
+      scegli(id, o) { const i = lista.findIndex((x) => x.id === id); if (i < 0) return; if (volo) volo.ferma(); if (S.vivo.scelto) S.vivo.scelto(!!lista[i].preso); const a = dove, lontano = Math.abs(i - a); if (o && o.subito) { dove = i; disponi(); return; } volo = M.anima({ ms: clamp(320 + lontano * 70, 320, 900), ease: E.out }, (k) => { dove = lerp(a, i, k); disponi(); }); },
       // quando l'immagine di quello scelto (e di quelli accanto) è davvero sul piedistallo: serve a chi scatta una foto
       pronto() { return Promise.all([...vive.values()].map((f) => f.arriva)); },
       aggiorna(dt, t) { t0 = t; vive.forEach((f) => { if (Math.abs(f.q) < 0.5) f.gruppo.rotation.y = Math.sin(t0 * 0.9) * 0.34 * (1 - Math.abs(f.q) * 2); }); },

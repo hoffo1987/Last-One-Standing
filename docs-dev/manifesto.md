@@ -42,7 +42,8 @@ l'ultimo, quindi il numero davanti al nome conta. I `.js` accanto sono solo deco
 
 I fogli `*-moto` contengono soltanto regia: la posa finale è sempre quella del foglio che li precede.
 
-Le tavole sono disegni SVG scritti in codice, nella sola tinta dell'arena più nero e carta. `window.LOS_TAVOLE` (in `35-tavole.js`) tiene
+Le tavole sono stampe a tre lastre scritte in codice (SVG): nero, carta e la tinta dell'arena, che sta fuori registro di −7, +6. Il
+soggetto è uno solo, enorme, e riempie il foglio. `window.LOS_TAVOLE` (in `35-tavole.js`) tiene
 l'elenco delle famiglie; `src/atlas.js` lo chiede per primo e solo se una famiglia manca ripiega sull'illustrazione vettoriale di prima.
 Per aggiungerne una basta `LOS_TAVOLE.cieli({ famiglia: (k) => svg })` o `.cose({ tipo: (k) => svg })`.
 

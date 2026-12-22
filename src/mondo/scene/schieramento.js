@@ -1,110 +1,108 @@
-/* Scenario dei concorrenti: il palco dello schieramento, la sera prima del grande incontro.
- * Tre tribune spezzate ad arco (quote e pendenze diverse) per il cast; davanti a destra la pedana che sporge nel vuoto
- * con la carta gigante di chi è scelto; dietro l'anello spezzato del logo, il ponte luci, il tabellone, le casse. */
+/* Last One Standing — lo schieramento dei concorrenti (src/mondo/scene/schieramento.js).
+ * Il confronto all'americana: una parete con le tacche dell'altezza, tagliata dalla luce di una veneziana, e il cast in fila sui
+ * gradoni storti. Il colosso è l'OMBRA di chi è scelto: si è staccata dal muro, ci tiene appoggiata una mano aperta e con due dita
+ * regge per il filo la lampada da interrogatorio, dritta sulla carta grande. Quando cambia il prescelto la lampada sobbalza e
+ * l'ombra scatta in un'altra posa. */
 (function (G) {
   'use strict';
-  const M = G.LOS_MONDO; if (!M || !M.scenario) return;
-  const { sin, cos, PI, max, min, ceil, floor, round, sqrt, hypot, atan2 } = Math;
-  /* ---------- le tribune: centro della prima fila, giro, quota, posti per fila, pendenza ---------- */
-  const TRIB = [{ x: -5, z: -8.5, ry: 0.05, y: 0.5, m: 8, rz: 0 }, { x: -19.8, z: -3.2, ry: 0.66, y: 1.7, m: 5, rz: -0.04 }, { x: 9.6, z: -10, ry: -0.42, y: 2.6, m: 4, rz: 0.045 }];
-  const PASSO = 2.3, ALZ = 2.2, FONDO = 2.6, FILE = 6, PER_FILA = TRIB.reduce((s, t) => s + t.m, 0), PRIMO = [10, 1.5, 7];
-  const nelMondo = (t, x, y, z) => { const a = x * cos(t.rz) - y * sin(t.rz), b = x * sin(t.rz) + y * cos(t.rz); return [t.x + a * cos(t.ry) + z * sin(t.ry), t.y + b, t.z - a * sin(t.ry) + z * cos(t.ry)]; };
-  /* i posti: si riempiono prima le file basse e il centro di ogni tribuna (la centrale per prima), così con pochi concorrenti
-   * nessuno resta solo in piccionaia; da 1 a 3 scendono sul palco, accanto alla pedana. Sei file per 17: fino a 102 senza stringere le carte. */
-  const SEDI = []; TRIB.forEach((t, b) => { for (let f = 0; f < FILE; f++) for (let j = 0; j < t.m; j++) { const d = j - (t.m - 1) / 2; SEDI.push({ p: nelMondo(t, d * PASSO, f * ALZ + 0.22, -f * FONDO - 0.25), peso: f + (Math.abs(d) / t.m) * 0.9 + (b ? 0.3 : 0), o: f * 100 + b * 20 + j }); } });
-  const ORDINE = SEDI.slice().sort((a, b) => a.peso - b.peso || a.o - b.o), VICINI = [[2.6, 0.2, 3.4], [-0.8, 0.2, 5.6], [0.2, 0.2, 0.6]];
-  const posti = (n) => (n <= VICINI.length ? VICINI.slice(0, n) : ORDINE.slice(0, n).sort((a, b) => a.o - b.o).map((q) => q.p));
-  // uno spicchio d'anello disegnato in verticale: angoli da «mezzogiorno», in senso orario
-  const spicchio = (k, r1, r2, a0, a1, sp, o) => { const n = max(2, ceil((a1 - a0) / 0.15)), p = []; for (let i = 0; i <= n; i++) { const a = a0 + ((a1 - a0) * i) / n; p.push([sin(a) * r2, cos(a) * r2]); } for (let i = n; i >= 0; i--) { const a = a0 + ((a1 - a0) * i) / n; p.push([sin(a) * r1, cos(a) * r1]); } return k.sagoma(p, sp, o); };
-  // una trave a traliccio lungo x, lunga l
-  const trave = (k, l, h, o) => k.gruppo(o || {}, () => { const n = round(l / h / 1.1); for (const [y, z] of [[0, 0], [h, 0], [0, -h], [h, -h]]) k.tubo([[-l / 2, y, z], [l / 2, y, z]], 0.13, { t: 'nero', lati: 4 }); for (let i = 0; i < n; i++) { const a = -l / 2 + (l * i) / n, b = a + l / n; k.tubo([[a, i % 2 ? h : 0, 0], [b, i % 2 ? 0 : h, 0]], 0.08, { t: 'nero', lati: 3 }); k.tubo([[a, 0, i % 2 ? -h : 0], [b, 0, i % 2 ? 0 : -h]], 0.08, { t: 'nero', lati: 3 }); } });
-  // una cassa da concerto: scatola nera, bocca chiara, cono
-  const cassa = (k, w, h, o) => k.gruppo(o || {}, () => { k.box(w, h, w * 0.8, { t: 'scuro/nero' }); k.box(w * 0.86, h * 0.84, 0.1, { y: h * 0.08, z: w * 0.4, t: 'nero', linea: 0 }); const r = min(w, h) * 0.36; k.prisma(10, r, r * 0.5, 0.3, { rx: PI / 2, y: h / 2, z: w * 0.4 - 0.16, t: 'tinta/scuro' }); k.prisma(10, r * 0.4, r * 0.3, 0.16, { rx: PI / 2, y: h / 2, z: w * 0.4 + 0.1, t: 'carta/chiaro', luce: 0.6 }); });
-  // un faro appeso: guarda in basso e in avanti
-  const faro = (k, o) => k.gruppo(o, () => { k.tubo([[0, 0, 0], [0, -0.7, 0]], 0.07, { t: 'nero', lati: 4 }); k.gruppo({ y: -1.1, rx: 0.9 }, () => { k.prisma(8, 0.42, 0.62, 1.3, { rx: PI / 2, z: -0.5, t: 'nero' }); k.prisma(8, 0.5, 0.5, 0.08, { rx: PI / 2, z: 0.82, t: 'carta', linea: 0, luce: 1 }); }); });
+  const M = G.LOS_MONDO; if (!M || !M.T) return;
+  const { lerp, clamp, E } = M, BUIO = 'nero/nero', OCCHI = { az: 0.26, el: 0.13, r: 69, o: [0.6, 14.4, -3] };
+  const PRIMO = [-8.6, 0.35, 8.4], ALTA = 9.8, MURO = -16, FILE = 6, ALZA = 1.5, PASSO = 1.95, FRONTE = 2.6, SALE = 0.05;
+  // il bordo dei gradoni: una saetta in pianta, uguale per tutti ma ogni volta un po' più indietro; e tutta la gradinata sale verso destra
+  const SAETTA = [[-34, 0.5], [-3.5, 0.6], [4, 2.4], [14.5, -1.9], [24, 0.8], [40, -1.5]];
+  const zig = (x) => { for (let i = 1; i < SAETTA.length; i++) { const a = SAETTA[i - 1], b = SAETTA[i]; if (x <= b[0]) return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); } return 0; };
+  // un dito nel piano dello schermo: parte da p, gira di "c" a ogni falange; a: angolo di partenza (0 = verso sinistra, + = in giù)
+  const dito = (k, p, a, c, l, r, o) => { const q = [p]; let u = p; for (let j = 0; j < 3; j++) { u = [u[0] - Math.cos(a) * l * [1, 0.82, 0.66][j], u[1] - Math.sin(a) * l * [1, 0.82, 0.66][j], u[2] + (o.dz || 0)]; q.push(u); a += c; } k.arto(q, [r, r * 1.02, r * 0.86, r * 0.42], { t: o.t || BUIO, lati: 6, su: [0, 0, 1] }); };
+
+  /* ---------- i posti ----------
+   * File sfalsate dal gradone basso a quello alto; stanno tutte a destra della carta grande, misurando da dove guarda la camera. */
+  const CAM = [OCCHI.o[0] + Math.sin(OCCHI.az) * Math.cos(OCCHI.el) * OCCHI.r, OCCHI.o[2] + Math.cos(OCCHI.az) * Math.cos(OCCHI.el) * OCCHI.r], ca = Math.cos(OCCHI.az), sa = Math.sin(OCCHI.az);
+  const vista = (x, z) => { const dx = x - CAM[0], dz = z - CAM[1], f = -(dx * sa + dz * ca); return [(dx * ca - dz * sa) / f, f]; }; // [dove cade di lato, quanto è lontano]
+  const VP = vista(PRIMO[0], PRIMO[2]), libero = (x, z) => { const v = vista(x, z); return v[0] - VP[0] > (ALTA * 0.727 * 0.5 + 0.55) / VP[1] + 1.32 / v[1]; };
+  function posti(n) {
+    const quali = n <= 8 ? [2] : n <= 18 ? [0, 2] : n <= 36 ? [0, 2, 4] : n <= 48 ? [0, 1, 2, 4] : n <= 64 ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5], file = quali.length, out = []; let passo = 3.2;
+    for (let giro = 0; giro < 40; giro++, passo *= 0.965) { // si stringe solo se non ci stanno
+      const righe = []; let tot = 0;
+      for (let f = 0; f < file; f++) { const r = quali[f], l = []; for (let j = -30; j <= 30; j++) { const x = 3.4 + (j + (f % 2) * 0.5) * passo, z = FRONTE - r * PASSO + zig(x) - 1.15, v = vista(x, z)[0]; if (v > 0.322 || !libero(x, z)) continue; l.push([x, r * ALZA + 0.35 + x * SALE, z, Math.abs(v - 0.05)]); } righe.push(l); tot += l.length; }
+      if (tot < n && giro < 39) continue;
+      const quota = righe.map(() => 0); for (let i = 0, f = 0; i < n; f = (f + 1) % file) if (quota[f] < righe[f].length || tot < n) { quota[f]++; i++; }
+      righe.forEach((l, f) => { const s = l.slice().sort((a, b) => a[3] - b[3]).slice(0, quota[f]); while (s.length < quota[f]) s.push(l[s.length % l.length]); s.sort((a, b) => a[0] - b[0]); s.forEach((p) => out.push([p[0], p[1], p[2]])); });
+      break;
+    }
+    return out;
+  }
 
   M.scenario('schieramento', {
-    tinta: 43, sole: [0.3, 0.62, 0.7], luna: [-0.45, 0.6, 0.6], cielo: { disegno: 'fasce' }, ombra: { centro: [-2, 2, -6], raggio: 30 }, nebbia: [80, 190, 0, 5],
-    posti, primo: PRIMO, altaPrimo: 8, altaPedina: 2.6,
-    pose: { base: { o: [7.4, 6.2, 8.2], r: 21, az: 0.45, el: -0.04, fov: 30, asp: 1.2 }, tutti: { o: [-5.5, 7.5, -9], r: 70, az: 0.06, el: 0.4, fov: 30, asp: 1.6 } },
-    costruisci(k) {
-      const r = k.rnd;
-      /* il piano del palco: una lastra chiara spezzata, con le strisce diagonali da pista e la freccia verso la pedana */
-      const orlo = [[-33, 3], [-30, 9], [-21, 12.5], [-12, 10.5], [-4, 13], [3, 9.5], [7, 6], [17, 3.5], [24, -4], [27, -15], [21, -27], [6, -33], [-12, -34], [-27, -28], [-35, -14]];
-      k.gruppo({ y: -1.8 }, () => { k.estrudi(orlo, 1.8, { t: 'carta/tinta' }); k.estrudi(orlo.map((p) => [p[0] * 0.97, p[1] * 0.97 - 0.4]), 1.4, { y: -1.4, t: 'nero' }); orlo.forEach((p, i) => { const h = r.tra(5, 13); k.prisma(5, 0, r.tra(5, 9), h, { x: p[0] * 0.66, z: p[1] * 0.66, y: -h - 1.3, ry: i, t: 'scuro/nero' }); }); });
-      k.oggetto({}, () => {
-        for (let i = 0; i < 3; i++) { const x = -37 + i * 3.1; k.macchia([[x, 12], [x + 1.5, 12], [x + 9.5, 0.4], [x + 8, 0.4]], { t: i === 1 ? 'tinta' : 'nero' }); }
-        k.macchia([[-12, 5.4], [-9.6, -2.6], [4.5, 1.2], [5.2, -0.8], [9.4, 3.4], [3.4, 6.8], [4, 4.6]], { t: 'tinta', alta: 0.09 }); k.macchia([[-11.2, 4.8], [-9.2, -1.8], [-6.6, -1.1], [-8.6, 5.3]], { t: 'nero', alta: 0.13 });
+    tinta: 43, nebbia: [90, 200, 0, 0], sole: [-0.52, 0.5, 0.69], luna: [-0.52, 0.5, 0.69], ombra: { centro: [0, 8, -3], raggio: 30 }, linea: 2,
+    cielo: { disegno: 'vuoto' },
+    pose: { base: { o: OCCHI.o, r: OCCHI.r, az: OCCHI.az, el: OCCHI.el, fov: 30, roll: 0, asp: 1.3 }, tutti: { o: [1, 14, -3], r: 76, az: 0.1, el: 0.26, fov: 30, asp: 1.35 } },
+    primo: PRIMO, altaPrimo: ALTA, altaPedina: 3.3, posti,
+    costruisci(k, S) {
+      // LA PARETE — nera; dentro, la finestra di luce: un campo di tinta e le lame della veneziana
+      k.gruppo({ z: MURO, rit: 0.1 }, () => {
+        k.box(260, 90, 1, { y: -8, z: -0.6, t: 'nero/nero', linea: 0 });
+        k.sagoma([[-22.4, -2], [44, -2], [48, 48], [-17.4, 33]], 0.1, { z: 0.02, t: 'tinta/tinta', linea: 0 });
+        for (let i = 0; i < 12; i++) { const h = 1.25 + (i % 3) * 0.35, a = 3 + i * 4.7, m = (x) => a - (x + 21) * 0.24, sx = -21.8 + clamp(a, 0, 33) * 0.13; k.sagoma([[sx, m(sx)], [46, m(46) - h * 0.8], [46, m(46) + h * 0.9], [sx + 0.3, m(sx) + h]], 0.1, { z: 0.1, t: 'carta/carta', linea: 0 }); }
+        k.sagoma([[-60, -8], [20, -8], [20, 5], [-14, 6.6], [-60, 9]], 0.1, { z: 0.22, t: 'nero/nero', linea: 0 });
       });
-      /* le tre tribune: gradoni neri, piani chiari, un filo di luce sotto ogni fila, i fianchi sbrecciati */
-      TRIB.forEach((t, b) => k.oggetto({ x: t.x, y: t.y, z: t.z, ry: t.ry, rz: t.rz, rit: 0.2 + b * 0.12 }, () => {
-        const W = t.m * PASSO + 1.5;
-        for (let f = 0; f < FILE; f++) { const a = r.tra(0.1, b === 2 ? 1 : 2.4), c = r.tra(0.1, b === 1 ? 1 : 2.4), w = W + a + c, x = (c - a) / 2, y = f * ALZ, z = -f * FONDO;
-          k.box(w, y + t.y + 4, FONDO, { x, y: -t.y - 4, z, t: 'nero' }); k.box(w + 0.24, 0.22, FONDO + 0.14, { x, y, z, t: f % 2 ? 'tinta/scuro' : 'chiaro/tinta' });
-          k.box(w - 0.4, 0.1, 0.06, { x, y: y - 0.42, z: z + FONDO / 2 + 0.04, t: 'carta', linea: 0, luce: 1 }); }
-        for (let i = 0; i < 5; i++) k.sagoma([[0, 0], [0.7, 0], [1.6, 1.25], [0.9, 1.25]], 0.05, { x: -W / 2 + 0.6 + (i * (W - 2.4)) / 4, y: -t.y, z: FONDO / 2 + 0.04, sy: (t.y - 0.1) / 1.25, t: 'tinta', linea: 0 });
-        [[-W / 2 - 1.2, 6.4], [W / 2 + 1.2, 4.6]].forEach(([x, h], i) => k.gruppo({ x, z: -FILE * FONDO + 1.2 }, () => { const H = FILE * ALZ + h; k.tubo([[0, -t.y, 0], [0, H, 0]], 0.13, { t: 'nero', lati: 4 }); k.sagoma([[0, H], [3.4, H - 0.7], [0.9, H - 1.4], [3, H - 2.4], [0, H - 2.6]], 0.05, { t: (b + i) % 2 ? 'carta/chiaro' : 'tinta/scuro', vento: 1.3 }); }));
-      }));
-      /* la pedana che sporge nel vuoto: esagono di carta su mensole nere */
-      k.oggetto({ x: PRIMO[0], z: PRIMO[2], ry: 0.3, rit: 0.5 }, () => {
-        k.prisma(6, 6.2, 5.4, 0.7, { t: 'nero' }); k.prisma(6, 5.2, 5.2, 0.2, { y: 0.7, t: 'tinta/scuro' });
-        
-        for (const a of [0.5, 1.4, 2.2]) k.gruppo({ ry: a }, () => k.sagoma([[0, 0], [0, -4.6], [5.4, 0]], 0.5, { ry: PI / 2, t: 'scuro/nero' }));
-      });
-      /* l'anello spezzato del logo, gigante, piantato dietro: carta con l'ombra nera fuori registro */
-      k.oggetto({ x: -7, y: 9.8, z: -28, s: 0.92, rit: 0.75 }, () => {
-        for (let i = 0; i < 4; i++) spicchio(k, 11.2, 16.4, (i * PI) / 2, ((i + 1) * PI) / 2 + 0.01, 0.5, { z: -1.4, t: 'nero', linea: 0 });
-        for (let i = 0; i < 15; i++) { const a = (i / 15) * PI * 2 + 0.2, l = i % 2 ? r.tra(4, 6) : r.tra(7.5, 11); k.sagoma([[-1.9, 16], [1.9, 16], [r.tra(-0.8, 0.8), 16 + l]], 0.4, { rz: -a, z: -1.4, t: 'nero', linea: 0 }); }
-        const S = [[-2.86, -2.2], [-2.06, -1.22], [-0.36, 0.5], [0.64, 1.34], [1.46, 2.26], [2.4, 3.0]];
-        S.forEach(([a, b], i) => { spicchio(k, 12.2, 15.2, a, b, 1.5, { t: 'carta/chiaro', linea: 1.4 }); if (i % 2) spicchio(k, 16, 16.5, a + 0.1, b - 0.1, 0.4, { z: -0.6, t: 'tinta/scuro' }); });
-        k.gruppo({ x: -3.4, y: 2.6, z: 1.5, rz: 0.26, ry: 0.3 }, () => spicchio(k, 12.2, 15.2, -1.1, -0.48, 1.5, { t: 'carta/chiaro', linea: 1.4 })); // il pezzo che si stacca
-        for (let i = 0; i < 9; i++) { const a = -1.25 + r.tra(0, 0.9), q = r.tra(16.5, 22); k.prisma(3, r.tra(0.3, 0.9), 0, r.tra(0.8, 2.2), { x: sin(a) * q, y: cos(a) * q, z: r.tra(-1, 2), rz: r.tra(0, 6), rx: r.tra(0, 3), t: i % 3 ? 'carta/chiaro' : 'nero' }); }
-        for (let i = 0; i < 26; i++) { const a = (i / 26) * PI * 2; if (S.some(([p, q]) => { const e = a > PI ? a - PI * 2 : a; return e > p + 0.08 && e < q - 0.08; })) k.box(0.34, 0.34, 0.1, { x: sin(a) * 13.7, y: cos(a) * 13.7, z: 0.76, rz: -a, t: 'nero', linea: 0, luce: 1 }); }
-      });
-      /* il ponte luci: due torri a traliccio, la trave, i fari; a destra, appeso storto, il tabellone */
-      k.traliccio(24, { x: -29, z: -19, w: 1.5 }); k.traliccio(26, { x: 22, z: -22, w: 1.5 }); trave(k, 53, 1.5, { x: -3.5, y: 22.5, z: -19.6, rz: 0.035 });
-      k.oggetto({ x: -3.5, y: 22.5, z: -20.4, rz: 0.035, rit: 0.9 }, () => { [-21, -17, -13, -4, 0, 4, 13, 17].forEach((x, i) => faro(k, { x, ry: ((i % 3) - 1) * 0.5 })); });
-      k.oggetto({ x: 15.5, y: 14.6, z: -17.6, ry: -0.36, rz: 0.07, rit: 0.85 }, () => {
-        k.box(10.6, 5.4, 0.9, { t: 'nero' }); k.box(9.8, 4.6, 0.1, { y: 0.4, z: 0.46, t: 'carta/chiaro', linea: 0, luce: 1 }); for (let i = 0; i < 2; i++) k.box(9.8, 0.12, 0.06, { y: 0.75 + i * 0.34, z: 0.54, t: 'nero', linea: 0 });
-        k.tubo([[-4, 5.4, 0], [-4.4, 8.6, -1.6]], 0.1, { t: 'nero', lati: 3 }); k.tubo([[4, 5.4, 0], [3.4, 7.6, -1.6]], 0.1, { t: 'nero', lati: 3 });
-      });
-      k.oggetto({ x: -14, z: -17.5, rit: 0.7 }, () => { k.tronco(2.6, 2.6, 1.7, 1.7, 12.4, { t: 'nero' }); k.box(2.4, 0.3, 2.4, { y: 12.4, t: 'tinta/scuro' }); }); // il pilone del faro di sinistra
-      /* le casse enormi: due pile a terra, storte */
-      k.oggetto({ x: -29.5, z: -10, ry: 0.9, rit: 0.6 }, () => { cassa(k, 5, 4.4, {}); cassa(k, 4.6, 4, { y: 4.4, ry: 0.1 }); cassa(k, 4.2, 3.4, { y: 8.4, ry: -0.08, rz: 0.03 }); });
-      k.oggetto({ x: 21.5, z: -11, ry: -0.75, rit: 0.6 }, () => { cassa(k, 5.4, 4.8, {}); cassa(k, 5, 4.2, { y: 4.8, ry: -0.12 }); cassa(k, 4.4, 3.6, { y: 9, ry: 0.06, rz: -0.04 }); cassa(k, 3.2, 2.6, { y: 12.6, ry: 0.2 }); k.box(2.2, 0.3, 2.2, { y: 15.2, t: 'tinta/scuro' }); });
-      /* cavi e bandierine */
-      k.oggetto({ rit: 0.95 }, () => {
-        const cavo = (a, b, giu, rr) => { const p = []; for (let i = 0; i <= 8; i++) { const q = i / 8; p.push([a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q - sin(q * PI) * giu, a[2] + (b[2] - a[2]) * q]); } k.tubo(p, rr || 0.09, { t: 'nero', lati: 3, linea: 0.6 }); return p; };
-        cavo([-29, 23.5, -19], [-29.5, 11.6, -10], 3); cavo([22, 25.5, -22], [21.5, 15, -11], 3);
-        for (const [da, a2, giu] of [[[-29, 21, -18.5], [-12, 22.4, -27.5], 4]]) { const fest = cavo(da, a2, giu, 0.06); for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { const q = j / 2, a = fest[i], b = fest[i + 1], c = i * 2 + j; k.sagoma([[-0.75, 0], [0.75, 0], [0, -1.9]], 0.04, { x: a[0] + (b[0] - a[0]) * q, y: a[1] + (b[1] - a[1]) * q, z: a[2] + (b[2] - a[2]) * q, t: c % 3 === 0 ? 'carta' : c % 3 === 1 ? 'tinta/scuro' : 'nero', vento: 1.2, linea: 0.8 }); } }
-        // davanti, bassi: le spie di palco e i cavi a terra
-        [[-20, 9.6, 2.6], [-14.5, 8.2, 2.9], [-2.5, 10.4, 3.3]].forEach(([x, z, ry]) => k.gruppo({ x, z, ry }, () => { k.cuneo(2.4, 1.3, 1.7, { t: 'nero' }); k.box(1.9, 0.08, 1.2, { y: 0.66, rx: -0.65, z: 0.06, t: 'tinta/scuro', linea: 0 }); }));
-        k.tubo([[-20, 0.1, 9], [-17, 0.1, 6.5], [-18, 0.1, 4], [-22, 0.1, 2.5], [-27, 0.1, 3.6]], 0.1, { t: 'nero', lati: 3 }); k.tubo([[-2.5, 0.1, 10], [-1, 0.1, 7.4], [-4, 0.1, 6], [-13, 0.1, 7.4], [-14.5, 0.1, 8]], 0.1, { t: 'nero', lati: 3 });
-      });
-      
+      // IL METRO — un righello nero alto come la parete, tacche e numeri giganti
+      k.gruppo({ z: MURO + 0.3 }, () => { for (let i = 0; i <= 34; i++) { const g = i % 5 === 0; k.box(g ? 5 : 1.5, g ? 0.42 : 0.2, 0.1, { x: g ? -24.2 : -22.8, y: i, t: 'carta/carta', linea: 0 }); if (g && i) k.box(64, 0.13, 0.1, { x: 10.2, y: i + 0.1, t: 'nero/nero', linea: 0 }); } });
+      // I GRADONI — sei blocchi neri a saetta, con la testata tagliata storta; il filo bianco uno sì e uno no, ai piedi delle file
+      for (let i = FILE - 1; i >= 0; i--) { const z0 = FRONTE - i * PASSO, y = i * ALZA + 0.35, x0 = -4.6 - i * 1.15 - (i % 2) * 1.5, bordo = [[x0, zig(x0) + z0]].concat(SAETTA.filter((p) => p[0] > x0 + 1).map(([x, z]) => [x, z + z0]));
+        k.oggetto({ rz: Math.atan(SALE), rit: 0.2 + i * 0.1 }, () => { k.estrudi([...bordo, [40, MURO + 1], [x0 - 3, MURO + 1]], y, { t: 'nero/nero' });
+          if (i % 2 === 0) k.gruppo({ y: y - 0.32 + i * 0.02 }, () => k.estrudi([...bordo.map(([x, z]) => [x, z + 0.14]), ...bordo.slice().reverse().map(([x, z]) => [x, z - 0.2])], 0.4 - i * 0.03, { t: 'carta/carta', linea: 0 })); }); }
+      // IL PAVIMENTO — nero, con le lame di luce che arrivano fino alla carta e la pozza della lampada
+      k.box(120, 1, 70, { y: -1, z: 18, t: 'nero/nero', linea: 0 });
+      k.chiazza(1, { x: PRIMO[0], z: PRIMO[2], y: 0.05, sx: 7.4, sz: 3.6, lati: 13, t: 'carta/carta' });
+      for (let i = 0; i < 4; i++) k.macchia([[4 + i * 5.4, 5.4 + i * 0.6], [6.2 + i * 5.4, 5.2 + i * 0.6], [1 + i * 7, 24], [-3 + i * 7, 24]], { t: 'tinta/tinta', alta: 0.03 });
     },
     vivo(S) {
-      const fascio = S.fascio({ da: [PRIMO[0] + 12, 38, PRIMO[2] - 3], a: PRIMO, r1: 0.7, r2: 5.6, forza: 1 });
-      // due teste mobili sulle torri: spazzano lente le tribune
-      const testa = (x, y, z) => { const m = S.mobile({ x, y, z }, (k) => { k.box(1.6, 0.5, 1.6, { y: -0.5, t: 'nero' }); k.prisma(8, 0.6, 0.85, 1.9, { rx: PI / 2, z: -0.7, t: 'scuro/nero' }); k.prisma(8, 0.72, 0.72, 0.1, { rx: PI / 2, z: 1.2, t: 'carta', linea: 0, luce: 1 }); }); m.rotation.order = 'YXZ'; return { m, f: S.fascio({ da: [x, y, z], a: [0, 0, 0], r1: 0.5, r2: 5.5, tono: 'carta', forza: 0.55, dietro: 0 }) }; };
-      const A = testa(-14, 13.4, -17.5), B = testa(21.4, 16.2, -11.2);
-      const punta = (h, x, y, z) => { const p = h.m.position, dx = x - p.x, dy = y - p.y, dz = z - p.z; h.m.rotation.y = atan2(dx, dz); h.m.rotation.x = atan2(-dy, hypot(dx, dz)); h.f.a.set(x, y, z); };
-      S.scritta('IL CAST', { x: 15.3, y: 17.5, z: -16.7, ry: -0.36, rz: 0.07, alta: 1.9, tono: 'nero' });
-      const lumi = S.polvere({ tipo: 'lucciole', n: 110, area: [60, 26, 34], centro: [-4, 14, -10], vel: [0.25, 0.4, 0.1], grande: 0.26, toni: ['carta', 'chiaro', 'carta'], quanta: 0 });
-      // il piatto della pedana gira piano sotto la carta: esagono di carta, anello nero, tacche e luci sul bordo
-      const piatto = S.mobile({ x: PRIMO[0], y: 0.9, z: PRIMO[2] }, (k) => { k.prisma(6, 5.1, 4.8, 0.62, { t: 'carta/tinta' }); k.corona(3.5, 3.9, 0, PI * 2, { y: 0.58, t: 'nero' }); k.corona(4.25, 4.45, 0.4, 2.6, { y: 0.58, t: 'tinta' }); k.corona(4.25, 4.45, 3.5, 5.7, { y: 0.58, t: 'nero' });
-        for (let i = 0; i < 6; i++) k.gruppo({ ry: (i / 6) * PI * 2 + PI / 6 }, () => { k.box(1.5, 0.12, 0.08, { y: 0.26, z: 4.3, t: 'carta', linea: 0, luce: 1 }); k.sagoma([[-0.5, 0], [0.5, 0], [0, 0.9]], 0.3, { y: 0.62, z: 3.2, rx: -PI / 2, t: i % 2 ? 'nero' : 'tinta/scuro', linea: 0 }); }); });
-      // l'aureola: le schegge dell'anello spezzato orbitano dietro la carta, in piedi, girate verso chi guarda
-      const AZ = 0.45, aureola = S.mobile({ x: PRIMO[0] - sin(AZ) * 3.4, y: PRIMO[1] + 4.6, z: PRIMO[2] - cos(AZ) * 3.4 }, (k) => {
-        [[0.15, 1.2], [1.5, 2.25], [2.6, 3.9], [4.25, 4.7], [5, 6.05]].forEach(([a, b], i) => { spicchio(k, 6.2, 7.6, a, b, 0.5, { t: 'carta/chiaro', linea: 1.3 }); spicchio(k, 6.5, 7.9, a + 0.06, b + 0.06, 0.3, { z: -0.5, t: 'nero', linea: 0 }); if (i % 2) spicchio(k, 8.2, 8.5, a + 0.1, b - 0.1, 0.3, { z: -0.2, t: 'tinta/scuro' }); });
-        for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, q = 8.6 + (i % 3) * 0.8; k.prisma(3, 0.5, 0, 1.3, { x: sin(a) * q, y: cos(a) * q, rz: -a + (i % 2 ? 0.6 : -0.4), t: i % 3 ? 'carta/chiaro' : 'nero' }); } });
-      aureola.rotation.order = 'YXZ'; aureola.rotation.y = AZ; aureola.rotation.x = -0.08;
-      const cori = S.polvere({ tipo: 'coriandoli', seme: 'pedana', n: 70, area: [15, 15, 15], centro: [PRIMO[0], 8, PRIMO[2]], vel: [0.15, -0.55, 0.1], vento: 0.6, grande: 0.3, toni: ['carta', 'tinta', 'nero', 'chiaro'] });
-      let forza = 1, notte = 0, c = 1;
+      for (let i = 1; i <= 6; i++) S.scritta(String(i), { x: -27.2, y: i * 5 + 0.2, z: MURO + 0.5, alta: 6.2, tono: i % 2 ? 'carta' : 'tinta', larga: 'condensed' });
+      // l'ombra è nera piena, col contorno di tinta: sparisce sulla luce, si legge sul buio
+      const ombra = (o, fn) => { const m = S.mobile(Object.assign({ bordo: 2.6 }, o), fn); m.userData.bordo.material.uniforms.uTonoB.value = M.TONI.tinta; return m; };
+      // LA MANO SUL MURO — aperta, col braccio che ci si appoggia sopra
+      ombra({}, (k) => { k.arto([[11.5, 17.6, -11.4], [18.6, 13.8, -9.6], [17.9, 20.2, -13.4]], [[3, 2.8], [2.2, 2.1], [1.45, 1.2]], { t: BUIO, lati: 8 });
+        k.gruppo({ x: 17.8, y: 22, z: -14.5, rz: -0.06 }, () => { k.arto([[0, -2.4, 0.3], [0, 0, 0.1], [0, 2.1, 0]], [[1.3, 0.8], [2, 0.9], [2.1, 0.6]], { t: BUIO, su: [0, 0, 1], lati: 8 });
+          [[-1.6, 1.8, 2.02, 1.9], [-0.55, 2.2, 1.7, 2.25], [0.6, 2.1, 1.42, 2.1], [1.6, 1.5, 1.08, 1.7]].forEach(([x, y, a, l]) => dito(k, [x, y - 0.4, 0], a - Math.PI, 0.03, l, 0.66, {}));
+          k.prisma(8, 1.66, 1.74, 1, { y: -2.2, z: 0.4, rx: -0.42, t: 'carta/carta' });
+          dito(k, [-0.9, -0.9, 0.2], -0.35, -0.2, 2, 0.74, {}); }); });
+      // IL CORPO — cappotto a spalle larghe, piegato verso la carta; bavero alzato, camicia e cravatta
+      const N = 18, giro = (rx, rz, y, on) => Array.from({ length: N }, (_, i) => { const a = (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return [s * rx, y + (on ? on(s, c) : 0), c * rz]; });
+      const corpo = ombra({ x: 13, y: 2, z: -12 }, (k) => { k.gruppo({ x: -13, y: -2, z: 12 }, () => {
+        k.arto([[15, -2, -13.2], [13.6, 6, -13.2], [11, 12, -12.4], [8.6, 16.6, -10.7], [6.4, 19.6, -9.4]], [[8, 2.4], [7, 2.6], [6.6, 3.1], [6.7, 3.4], [2.5, 2.2]], { t: BUIO, lati: 10, su: [0, 0, 1] });
+        k.gruppo({ x: 6.2, y: 18.6, z: -9, rz: 0.36, ry: -0.5 }, () => k.pelle([giro(2.7, 2.5, -1.4), giro(3.5, 3.2, 1.4, (s, c) => -c * 1.7), giro(3.1, 2.8, 1.3, (s, c) => -c * 1.7), giro(2.3, 2.1, -1.2)], { t: BUIO }));
+        k.gruppo({ x: 6.5, y: 15.6, z: -6.3, rz: 0.4, rx: 0.2, ry: -0.12 }, () => { k.sagoma([[-1.8, 2.7], [1.8, 2.7], [0.1, -3]], 0.3, { t: 'carta/carta', linea: 0 }); k.sagoma([[-0.5, 2.6], [0.5, 2.6], [0.28, 1.7], [0.55, -1.4], [0.06, -2.7], [-0.45, -1.4], [-0.28, 1.7]], 0.3, { z: 0.14, t: 'nero/nero', linea: 0 }); }); }); });
+      // LA TESTA — profilo tagliato con l'accetta, tesa larga; una lama di luce le scopre soltanto gli occhi
+      const testa = ombra({ x: 4.2 - 13, y: 20.4 - 2, z: -7.6 + 12, dove: corpo }, (k) => {
+        const an = (y, w, f, g, b) => [[0, f], [w * 0.3, g], [w * 0.74, g - 0.55], [w, 0.2], [w * 0.86, -1.5], [w * 0.42, b], [-w * 0.42, b], [-w * 0.86, -1.5], [-w, 0.2], [-w * 0.74, g - 0.55], [-w * 0.3, g]].map(([x, z]) => [x, y, z]);
+        k.arto([[0.6, -2.6, -2], [0, 1.4, -0.8]], [1.9, 1.6], { t: BUIO, lati: 8 });
+        k.pelle([an(-0.2, 1, 2.3, 2.2, -0.2), an(0.5, 1.5, 3.1, 2.7, -1.2), an(1.2, 1.9, 2.4, 2.3, -2), an(1.55, 2, 3, 2.4, -2.2), an(1.85, 2.05, 2.7, 2.35, -2.3), an(2.1, 2.15, 4.9, 2.4, -2.4), an(3.6, 2.35, 3.05, 2.2, -2.6), an(4.05, 2.45, 3.4, 2.95, -2.7), an(5.6, 2.4, 2.6, 2.4, -2.6)], { t: BUIO });
+        k.pelle([an(2.75, 2.29, 4.2, 2.42, -2.52), an(3.62, 2.4, 3.14, 2.32, -2.66)], { t: 'carta/carta', linea: 0, luce: 1 });
+        k.arto([[0, 4.3, 2.7], [0, 3.3, 3.2], [0, 2.3, 4.2]], [[0.42, 0.5], [0.34, 0.5], [0.4, 0.5]], { t: BUIO, su: [0, 0, 1], lati: 6 });
+        for (const s of [-1, 1]) k.sagoma([[s * 0.34, 2.98], [s * 0.7, 2.86], [s * 1.5, 3.3], [s * 1.62, 3.62], [s * 0.34, 3.2]], 0.5, { z: 2.24, ry: s * 0.32, t: 'nero/nero', linea: 0 });
+        k.gruppo({ y: 4.9, rx: -0.06 }, () => { const o = (s, c) => s * s * 1.1 - Math.max(0, c) * 0.7; k.pelle([giro(2.4, 2.7, 0.2), giro(4.7, 5.5, 0.1, o), giro(4.6, 5.4, -0.2, o), giro(2.4, 2.7, -0.2)], { t: BUIO });
+          k.pelle([giro(2.75, 3.05, 0), giro(2.7, 3, 1.1)], { t: 'tinta/tinta', linea: 0.6 }); k.pelle([giro(2.7, 3, 1.05), giro(2.5, 2.9, 2.6), giro(1.9, 2.6, 3.7).map(([x, y, z]) => [x * (z > 0 ? 0.72 : 1), y + (z < 0 ? 0.35 : -0.1), z]), giro(0.5, 1.7, 3.1)], { t: BUIO }); });
+      });
+      // IL BRACCIO — regge il filo con due dita
+      const braccio = ombra({ x: 4 - 13, y: 15.6 - 2, z: -8 + 12, dove: corpo }, (k) => { k.arto([[1.4, 0.4, -0.6], [-5.4, -2, 6], [-6.8, 4.9, 12.4]], [[3, 2.8], [2.3, 2.1], [1.3, 1.2]], { t: BUIO, lati: 8 });
+        k.gruppo({ x: -7, y: 6, z: 12.8, s: 0.86, rz: 0.1 }, () => { k.arto([[0.8, -1.2, 0], [-1, 0.2, 0], [-3.2, 0.3, 0]], [[0.9, 1.2], [1.3, 1.7], [1.05, 1.7]], { t: BUIO, lati: 8, su: [0, 1, 0] });
+          [[0.55, 0.5, 0.62, 1], [0.12, 0.34, 0.2, 1.08], [-0.3, 0.22, -0.4, 1.02], [-0.72, 0.12, -1, 0.84]].forEach(([a, c, z, l], i) => dito(k, [-3, 0.3 + i * 0.12, z * 1.2], a, c, 2 * l, 0.52, {}));
+          k.arto([[-0.8, -0.8, 0.9], [-2.3, -2.3, 1], [-4, -2.9, 0.9], [-5, -3.1, 0.7]], [0.72, 0.62, 0.5, 0.2], { t: BUIO, lati: 6 }); });
+        k.arto([[-6.72, 4.5, 12.1], [-6.92, 5.3, 12.6]], [1.52, 1.6], { t: 'carta/carta', lati: 8 }); });
+      // LA LAMPADA — appesa alle dita
+      const filo = 4.6, lampada = S.mobile({ x: -7 - 4.55, y: 6 - 3, z: 12.8 + 0.6, dove: braccio, bordo: 2.4 }, (k) => { k.tubo([[0, 0.3, 0], [0, -filo, 0]], 0.12, { t: 'carta/carta', lati: 4 });
+        k.gruppo({ y: -filo }, () => { k.prisma(8, 0.55, 0.45, 1, { t: 'nero' }); k.tornito([[3.1, -2.3], [2.9, -1.9], [1.3, -0.6], [0.6, 0.2]], 12, { t: 'carta/tinta' }); k.prisma(12, 3.12, 3.12, 0.3, { y: -2.5, t: 'nero' }); k.sfera(1.15, { y: -2.5, t: 'carta/carta', linea: 0.6, luce: 1 }); }); });
+      const luce = S.fascio({ da: [0, 0, 0], a: [PRIMO[0], 0, PRIMO[2]], r1: 2.6, r2: 7.6, tono: 'carta', forza: 0.9, dietro: 3 }), v = new M.T.Vector3();
+      // le pose dell'ombra: testa (su-giù, giro, piega), corpo (piega), braccio (alza)
+      const POSE = [[0.2, -1.16, 0.04, 0, 0], [0.14, -0.2, 0.17, -0.035, 0.03], [0.3, 0.62, -0.1, 0.05, -0.05]], ora = POSE[2].slice(); let p = 2, colpo = 9, si = false, moto = null;
       return {
-        aggiorna(dt, t) { piatto.rotation.y = t * 0.16; aureola.rotation.z = -t * 0.12; c += ((forza > 0.5 ? 1 : 0) - c) * Math.min(1, dt * 5); aureola.scale.setScalar(0.001 + c * (0.9 + sin(t * 0.8) * 0.014)); punta(A, -20 + sin(t * 0.21) * 17, 60, -30 + cos(t * 0.17) * 8); punta(B, 16 + sin(t * 0.18 + 2) * 17, 62, -26 + sin(t * 0.13) * 8); }, // verso il cielo: non passano mai davanti alle facce
-        ora(n) { notte = n; A.f.forza(0.25 + n * 0.6); B.f.forza(0.25 + n * 0.6); lumi.userData.quanta = n; fascio.forza(forza * (0.7 + n * 0.3)); },
-        scelto(v) { forza = v ? 1 : 0.2; cori.userData.quanta = v ? 1 : 0.25; fascio.forza(forza * (0.7 + notte * 0.3)); },
+        scelto(c) { si = c; colpo = 0; p = (p + 1) % POSE.length; const da = ora.slice(), a = POSE[p]; if (moto) moto.ferma(); if (M.ridotto) { a.forEach((x, i) => (ora[i] = x)); return; } moto = M.anima({ ms: 520, ease: E.kick }, (k) => { for (let i = 0; i < 5; i++) ora[i] = lerp(da[i], a[i], k); }); },
+        aggiorna(dt, t) {
+          colpo += dt; const e = Math.exp(-colpo * 1.5), g = Math.sin(t * 0.9) * 0.05 + Math.sin(colpo * 7) * e * 0.34;
+          corpo.rotation.z = ora[3] + Math.sin(t * 0.4) * 0.012; testa.rotation.set(ora[0] + Math.sin(t * 0.33) * 0.05, ora[1] + Math.sin(t * 0.21) * 0.12, ora[2] + Math.sin(t * 0.27) * 0.03, 'YXZ');
+          braccio.rotation.z = ora[4] + Math.sin(t * 0.5) * 0.014; lampada.rotation.z = g - braccio.rotation.z - corpo.rotation.z; lampada.rotation.x = Math.cos(t * 0.7) * 0.04;
+          lampada.updateWorldMatrix(true, false); v.set(0, -filo - 2.4, 0).applyMatrix4(lampada.matrixWorld); luce.da.copy(v); luce.a.set(PRIMO[0] + g * 12, 0, PRIMO[2]); luce.forza(si ? 0.85 - e * 0.5 * (Math.sin(colpo * 60) > 0 ? 1 : 0) : 0.3);
+        },
       };
     },
   });

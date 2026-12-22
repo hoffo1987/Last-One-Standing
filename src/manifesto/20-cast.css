@@ -117,7 +117,7 @@ input[type="text"].sch-nome:focus { background: var(--lastra-2); box-shadow: non
 @media (min-width: 761px) and (max-width: 1040px) { .sch-giro { position: absolute; right: 6.4vw; top: 42px; } }
 /* telefono sdraiato: della scheda restano nome, caratteristiche e azioni; il resto sta in «Modifica» */
 @media (min-width: 761px) and (max-width: 999px) and (max-height: 520px) {
-  .cs-fin { margin: 46px 0 -30px; } .sch { padding: 28px 5vw 70px var(--bordo); } .sch::before, .sch::after { clip-path: polygon(0 29px, 52% 15px, 51.4% 21px, 100% 0, calc(100% - 1.5vw) 100%, 0 100%); } .sch-capo { position: absolute; right: 7vw; top: 31px; margin: 0; } .sch-n b { font-size: 22px; } input[type="text"].sch-nome { font-size: min(40px, calc(56vw / var(--n, 6))); }
+  .cs-fin { margin: 46px 0 -30px; } .sch { padding: 28px 5vw 70px var(--bordo); } .sch::before, .sch::after { clip-path: polygon(0 29px, 52% 15px, 51.4% 21px, 100% 0, calc(100% - 1.5vw) 100%, 0 100%); } .sch-capo { position: absolute; right: 7vw; top: 31px; margin: 0; } .sch-n b { font-size: 22px; } input[type="text"].sch-nome { font-size: min(40px, calc(37vw / var(--n, 6))); }
   .sch-corpo { gap: 7px 14px; margin-top: 5px; } .sch-corpo :is(.gsel, .chips), .sch-giro { display: none; } .sch-attr { height: 56px; } .sch-attr i { height: calc(var(--v) * 2.4px); } .sch-attr b { font-size: 15px; } .sch-azioni { gap: 7px; } .sch-azioni .btn { min-height: 40px; }
   .molo-cast .molo-in, .molo-in { padding-block: 8px 9px; } .teamblock h3 { gap: 10px; font-size: 23px; }
 }

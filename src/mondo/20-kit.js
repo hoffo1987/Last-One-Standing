@@ -103,6 +103,35 @@
       const su = [new T.Vector3(0, 1, 0), new T.Vector3(1, 0, 0), new T.Vector3(0, 0, 1)].map((v) => [v, Math.max(...dir.map((d) => Math.abs(d.dot(v))))]).sort((a, b) => a[1] - b[1])[0][0];
       A.forEach((p, i) => { const d = dir[i]; const x = new T.Vector3().crossVectors(su, d).normalize(), y = new T.Vector3().crossVectors(d, x); const q = Array.isArray(r) ? r[i] : r; anelli.push(Array.from({ length: n }, (_, j) => { const a = (j / n) * Math.PI * 2; return p.clone().addScaledVector(x, Math.cos(a) * q).addScaledVector(y, Math.sin(a) * q).toArray(); })); });
       for (let i = 0; i < anelli.length - 1; i++) for (let j = 0; j < n; j++) { const k = (j + 1) % n; f.push([anelli[i][j], anelli[i][k], anelli[i + 1][k], anelli[i + 1][j]]); } f.push(anelli[0].slice().reverse(), anelli[anelli.length - 1].slice()); return this.facce(f, o); }
+    /* corpi modellati per sezioni: colossi, mani, creature, tronchi, scafi. anelli: elenco di anelli, tutti con lo stesso numero
+     * di punti [x,y,z]; il verso lo trova da sé (il volume deve venire positivo), le due estremità si chiudono */
+    pelle(anelli, o) {
+      const n = anelli[0].length, v = [], tri = (a, b, c) => v.push(...a, ...b, ...c), vicini = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-4;
+      const quad = (a, b, c, d) => { if (!vicini(a, b) && !vicini(b, c)) tri(a, b, c); if (!vicini(c, d) && !vicini(d, a)) tri(a, c, d); };
+      for (let i = 0; i < anelli.length - 1; i++) for (let j = 0; j < n; j++) { const k = (j + 1) % n; quad(anelli[i][j], anelli[i][k], anelli[i + 1][k], anelli[i + 1][j]); }
+      const tappo = (l, giro) => { const c = [0, 1, 2].map((q) => l.reduce((x, y) => x + y[q], 0) / n); if (l.every((q) => vicini(q, c))) return; for (let j = 0; j < n; j++) { const a = l[j], b = l[(j + 1) % n]; if (giro) tri(c, b, a); else tri(c, a, b); } };
+      if (!(o && o.aperta)) { tappo(anelli[0], true); tappo(anelli[anelli.length - 1], false); }
+      let vol = 0; for (let i = 0; i < v.length; i += 9) vol += v[i] * (v[i + 4] * v[i + 8] - v[i + 5] * v[i + 7]) - v[i + 1] * (v[i + 3] * v[i + 8] - v[i + 5] * v[i + 6]) + v[i + 2] * (v[i + 3] * v[i + 7] - v[i + 4] * v[i + 6]);
+      if (vol < 0) for (let i = 0; i < v.length; i += 9) for (let q = 0; q < 3; q++) { const t = v[i + 3 + q]; v[i + 3 + q] = v[i + 6 + q]; v[i + 6 + q] = t; }
+      return this.triangoliDa(v, o);
+    }
+    /* un arto: segue i punti con sezioni schiacciate. raggi: per ogni punto un numero o [largo, spesso, giro]; o.su: la direzione
+     * dello spessore (se non c'è, la verticale). Con raggio 0 finisce a punta: dita, corna, lame, code, colli, mantelli */
+    arto(punti, raggi, o) {
+      o = o || {}; const n = o.lati || 6, fase = o.fase != null ? o.fase : Math.PI / n, A = punti.map((p) => new T.Vector3(...p)), dir = A.map((p, i) => A[Math.min(i + 1, A.length - 1)].clone().sub(A[Math.max(0, i - 1)]).normalize());
+      let su = o.su ? new T.Vector3(...o.su).normalize() : new T.Vector3(0, 1, 0); if (Math.abs(dir[0].dot(su)) > 0.96) su = new T.Vector3(0, 0, 1);
+      return this.pelle(A.map((p, i) => { const d = dir[i], lato = new T.Vector3().crossVectors(su, d); if (lato.lengthSq() < 0.002) lato.set(1, 0, 0); lato.normalize(); const alto = new T.Vector3().crossVectors(d, lato).normalize(); su = alto.clone();
+        const r = Array.isArray(raggi) ? raggi[i] : raggi, a = Array.isArray(r) ? r[0] : r, b = Array.isArray(r) ? r[1] : r, g = Array.isArray(r) ? r[2] || 0 : 0;
+        return Array.from({ length: n }, (_, j) => { const q = (j / n) * Math.PI * 2 + fase, x = Math.cos(q) * a, y = Math.sin(q) * b, c = Math.cos(g), s = Math.sin(g); return p.clone().addScaledVector(lato, x * c - y * s).addScaledVector(alto, x * s + y * c).toArray(); }); }), o);
+    }
+    /* una figura affettata: profilo [[y, rx, rz, cx, cz], …] dal basso in alto, tagliato in n lastre staccate. o.pieno: quanta
+     * parte del passo è lastra (0–1); o.tono(i, e): tono di ogni lastra, e: quota da 0 a 1 */
+    fette(profilo, n, o) {
+      o = o || {}; const y0 = profilo[0][0], y1 = profilo[profilo.length - 1][0], passo = (y1 - y0) / n, h = passo * (o.pieno != null ? o.pieno : 0.72);
+      for (let i = 0; i < n; i++) { const y = y0 + (i + 0.5) * passo; let j = 0; while (j < profilo.length - 2 && profilo[j + 1][0] < y) j++; const a = profilo[j], b = profilo[j + 1], q = M.clamp((y - a[0]) / (b[0] - a[0] || 1), 0, 1), v = [1, 2, 3, 4].map((c) => M.lerp(a[c] || 0, b[c] || 0, q)); if (v[0] < 0.02 || v[1] < 0.02) continue;
+        const m = o.lati || 10, pts = Array.from({ length: m }, (_, c) => { const g = (c / m) * Math.PI * 2 + (o.fase || 0); return [Math.sin(g) * v[0] + v[2], Math.cos(g) * v[1] + v[3]]; }); this.estrudi(pts, h, { y: y - h / 2, t: o.tono ? o.tono(i, (i + 0.5) / n) : o.t, luce: typeof o.luce === 'function' ? o.luce(i, (i + 0.5) / n) : o.luce, linea: o.linea }); }
+      return this;
+    }
     anello(r, sp, o) { return this.solido(new T.TorusGeometry(r, sp, (o && o.lati) || 5, (o && o.giri) || 14, (o && o.arco) || Math.PI * 2), o); }
     // arco di pietra: due piedi e una volta, luce w, alto h
     arco(w, h, sp, o) { const e = [], n = 8, r = w / 2, R = r + sp; for (let i = 0; i <= n; i++) { const a = Math.PI - (i / n) * Math.PI; e.push([Math.cos(a) * R, h - r + Math.sin(a) * R]); } const i = []; for (let j = 0; j <= n; j++) { const a = (j / n) * Math.PI; i.push([Math.cos(a) * r, h - r + Math.sin(a) * r]); } return this.sagoma([[-R, 0], ...e, [R, 0], [r, 0], ...i, [-r, 0]], (o && o.prof) || sp, o); }
