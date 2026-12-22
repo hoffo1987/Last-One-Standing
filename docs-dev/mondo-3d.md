@@ -13,6 +13,9 @@ marchi. Niente loghi, caratteri, personaggi, motivi riconoscibili di Atlus, mai.
   la avvolge, un astronauta che ci si aggrappa, un titano che esce da sotto la città. È lui che si ricorda; il resto gli fa da scala.
 - **Una cosa sola per zona, fuori misura**: un carrello della spesa alto come un palazzo, un libro grande come una casa. Mai una raccolta
   di oggettini.
+- **Il dettaglio sta attaccato alle cose grandi.** Tre livelli: *grande* (il gigante), *medio* (le parti che spiegano com'è fatto: giunti, cornici,
+  cuciture, bulloni, scalini), *piccolo* (i segni d'uso: crepe, toppe, ruggine, edera). Vive sui giganti, dove toccano terra e sui bordi delle
+  lastre; mai sparso a caso. Strizzando gli occhi si devono vedere ancora le stesse masse.
 - **Sei toni e basta**: nero, scuro, tinta, chiaro, carta, cielo. La tinta è quella dell'arena; tutto il resto è nero e
   carta. Niente colori fuori tavolozza (le uniche eccezioni sono le foto dei concorrenti e il filo del colore di squadra).
 - **Luce netta**: ogni faccia è in luce o in ombra; nelle luci radenti i due toni si mescolano a **retino**. Le ombre
@@ -61,6 +64,7 @@ senza effetti, quindi si prova senza browser: scende di un gradino (o in fondo, 
 servito (una batteria o uno schermo fermi a 30) o se la fatica è passata. Se nemmeno il gradino più basso basta, il 3D si spegne
 (`M.lento`), compaiono le stampe e un avviso dice come riaccenderlo. Il livello raggiunto resta in `los-grafica-auto` per tre
 giorni (uno, se si è spento). Chi sceglie dal cubo decide lui: da quel momento il motore può scendere di qualità, ma non spegnersi.
+Dove non c'è scheda video e disegnerebbe il processore (`M.finta`: SwiftShader, llvmpipe…) il 3D non parte proprio: subito le stampe.
 
 **Quando non si vede.** `M.copri(true)` dice che una finestra copre tutto lo schermo (sul telefono succede con le schede): il
 disegno si ferma e riparte, con mezzo secondo di riposo, a `M.copri(false)`. Lo comanda `90-ponte.js`. Allo stesso modo il mondo
@@ -91,6 +95,16 @@ LOS_MONDO.arena('classico', {
 **Funi e bandiere.** Le passerelle sono appese a due pali con le bandierine: `fune` è l'altezza dei pali (5,6 se non si dice),
 `bandiere` i toni delle bandierine, in ordine.
 
+**La pelle dell'arena.** Ogni ambiente sceglie i suoi materiali e i suoi passaggi con un nome, o con una funzione dalla stessa firma (elenchi in cima a
+`30-arena.js`): `m` e `mFianco` materia di sopra e del taglio · `passerella` (assi tronchi pietre luce grata righelli libri ossa lamiere asfalto schede) ·
+`cammino` (tratti orme sassi frecce gomme strisce luci binari gocce) · `appesi` alle funi (bandierine lanterne panni fogli neon ossa gomme cartelli) ·
+`orlo` del bordo (ciuffi erba mattoni colature piastre bulloni spuntoni luci) · `sotto` la lastra (radici tubi tondini ossa cavi travi putrelle cristalli
+libri matite cassetti) con `quantiSotto` · `scheggia(k, r, i)` i frammenti che galleggiano · `fondoPiazza: { t, m }`. `m`, `mFianco`, `orlo`, `sotto`,
+`sentiero`, `fondoPiazza` valgono anche per una zona sola.
+
+**L'orizzonte.** `cielo.profilo` (pini grattacieli montagne guglie mesa palme cupole sventrati tetti) mette dietro all'isola tre file di sagome che
+scorrono a velocità diverse; `cielo.orizzonte: [quota, grandezza, valle]` le regola (di base −0.13, 0.26, 0.12); un quarto numero da 0 a 1 schiarisce la fila davanti, quando il nero pieno pesa troppo.
+
 **Zone.** `alta` quota della lastra (da −2 a +8: le differenze di quota fanno la scena) · `terra`, `bordo`, `fianco`, `segno`
 toni propri · `piazza: [dx, dz, raggio]` dove si mettono le pedine, dal centro della zona (raggio 2,3–3,6) · `peso` positivo
 allarga la lastra, negativo la rimpicciolisce (da −60 a +60) · `c: [x, z]` sposta il centro (i confini cambiano: le zone
@@ -117,6 +131,11 @@ correggere l'inquadratura ravvicinata.
 Tono: `'luce/ombra'` (`'carta/tinta'`, `'chiaro/scuro'`, `'tinta/nero'`, `'nero'`…). Opzioni di ogni pezzo: `x y z rx ry rz s sx sy sz t
 linea luce vento`. `linea: 0` toglie il bordo (dettagli piatti e piccoli), `luce: 1` si accende di notte, `vento` 0–3.
 
+**Materie.** `m: 'nome'` su un pezzo o un gruppo (si eredita; `'liscia'` la toglie) incide a inchiostro la superficie: `legno assi pietra mattoni roccia erba terra
+asfalto piastrelle lamiera tegole stoffa sabbia circuiti vetro pelo scritta squame tratti ruggine cartone moquette foglie finestre strati grata neve parquet
+ghiaia muscolo oro`. È un disegno nello shader (`TRAME` in `10-inchiostro.js`): non costa triangoli, segue la faccia, svanisce da lontano (nel campo lungo le trame delle zone si diradano a retino e restano le masse), sparisce al
+livello di qualità 0. `finestre` di notte si accende. Volti, dischi e qualche grande campitura restano lisci: servono a far respirare.
+
 - `k.oggetto({ x, z, ry, s, t }, () => …)` un oggetto intero: **spunta dal terreno tutto insieme** dal suo punto d'appoggio. Usalo
   per ogni cosa. `k.gruppo(…)` sposta e basta.
 - Forme: `box(w, h, d)` · `tronco(wBase, dBase, wCima, dCima, h)` · `prisma(lati, r1, r2, h)` · `cono(r, h)` · `cilindro(r, h)` ·
@@ -132,9 +151,17 @@ linea luce vento`. `linea: 0` toglie il bordo (dettagli piatti e piccoli), `luce
 - Pronti: `pino(h)` `chioma(h)` `secco(h)` `palma(h)` `cespuglio(r)` `casa({ w, d, h })` `palazzo({ w, d, h, accese })` `torre(r, h, { merli })`
   `colonna(r, h, { rotta })` `traliccio(h)` `cassa(s)` `barile(r)` `tenda(w, h)` `lapide()` `lampione(h)` `bandiera(h)` `recinto(pts, { h, buchi })`
   `muro(pts, h, sp, { merli })` `finestre(w, h, { nx, ny, accese })`.
+- Da dettaglio (10–100 triangoli): `placca(w, h, d)` `segno([[x, y]…])` `borchie(a, b, n)` `rampicante(h)` `ragnatela(s)` sulle facce; `crepa(s)` `pozza(r)`
+  `macerie(r, n)` `ciuffo(h)` `fungo(h)` `foglio(s)` `tombino(r)` a terra; `cavo(a, b, giu)` `catena(a, b, giu)` `tubatura(pts, r)` tese; `libro` `candela`
+  `bottiglia` `cartello(h, { forma })` `osso` `teschio` `catasta(n, w, h, d)`.
+- Una faccia doppia (davanti e dietro coincidenti) vuole `linea: 0`, altrimenti esce nera.
 - `k.rnd()` caso ripetibile (`.tra(a, b)`, `.int(a, b)`, `.scegli([…])`): mai `Math.random`.
 
 La base di ogni forma poggia a `y = 0`; `z` positivo è «davanti». Le pedine sono alte circa 2 (fino a 4 da lontano).
+
+**Le pedine.** La carta è uguale ovunque; il resto lo decide l'arena (`CORREDI` in `40-pedine.js`): quattro corredi ritagliati nel cartone, uno a testa (arco,
+torcia, ali da drago, antenne, chiave inglese…), infilati dietro alla carta così non coprono mai volto e nome, e una basetta con il disegno del
+pavimento e l'anello del colore di squadra.
 
 ## 5. Regole di composizione
 

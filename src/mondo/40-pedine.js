@@ -20,47 +20,116 @@
   const leggibile = (url) => !!url && (/^(data|blob):/.test(url) || /^https?:$/.test(G.location.protocol));
   const iniziali = (n) => { const p = String(n || '?').trim().split(/\s+/).filter(Boolean); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : (p[0] || '')[1] || '')).toUpperCase(); };
 
+  /* ================= il corredo =================
+   * Quello che ogni concorrente si porta dietro, ritagliato nello stesso cartone e infilato dietro alla carta: quattro per arena,
+   * uno a testa. Misure in altezze di carta: la carta va da x -0.36 a 0.36 e da y 0 a 1; sporge solo quello che sta fuori, quindi
+   * né il volto né il nome si coprono mai. Ogni pezzo: [tono, punti]. */
+  const riga = (t, x1, y1, x2, y2, w, w2) => { const l = Math.hypot(x2 - x1, y2 - y1) || 1, a = -(y2 - y1) / l, b = (x2 - x1) / l, q = w / 2, k = (w2 != null ? w2 : w) / 2; return [t, [[x1 + a * q, y1 + b * q], [x1 - a * q, y1 - b * q], [x2 - a * k, y2 - b * k], [x2 + a * k, y2 + b * k]]]; };
+  const giro = (t, x, y, q, n, f, sy) => [t, Array.from({ length: n }, (_, i) => { const a = (f || 0) + (i / n) * Math.PI * 2; return [x + Math.sin(a) * q, y + Math.cos(a) * q * (sy || 1)]; })];
+  const orlo = (t, x, y, q, sp, a0, a1, n) => Array.from({ length: n }, (_, i) => { const a = lerp(a0, a1, i / n), b = lerp(a0, a1, (i + 1) / n), p = (g, k) => [x + Math.sin(g) * k, y + Math.cos(g) * k]; return [t, [p(a, q), p(b, q), p(b, q - sp), p(a, q - sp)]]; });
+  const due = (l) => [...l, ...l.map(([t, p]) => [t, p.map(([x, y]) => [-x, y])])];
+  const CORREDI = (M.CORREDI = {
+    classico: [
+      [riga(4, 0.2, 0.7, 0.46, 1.2, 0.035), [2, [[0.38, 1.02], [0.29, 1.1], [0.42, 1.3], [0.47, 1.2]]], [2, [[0.4, 1], [0.52, 1.04], [0.58, 1.26], [0.47, 1.2]]]],
+      [riga(2, -0.1, 0.6, -0.42, 1.16, 0.055), [4, [[-0.32, 1.02], [-0.5, 0.9], [-0.62, 1.04], [-0.6, 1.2], [-0.44, 1.18]]]],
+      [...orlo(2, -0.12, 0.52, 0.5, 0.055, -2.5, -0.65, 7), riga(4, -0.42, 0.1, -0.42, 0.92, 0.012)],
+      [[2, [[0, 0.98], [-0.24, 1.08], [-0.34, 1.26], [-0.1, 1.2]]], [3, [[0, 0.98], [0.06, 1.2], [0.26, 1.28], [0.2, 1.08]]], [4, [[-0.04, 0.98], [-0.05, 1.22], [0.04, 1.3], [0.05, 0.98]]]] ],
+    fantasy: [
+      [riga(4, 0.1, 0.6, 0.5, 1.26, 0.075, 0.03), riga(2, 0.27, 1.0, 0.42, 0.9, 0.05), riga(4, -0.1, 0.4, -0.44, -0.02, 0.04)],
+      due([[4, [[0.2, 0.96], [0.36, 0.9], [0.52, 1.02], [0.5, 1.26], [0.42, 1.1], [0.3, 1.06]]]]),
+      [riga(2, -0.44, 0, -0.44, 1.14, 0.045), giro(4, -0.44, 1.2, 0.09, 7), riga(2, -0.5, 1.1, -0.38, 1.1, 0.04)],
+      [riga(0, 0.44, 0, 0.44, 1.24, 0.03), [2, [[0.44, 1.22], [0.44, 0.78], [0.58, 0.88], [0.72, 0.78], [0.72, 1.18]]]] ],
+    scifi: [
+      [riga(4, 0.24, 0.9, 0.3, 1.2, 0.025), giro(3, 0.3, 1.22, 0.05, 6), riga(4, 0.12, 0.96, 0.14, 1.1, 0.02), giro(2, 0.14, 1.12, 0.035, 6)],
+      due([[4, [[0.34, 0.24], [0.47, 0.24], [0.47, 0.74], [0.42, 0.84], [0.34, 0.8]]], [3, [[0.36, 0.23], [0.47, 0.23], [0.415, 0.02]]]]),
+      [...orlo(4, 0, 0.72, 0.54, 0.06, -1.25, 1.25, 9)],
+      due([riga(0, 0.3, 0.56, 0.42, 0.56, 0.03), [2, [[0.42, 0.42], [0.66, 0.44], [0.66, 0.72], [0.42, 0.7]]], riga(4, 0.54, 0.43, 0.54, 0.71, 0.016)]) ],
+    zombie: [
+      [riga(2, 0.12, 0.6, 0.48, 1.18, 0.05, 0.12), riga(4, 0.36, 1.12, 0.28, 1.18, 0.022, 0), riga(4, 0.45, 1.02, 0.56, 0.98, 0.022, 0), riga(4, 0.46, 1.16, 0.5, 1.28, 0.022, 0)],
+      [riga(2, -0.56, 0.72, 0.56, 0.88, 0.11), riga(4, -0.54, 0.3, 0.55, 0.18, 0.11), giro(0, -0.48, 0.735, 0.018, 5), giro(0, 0.48, 0.87, 0.018, 5)],
+      [[2, [[0.34, 0.5], [0.5, 0.56], [0.62, 0.74], [0.56, 0.8], [0.34, 0.74]]], riga(2, 0.6, 0.74, 0.62, 0.94, 0.05, 0.02), riga(2, 0.55, 0.77, 0.52, 0.98, 0.05, 0.02), riga(2, 0.48, 0.76, 0.42, 0.95, 0.05, 0.02)],
+      [riga(0, -0.44, 0, -0.44, 1.02, 0.035), [4, [[-0.44, 1.3], [-0.6, 1.02], [-0.28, 1.02]]], riga(0, -0.44, 1.2, -0.44, 1.11, 0.03), giro(0, -0.44, 1.065, 0.016, 5)] ],
+    royale: [
+      [[4, [[-0.3, 1.2], [-0.22, 1.34], [0, 1.41], [0.22, 1.34], [0.3, 1.2], [0.15, 1.24], [0, 1.2], [-0.15, 1.24]]], [2, [[-0.07, 1.22], [-0.08, 1.38], [0.08, 1.38], [0.07, 1.22]]], riga(0, -0.28, 1.21, -0.1, 0.98, 0.014), riga(0, 0.28, 1.21, 0.1, 0.98, 0.014)],
+      [riga(0, 0.2, 0.7, 0.42, 1.02, 0.045), giro(1, 0.49, 1.13, 0.13, 9), giro(2, 0.49, 1.13, 0.09, 9)],
+      due([[2, [[0.3, 0.3], [0.46, 0.34], [0.48, 0.72], [0.4, 0.86], [0.3, 0.86]]], riga(4, 0.36, 0.56, 0.47, 0.56, 0.05)]),
+      [riga(0, -0.2, 0.66, -0.46, 1.22, 0.05, 0.035), riga(4, -0.44, 1.0, -0.56, 1.12, 0.06), riga(2, -0.3, 0.88, -0.36, 1.02, 0.08)] ],
+    horror: [
+      due([[1, [[0.34, 0.66], [0.46, 0.96], [0.66, 1.02], [0.72, 0.7], [0.62, 0.76], [0.55, 0.6], [0.46, 0.68], [0.36, 0.5]]]]),
+      [[4, [[-0.07, 0.98], [-0.07, 1.16], [0.07, 1.14], [0.07, 0.98]]], [2, [[-0.05, 1.18], [0.02, 1.36], [0.06, 1.2], [0, 1.15]]], [3, [[-0.02, 1.18], [0.015, 1.27], [0.03, 1.18]]]],
+      [riga(2, -0.34, 1.3, 0.34, 1.36, 0.045), riga(2, -0.03, 1.22, 0.03, 1.44, 0.045), riga(4, -0.3, 1.3, -0.28, 0.96, 0.012), riga(4, 0.3, 1.34, 0.28, 0.96, 0.012)],
+      due([[2, [[0.16, 1.02], [0.44, 1.2], [0.5, 1.02], [0.44, 0.88]]], [4, [[0.09, 1.08], [0.18, 1.08], [0.2, 0.98], [0.09, 0.96]]]]) ],
+    wasteland: [
+      [-0.28, -0.14, 0, 0.14, 0.28].map((x, i) => [i % 2 ? 4 : 2, [[x - 0.07, 0.97], [x + 0.02, 1.16 + (2 - Math.abs(i - 2)) * 0.05], [x + 0.07, 0.97]]]),
+      [riga(4, 0.16, 0.64, 0.42, 1.08, 0.065), [4, [[0.36, 1.06], [0.36, 1.2], [0.44, 1.26], [0.44, 1.14], [0.51, 1.1], [0.6, 1.17], [0.58, 1.05], [0.47, 0.99]]]],
+      due([[2, [[0.34, 0.2], [0.49, 0.2], [0.49, 0.62], [0.34, 0.62]]], riga(0, 0.34, 0.41, 0.49, 0.41, 0.04), riga(4, 0.4, 0.62, 0.4, 0.72, 0.05)]),
+      [...orlo(0, 0, 0.56, 0.6, 0.13, -2.2, 2.2, 12), ...[-1.9, -1.2, -0.5, 0.5, 1.2, 1.9].map((a) => riga(2, Math.sin(a) * 0.5, 0.56 + Math.cos(a) * 0.5, Math.sin(a) * 0.58, 0.56 + Math.cos(a) * 0.58, 0.05))] ],
+    liceo: [
+      [riga(2, -0.16, 0.6, -0.44, 1.1, 0.085), [4, [[-0.477, 1.08], [-0.403, 1.12], [-0.5, 1.22]]], [0, [[-0.482, 1.17], [-0.458, 1.185], [-0.5, 1.23]]]],
+      due([[1, [[0.12, 0.97], [0.12, 1.2], [0.2, 1.42], [0.31, 1.22], [0.28, 0.97]]], [3, [[0.17, 1.0], [0.17, 1.2], [0.205, 1.33], [0.25, 1.2], [0.23, 1.0]]]]),
+      [riga(4, 0.44, 0.06, 0.44, 1.12, 0.12), ...[0.2, 0.34, 0.48, 0.62, 0.76, 0.9, 1.04].map((y, i) => riga(0, i % 2 ? 0.45 : 0.42, y, 0.5, y, 0.016))],
+      [[0, [[-0.4, 1.14], [0, 1.28], [0.4, 1.14], [0, 1.0]]], [1, [[-0.2, 1.08], [0.2, 1.08], [0.18, 0.96], [-0.18, 0.96]]], riga(4, 0.36, 1.13, 0.42, 0.9, 0.018), giro(4, 0.425, 0.87, 0.04, 5)] ],
+    ufficio: [
+      [riga(2, -0.3, 1.34, -0.04, 0.97, 0.06), riga(2, 0.3, 1.34, 0.04, 0.97, 0.06), [4, [[-0.08, 1.05], [0.08, 1.05], [0.08, 0.96], [-0.08, 0.96]]]],
+      [[4, [[0.34, 0.12], [0.56, 0.12], [0.58, 0.42], [0.34, 0.42]]], ...orlo(4, 0.57, 0.28, 0.1, 0.035, 0.2, 2.9, 5), riga(3, 0.42, 0.47, 0.46, 0.62, 0.022), riga(3, 0.51, 0.47, 0.49, 0.6, 0.022)],
+      [...orlo(4, -0.2, 1.06, 0.13, 0.03, -1.6, 1.6, 7), riga(4, -0.315, 0.8, -0.315, 1.06, 0.03), riga(4, -0.085, 0.8, -0.085, 1.06, 0.03), ...orlo(4, -0.2, 1.05, 0.07, 0.026, -1.6, 1.6, 5)],
+      [riga(0, 0.44, 0, 0.44, 0.86, 0.028), [2, [[0.36, 0.52], [0.31, 0.9], [0.44, 1.16], [0.57, 0.9], [0.52, 0.52]]], riga(4, 0.44, 0.54, 0.44, 1.1, 0.014), riga(0, 0.44, 1.14, 0.44, 1.24, 0.02)] ],
+    cyberpunk: [
+      [riga(4, 0.14, 0.7, 0.5, 1.28, 0.05, 0.03), riga(2, 0.2, 0.92, 0.36, 0.83, 0.04), riga(0, -0.12, 0.3, -0.48, -0.02, 0.055)],
+      due([[2, [[0.12, 0.98], [0.23, 1.22], [0.34, 0.95]]], [3, [[0.18, 0.99], [0.23, 1.12], [0.28, 0.98]]]]),
+      [riga(3, -0.44, 0.16, -0.44, 0.86, 0.04), riga(4, -0.52, 0.3, -0.52, 0.7, 0.03), riga(3, 0.44, 0.16, 0.44, 0.86, 0.04), riga(4, 0.52, 0.3, 0.52, 0.7, 0.03)],
+      [...orlo(0, 0, 0.66, 0.47, 0.05, -1.3, 1.3, 8), ...due([[2, [[0.34, 0.46], [0.49, 0.5], [0.52, 0.72], [0.46, 0.84], [0.34, 0.84]]]]), riga(4, -0.45, 0.84, -0.5, 1.12, 0.02), giro(3, -0.5, 1.13, 0.03, 5)] ],
+  });
+
   /* ================= la carta =================
-   * Strati della stessa sagoma: 0 cartoncino nero sfalsato, 1 bordo bianco, 2 ritratto con fascia, 3 basetta a terra. Ogni
-   * strato è doppio: le due metà combaciano finché il taglio è chiuso. */
+   * Strati della stessa sagoma: 0 cartoncino nero sfalsato, 1 bordo bianco, 2 ritratto con fascia, 3 basetta a terra (3 il piatto,
+   * 4 lo spessore), da 10 in su il corredo (10 + variante). Ogni strato è doppio: le due metà combaciano finché il taglio è chiuso. */
   const ISTANZE = ['iPos', 'iStato', 'iAltro', 'iColore', 'iPiu'];
   const FORMA = [[-0.5, 0.02], [0.47, 0], [0.5, 0.9], [0.4, 1], [-0.46, 0.975]];
-  function geometria(max) {
-    const v = [], s = []; const cx = 0, cy = 0.5;
-    const poli = (pts, strato, meta) => { for (let i = 1; i < pts.length - 1; i++) for (const p of [pts[0], pts[i], pts[i + 1]]) { v.push(p[0], p[1], 0); s.push(strato, meta); } };
+  function geometria(max, corredo) {
+    const v = [], s = [], w = []; const cx = 0, cy = 0.5;
+    const poli = (pts, strato, meta, tono) => { for (let i = 1; i < pts.length - 1; i++) for (const p of [pts[0], pts[i], pts[i + 1]]) { v.push(p[0], p[1], 0); s.push(strato, meta); w.push(tono || 0); } };
+    // il contorno nero del corredo: la stessa figura spinta in fuori lungo gli spigoli
+    const spinta = (p, d) => { const n = p.length, a = p.reduce((q, b, i) => q + b[0] * p[(i + 1) % n][1] - p[(i + 1) % n][0] * b[1], 0) < 0 ? -1 : 1; return p.map((b, i) => { const o = p[(i + n - 1) % n], c = p[(i + 1) % n], u = (h, k) => { const l = Math.hypot(k[0] - h[0], k[1] - h[1]) || 1; return [((k[1] - h[1]) / l) * a, (-(k[0] - h[0]) / l) * a]; }, m = u(o, b), e = u(b, c), k = Math.max(0.45, 1 + m[0] * e[0] + m[1] * e[1]); return [b[0] + ((m[0] + e[0]) / k) * d, b[1] + ((m[1] + e[1]) / k) * d]; }); };
     const cresce = (k, d) => FORMA.map(([x, y]) => [cx + (x - cx) * (1 + k * 1.375) + d[0], cy + (y - cy) * (1 + k) + d[1]]);
+    (corredo || []).forEach((pezzi, q) => { const st = (p) => p.map(([x, y]) => [x / 0.727, y]); for (const m of [-1, 1]) { pezzi.forEach(([, p]) => poli(st(spinta(p, 0.022)), 10 + q, m, -1)); pezzi.forEach(([t, p], i) => poli(st(p), 10 + q, m, t + i * 0.01)); } });
     for (const m of [-1, 1]) { poli(cresce(0.035, [0.07, -0.035]), 0, m); poli(cresce(0, [0, 0]), 1, m); poli(cresce(-0.085, [0, 0]), 2, m); }
-    const b = []; for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; b.push([Math.sin(a) * 0.42, Math.cos(a) * 0.42]); } poli(b, 3, 0);
-    const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('aStrato', new T.Float32BufferAttribute(s, 2));
+    const b = []; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; b.push([Math.sin(a) * 0.46, Math.cos(a) * 0.46]); } poli(b, 4, 0); poli(b, 3, 0);
+    const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('aStrato', new T.Float32BufferAttribute(s, 2)); g.setAttribute('aTinta', new T.Float32BufferAttribute(w, 1));
     for (const n of ISTANZE) { const a = new T.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); }
     g.instanceCount = 0; return g;
   }
   const VERT = (ombra) => `
-    attribute vec2 aStrato; attribute vec4 iPos, iStato, iAltro, iColore, iPiu; uniform vec3 uDestra, uVerso; uniform float uAlta, uScala; uniform vec4 uGriglia;
+    attribute vec2 aStrato; attribute float aTinta; varying float vTinta; attribute vec4 iPos, iStato, iAltro, iColore, iPiu; uniform vec3 uDestra, uVerso; uniform float uAlta, uScala; uniform vec4 uGriglia;
     varying vec2 vC; varying vec2 vUv; varying vec2 vStrato; varying vec4 vStato; varying vec4 vAltro; varying vec3 vCol; varying float vDist; varying vec2 vGiro; varying vec3 vM;
     void main(){
-      float s = iPos.w*uScala, h = uAlta*s, w = h*.727; vec3 p; vC = position.xy; vStrato = aStrato; vStato = iStato; vAltro = iAltro; vCol = iColore.rgb;
+      float s = iPos.w*uScala, h = uAlta*s, w = h*.727; vec3 p; vC = position.xy; vStrato = aStrato; vTinta = aTinta; vStato = iStato; vAltro = iAltro; vCol = iColore.rgb;
       vec2 q = position.xy; vUv = vec2(clamp((q.x+.5),0.,1.), clamp(q.y,0.,1.));
       float col = floor(mod(iStato.x+.5, uGriglia.x)), riga = floor((iStato.x+.5)/uGriglia.x); vUv = vec2((col+vUv.x)/uGriglia.x, 1.-(riga+1.-vUv.y)/uGriglia.y); vGiro = vec2(cos(iPiu.x), iPiu.y);
-      if(aStrato.x>2.5){ p = iPos.xyz+vec3(q.x*w*1.05, .06+iAltro.w*.0, q.y*w*1.05); p.y -= iColore.w; }
+      if(aStrato.x>2.5&&aStrato.x<5.){ float g = aStrato.x>3.5 ? 1.13 : 1.; p = iPos.xyz+vec3(q.x*w*1.05*g, aStrato.x>3.5 ? .06 : .06+.09*s, q.y*w*1.05*g); p.y -= iColore.w; }
+      else if(aStrato.x>9.5&&(abs(aStrato.x-10.-floor(iAltro.z*3.999))>.5||iPos.w<.001)){ p = iPos.xyz; gl_Position = vec4(2.,2.,2.,1.); vDist = 1.; vM = p; return; }
       else {
         float c = iStato.z; // il taglio: la metà alta scivola giù lungo la lama, la bassa si inclina dall'altra parte
         if(c>0.){ float m = aStrato.y; float g = m*c*(.9+.5*iAltro.z); vec2 o = vec2(0.,.32); q -= o; q = mat2(cos(g),sin(g),-sin(g),cos(g))*q; q += o+vec2(m*c*.62, m>0.?c*.35-c*c*1.25:-c*c*.42); }
         float t = iStato.y; q = mat2(cos(t),sin(t),-sin(t),cos(t))*q; q.x += (iAltro.z-.5)*.1*q.y; q.x *= vGiro.x;
         vec3 su = normalize(vec3(0.,1.,0.)-uVerso*.32*max(0.,uVerso.y)); vec3 de = normalize(uDestra+uVerso*(iAltro.z-.5)*.34);
-        p = iPos.xyz + de*q.x*w*(1.+iStato.w*.3) + su*q.y*h*(1.+iStato.w*.3) + uVerso*(aStrato.x*.05+.04)*s;
+        p = iPos.xyz + de*q.x*w*(1.+iStato.w*.3) + su*q.y*h*(1.+iStato.w*.3) + uVerso*(aStrato.x>9.5 ? (aTinta<-.5 ? -.05 : -.03+fract(aTinta)*.1) : aStrato.x*.05+.04)*s; p.y += .07*s;
       }
-      vM = p; vec4 v = viewMatrix*vec4(p,1.); vDist = -v.z; gl_Position = projectionMatrix*v; ${ombra ? '' : 'gl_Position.z -= .0004*gl_Position.w*(aStrato.x<2.5?1.:0.);'}
+      vM = p; vec4 v = viewMatrix*vec4(p,1.); vDist = -v.z; gl_Position = projectionMatrix*v; ${ombra ? '' : 'gl_Position.z -= .0004*gl_Position.w*(aStrato.x<2.5?1.:aStrato.x>9.5?.4:0.); if(aStrato.x>9.5){ vec4 b = projectionMatrix*viewMatrix*vec4(p-uVerso*1.25,1.); gl_Position.z = b.z/b.w*gl_Position.w; }'}
     }`;
-  const TAGLIO = `float lama = (vC.y-.5)-(vC.x*.62+.04*sin(vC.x*31.+vAltro.z*20.)); if(vStrato.x<2.5&&vStrato.y*lama<0.) discard;`;
+  const TAGLIO = `float lama = (vC.y-.5)-(vC.x*.62+.04*sin(vC.x*31.+vAltro.z*20.)); if((vStrato.x<2.5||vStrato.x>9.5)&&vStrato.y*lama<0.) discard;`;
   const FRAG = `precision highp float; ${M.GLSL.comune}
-    varying vec2 vC; varying vec2 vUv; varying vec2 vStrato; varying vec4 vStato; varying vec4 vAltro; varying vec3 vCol; varying float vDist; varying vec2 vGiro; varying vec3 vM; uniform sampler2D uAtlante; uniform vec4 uMira;
+    varying vec2 vC; varying vec2 vUv; varying vec2 vStrato; varying vec4 vStato; varying vec4 vAltro; varying vec3 vCol; varying float vDist; varying vec2 vGiro; varying vec3 vM; uniform sampler2D uAtlante; uniform vec4 uMira; varying float vTinta; uniform float uBasetta;
     vec3 viva(float i){ vec3 c = tono(i); return i>2.5 ? mix(c, vec3(.968,.96,.941), uNotte*(i>3.5?.86:.42)) : c; }
     // la folla tra la camera e chi conta si apre a punti: di chi sta davanti non resta niente, di chi sta ai lati la sagoma
     void fai(){ if(uMira.w<=.01||vStato.w>.5||vAltro.w<.05) return; vec3 d = uMira.xyz-cameraPosition; float l = length(d); d /= l; vec3 q = vM-cameraPosition; float t = dot(q,d); if(t>l-.5) return; float r = length(q-d*t); if(punti(smoothstep(uMira.w*1.15, uMira.w*.8, r)*min(1.,vAltro.w*2.2)*1.05)>.5) discard; }
     void main(){ ${TAGLIO} fai();
       vec3 c, carta = viva(4.); float k = vStrato.x;
-      if(k>2.5) c = length(vC)<.27 ? carta : uPal[0];
+      if(k>9.5) { c = vTinta<-.5 ? uPal[0] : viva(floor(vTinta+.02)); if(vTinta>-.5&&vTinta<.5) c = uPal[1]; if(vAltro.y>.5) c = uPal[2]; }
+      else if(k>3.5) c = uPal[0];
+      else if(k>2.5) { float q = length(vC), g = atan(vC.y,vC.x); c = carta; // il piatto della basetta: un disegno per ambiente, e l'anello del colore di squadra
+        if(uBasetta>.5) { float d = uBasetta<1.5 ? step(.62,rumore(vC*26.)) : uBasetta<2.5 ? step(abs(fract(vC.x*7.)-.5),.07) : uBasetta<3.5 ? max(step(abs(fract(vC.x*5.+.5)-.5),.06),step(abs(fract(vC.y*5.+.5)-.5),.06)) : step(.5,fract((vC.x+vC.y)*4.5)); c = mix(carta, uPal[2], d); }
+        if(q>.3) c = uPal[0]; if(q>.335&&q<.405) c = vCol; }
       else if(k<.5) c = mix(uPal[0], uPal[2], step(.5,vStato.w));
       else if(k<1.5) c = vAltro.y>.5 ? uPal[2] : carta;
       else if(vGiro.x<0.) c = step(.5,fract((vC.x*.727+vC.y)*4.))>.5 ? uPal[2] : uPal[0]; // il dorso: strisce
@@ -68,12 +137,12 @@
         if(fascia>.5) { c = vC.y+vC.x*.05>.2 ? vCol : mix(uPal[0], carta, smoothstep(.35,.65,l)); }
         else if(vAltro.x<0.) c = t.rgb; else c = mix(uPal[0], viva(vAltro.x), smoothstep(.1,.72,l));
         if(vStato.z>0.) { float b = step(.5,l); c = mix(uPal[0],carta,b); } }
-      if(vAltro.w>0.&&k<2.5) { float b = dot(c,vec3(.3,.59,.11)); c = mix(c, b>.4 ? uPal[1] : uPal[0], punti(vAltro.w*1.9)); }  // chi non c'entra si spegne a punti e resta una sagoma scura
+      if(vAltro.w>0.&&(k<2.5||k>9.5)) { float b = dot(c,vec3(.3,.59,.11)); c = mix(c, b>.4 ? uPal[1] : uPal[0], punti(vAltro.w*1.9)); }  // chi non c'entra si spegne a punti e resta una sagoma scura
       if(vGiro.y>0.&&k>.5&&k<2.5&&vGiro.x>0.) { float d = (vC.y-.54)-vC.x*.74-.012*sin(vC.x*23.+vAltro.z*9.); if(abs(d)<.036*(1.-abs(vC.x)*.9)&&vC.x+.56<vGiro.y*1.12) c = vec3(.93,.13,.18); }   // il segno di chi non c'è più
       if(vStato.z>.72) { if(punti((vStato.z-.72)*3.6)>.5) discard; }   // la carta tagliata si consuma
       gl_FragColor = vec4(nebbia(c,vDist),1.);
     }`;
-  const FRAG_O = `precision highp float; varying vec2 vC; varying vec2 vStrato; varying vec4 vStato; varying vec4 vAltro; void main(){ if(vStrato.x>2.5||vStato.z>.72) discard; ${TAGLIO} gl_FragColor = vec4(1.); }`;
+  const FRAG_O = `precision highp float; varying vec2 vC; varying vec2 vStrato; varying vec4 vStato; varying vec4 vAltro; void main(){ if((vStrato.x>2.5&&vStrato.x<9.5)||vStato.z>.72) discard; ${TAGLIO} gl_FragColor = vec4(1.); }`;
 
   /* ================= l'atlante dei ritratti ================= */
   class Atlante {
@@ -96,8 +165,9 @@
   class Pedine {
     constructor(L, o) {
       this.L = L; this.o = Object.assign({ alta: 2.1, max: 12, crescono: true }, o); this.liberi = []; this.capienza = 0; this.tutte = new Map(); this.macchie = [];
-      const u = (this.u = { uDestra: { value: new T.Vector3(1, 0, 0) }, uVerso: { value: new T.Vector3(0, 0, 1) }, uAlta: { value: this.o.alta }, uScala: { value: 1 }, uGriglia: { value: new T.Vector4(4, 4, 0, 0) }, uAtlante: { value: null } });
-      this.g = geometria(this.o.max); this.m = new T.Mesh(this.g, new T.ShaderMaterial({ uniforms: Object.assign(M.uniformi(), u), vertexShader: VERT(false), fragmentShader: FRAG, side: T.DoubleSide })); this.m.frustumCulled = false; (this.o.dove || L.scena).add(this.m);
+      const u = (this.u = { uDestra: { value: new T.Vector3(1, 0, 0) }, uVerso: { value: new T.Vector3(0, 0, 1) }, uAlta: { value: this.o.alta }, uScala: { value: 1 }, uGriglia: { value: new T.Vector4(4, 4, 0, 0) }, uAtlante: { value: null }, uBasetta: { value: 0 } });
+      const ar = L.arena; this.corredo = this.o.corredo || (ar && (ar.def.corredo || CORREDI[ar.id])) || null; if (ar) u.uBasetta.value = { classico: 1, fantasy: 1, wasteland: 1, horror: 2, liceo: 2, scifi: 3, cyberpunk: 3, ufficio: 3, zombie: 4, royale: 4 }[ar.id] || 0;
+      this.g = geometria(this.o.max, this.corredo); this.m = new T.Mesh(this.g, new T.ShaderMaterial({ uniforms: Object.assign(M.uniformi(), u), vertexShader: VERT(false), fragmentShader: FRAG, side: T.DoubleSide })); this.m.frustumCulled = false; (this.o.dove || L.scena).add(this.m);
       if (this.o.ombra !== false) { this.getto = M.getta(L, this.m, new T.ShaderMaterial({ uniforms: u, vertexShader: VERT(true), fragmentShader: FRAG_O, side: T.DoubleSide })); L.ombraViva = true; }
       this.testi = document.fonts && document.fonts.status !== 'loaded' ? document.fonts.ready.then(() => { if (this.atlante) this.ridipingi(); }) : null;
     }
@@ -112,7 +182,7 @@
     // più posto: atlante e geometria nuovi, chi c'era resta dov'era
     ingrandisci(n) {
       this.capienza = this.o.nitida ? Math.max(2, n) : Math.max(12, Math.ceil(n * 1.3)); if (this.atlante) this.atlante.libera(); this.atlante = new Atlante(this.capienza, this.o.nitida); this.u.uAtlante.value = this.atlante.t; this.u.uGriglia.value.set(this.atlante.col, this.atlante.righe, 0, 0);
-      const g = geometria(this.capienza), vecchia = this.g; this.g = g; this.m.geometry = g; if (this.getto) this.getto.geometry = g; if (vecchia) vecchia.dispose(); g.instanceCount = this.capienza;
+      const g = geometria(this.capienza, this.corredo), vecchia = this.g; this.g = g; this.m.geometry = g; if (this.getto) this.getto.geometry = g; if (vecchia) vecchia.dispose(); g.instanceCount = this.capienza;
       this.liberi = Array.from({ length: this.capienza }, (_, i) => this.capienza - 1 - i); this.tutte.forEach((a) => { a.i = this.liberi.pop(); a.tono = this.atlante.scrivi(a.i, a.dati); });
     }
     togli(id) { const a = this.tutte.get(id); if (!a) return; this.fermo(a); if (a.viaggio) a.viaggio.ferma(); if (a.luceA) a.luceA.ferma(); this.liberi.push(a.i); this.tutte.delete(id); this.g.attributes.iPos.array[a.i * 4 + 3] = 0; }

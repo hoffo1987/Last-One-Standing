@@ -206,10 +206,13 @@
   Object.defineProperty(M, 'renderer', { get: () => R });
   Object.defineProperty(M, 'qualita', { get: () => LIVELLI[M.livello] });
 
+  M.finta = (gl) => { try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|softpipe|basic render/i.test(String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } catch (x) { return false; } };
   function creaTela() {
     const c = document.createElement('canvas'); c.id = 'mondo'; c.setAttribute('aria-hidden', 'true');
     const opz = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true, preserveDrawingBuffer: false };
     const gl = c.getContext('webgl2', opz); if (!gl) return null;
+    // senza scheda video disegna il processore, un fotogramma al secondo: meglio subito le stampe (a meno che chi gioca il 3D non l'abbia chiesto)
+    if (!voluta && M.finta(gl)) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); M.lento = true; return null; }
     c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); M.spegni(true); });
     c.addEventListener('webglcontextrestored', () => { if (scelta !== 'spenta') M.avvia(); });
     return { c, gl };
@@ -390,7 +393,7 @@
   function governa(dt) {
     dt = Math.min(dt, 0.4); if (fusione) riposo = Math.max(riposo, 1); // chi costruisce o viaggia fatica per un attimo: non conta
     if (riposo > 0) { riposo -= dt; misure.length = somma = 0; return; }
-    misure.push(dt); somma += dt; if (somma < 1.2 || misure.length < 9) return;
+    misure.push(dt); somma += dt; if (somma < 1.2 || (misure.length < 9 && !(misure.length > 3 && misure.every((x) => x > 0.24)))) return; // sotto i quattro al secondo bastano quattro fotogrammi per capirlo
     const m = misure.sort((a, b) => a - b)[Math.floor(misure.length * 0.55)]; misure.length = somma = 0;
     governo.livello = M.livello; const l = M.giudica(governo, m); if (l === M.livello) return;
     if (l >= 0) { livella(l); ricorda(l); riposo = 0.8; } else if (!voluta) { M.lento = true; ricorda(-1); M.spegni(); avvisa('los:grafica', { scelta, lento: true }); }

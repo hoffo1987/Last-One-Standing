@@ -12,7 +12,8 @@
  *
  * Opzioni comuni a ogni pezzo: x y z (posizione), rx ry rz (rotazione in radianti), s oppure sx sy sz (scala),
  * t ('luce/ombra', toni: nero scuro tinta chiaro carta cielo), linea (spessore del bordo, 0 = niente), luce (0–1: si
- * accende di notte, per finestre e lampade), vento (quanto si piega, 0–3). */
+ * accende di notte, per finestre e lampade), vento (quanto si piega, 0–3), m (la materia disegnata sulla superficie: 'legno',
+ * 'mattoni', 'lamiera'… l'elenco è in 10-inchiostro.js, M.MATERIE; si eredita dai gruppi, 'liscia' la toglie). */
 (function (G) {
   'use strict';
   const M = G.LOS_MONDO; if (!M || !M.T) return;
@@ -20,19 +21,20 @@
   const AUTO = { 0: 0, 1: 0, 2: 1, 3: 2, 4: 2, 5: 1 }; // l'ombra di ogni tono, se non è scritta
   const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _p = new T.Vector3(), _s = new T.Vector3();
   const toni = (t) => { if (Array.isArray(t)) return t; const a = String(t).split('/'); const l = TONI[a[0]] != null ? TONI[a[0]] : 2; return [l, a[1] != null && TONI[a[1]] != null ? TONI[a[1]] : AUTO[l]]; };
+  const materia = (m) => (typeof m === 'number' ? m : (M.MATERIE || {})[m] || 0);
   function matrice(o) { _e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); _q.setFromEuler(_e); const s = o.s != null ? o.s : 1; return _m.compose(_p.set(o.x || 0, o.y || 0, o.z || 0), _q, _s.set(o.sx != null ? o.sx : s, o.sy != null ? o.sy : s, o.sz != null ? o.sz : s)); }
 
   class Kit {
     constructor(seme) {
-      this.rnd = M.caso(seme || 'kit'); this.P = []; this.N = []; this.L = []; this.To = []; this.Pe = []; this.Mo = [];
-      this.m = new T.Matrix4(); this.pila = []; this.st = { t: [2, 1], linea: 1, luce: 0, vento: 0, zona: 9, lastra: 0, perno: [0, 0, 0], rit: 0, caso: 0.5 };
+      this.rnd = M.caso(seme || 'kit'); this.P = []; this.N = []; this.L = []; this.Ma = []; this.To = []; this.Pe = []; this.Mo = [];
+      this.m = new T.Matrix4(); this.pila = []; this.st = { t: [2, 1], linea: 1, luce: 0, vento: 0, zona: 9, lastra: 0, perno: [0, 0, 0], rit: 0, caso: 0.5, m: 0 };
     }
     get triangoli() { return this.P.length / 9; }
     /* ---------- struttura ---------- */
     gruppo(o, fn) { // sposta quello che c'è dentro; eredita tono, vento, linea se indicati
       const m0 = this.m, s0 = this.st; this.m = m0.clone().multiply(matrice(o)); this.st = Object.assign({}, s0);
       if (o.t != null) this.st.t = toni(o.t); for (const c of ['linea', 'luce', 'vento', 'zona', 'lastra']) if (o[c] != null) this.st[c] = o[c];
-      if (o.rit != null) this.st.rit = o.rit;
+      if (o.m != null) this.st.m = materia(o.m); if (o.rit != null) this.st.rit = o.rit;
       try { fn(this); } finally { this.m = m0; this.st = s0; } return this;
     }
     oggetto(o, fn) { // un gruppo che cresce dal proprio punto d'appoggio
@@ -44,7 +46,7 @@
     triangoliDa(v, o) {
       o = o || {}; const loc = o.x || o.y || o.z || o.rx || o.ry || o.rz || o.s != null || o.sx != null || o.sy != null || o.sz != null;
       const m = loc ? new T.Matrix4().copy(this.m).multiply(matrice(o)) : this.m, e = m.elements, st = this.st;
-      const t = o.t != null ? toni(o.t) : st.t, luce = o.luce != null ? o.luce : st.luce, linea = o.linea != null ? o.linea : st.linea, vento = o.vento != null ? o.vento : st.vento;
+      const t = o.t != null ? toni(o.t) : st.t, luce = o.luce != null ? o.luce : st.luce, linea = o.linea != null ? o.linea : st.linea, vento = o.vento != null ? o.vento : st.vento, mat = o.m != null ? materia(o.m) : st.m;
       const n = v.length / 3, w = new Float32Array(v.length); const specchio = m.determinant() < 0;
       for (let i = 0; i < n; i++) { const x = v[i * 3], y = v[i * 3 + 1], z = v[i * 3 + 2]; w[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; w[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; w[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
       const chiavi = new Array(n), medie = new Map(), facce = new Float32Array(v.length);
@@ -59,7 +61,7 @@
       const pe = st.perno, zona = st.zona;
       for (let i = 0; i < n; i += 3) for (const j of specchio ? [0, 2, 1] : [0, 1, 2]) {
         const q = i + j, g = medie.get(chiavi[q]), l = Math.hypot(g[0], g[1], g[2]) || 1;
-        this.P.push(w[q * 3], w[q * 3 + 1], w[q * 3 + 2]); this.N.push(facce[q * 3], facce[q * 3 + 1], facce[q * 3 + 2]); this.L.push(g[0] / l, g[1] / l, g[2] / l);
+        this.P.push(w[q * 3], w[q * 3 + 1], w[q * 3 + 2]); this.N.push(facce[q * 3], facce[q * 3 + 1], facce[q * 3 + 2]); this.L.push(g[0] / l, g[1] / l, g[2] / l); this.Ma.push(mat);
         this.To.push(t[0], t[1], luce, linea); this.Pe.push(pe[0], pe[1], pe[2], st.rit); this.Mo.push(vento, zona, st.caso, st.lastra);
       }
       return this;
@@ -158,16 +160,55 @@
     recinto(pts, o) { o = o || {}; const h = o.h || 0.7; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / (o.passo || 0.9))), a = Math.atan2(bx - ax, bz - az); for (let j = 0; j <= n; j++) { const q = j / n; if (o.buchi && this.rnd() < o.buchi) continue; this.oggetto({ x: M.lerp(ax, bx, q), z: M.lerp(az, bz, q), ry: a }, () => { this.box(0.12, h, 0.12, { t: o.t || 'nero' }); if (j < n) { this.box(0.06, 0.08, l / n, { y: h * 0.72, z: l / n / 2, t: o.t || 'nero', linea: 0.6 }); this.box(0.06, 0.08, l / n, { y: h * 0.38, z: l / n / 2, t: o.t || 'nero', linea: 0.6 }); } }); } } return this; }
     muro(pts, h, sp, o) { o = o || {}; for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az); this.oggetto({ x: (ax + bx) / 2, z: (az + bz) / 2, ry: Math.atan2(bx - ax, bz - az) }, () => { this.box(sp, h, l, { t: o.t || 'carta/scuro' }); if (o.merli) { const n = Math.max(2, Math.round(l / 0.8)); for (let j = 0; j < n; j += 2) this.box(sp * 1.1, 0.3, l / n, { y: h, z: (j + 0.5) * (l / n) - l / 2, t: o.t || 'carta/scuro' }); } }); } return this; }
     scala(w, h, d, n, o) { for (let i = 0; i < n; i++) this.box(w, (h * (i + 1)) / n, d / n, Object.assign({}, o, { z: ((o && o.z) || 0) + d / 2 - (i + 0.5) * (d / n) })); return this; }
+    /* ---------- pezzi da dettaglio ----------
+     * Piccoli e leggeri: si attaccano alle cose grandi o si posano accanto a loro. Tra parentesi i triangoli. */
+    // una piastra appoggiata a una faccia (davanti a z = 0), senza il dietro: pannelli, targhe, toppe, sportelli (10)
+    placca(w, h, d, o) { const a = w / 2; return this.facce([[[-a, 0, d], [a, 0, d], [a, h, d], [-a, h, d]], [[a, 0, d], [a, 0, 0], [a, h, 0], [a, h, d]], [[-a, 0, 0], [-a, 0, d], [-a, h, d], [-a, h, 0]], [[-a, h, d], [a, h, d], [a, h, 0], [-a, h, 0]], [[-a, 0, 0], [a, 0, 0], [a, 0, d], [-a, 0, d]]], o); }
+    // un segno piatto su una faccia verticale, z = 0: righe, macchie, scrostature, numeri a mano (n - 2)
+    segno(pts, o) { return this.facce([area(pts) > 0 ? pts.map((p) => [p[0], p[1], 0]).reverse() : pts.map((p) => [p[0], p[1], 0])], Object.assign({ linea: 0 }, o)); }
+    // una fila di borchie quadrate tra due punti [x,y] di una faccia (2 l'una)
+    borchie(a, b, n, r, o) { r = r || 0.06; for (let i = 0; i < n; i++) { const q = n > 1 ? i / (n - 1) : 0.5, x = M.lerp(a[0], b[0], q), y = M.lerp(a[1], b[1], q); this.facce([[[x - r, y, 0.02], [x, y - r, 0.02], [x + r, y, 0.02], [x, y + r, 0.02]]], Object.assign({ t: 'nero', linea: 0 }, o)); } return this; }
+    // una crepa a terra che si apre in rami (pochi): s quanto è lunga
+    crepa(s, o) { const r = this.rnd; return this.gruppo(Object.assign({ y: 0.05 }, o), () => { const ramo = (x, z, a, l, w, n) => { const p = [[x, z]]; for (let i = 1; i <= 4; i++) { a += r.tra(-0.6, 0.6); x += Math.sin(a) * l / 4; z += Math.cos(a) * l / 4; p.push([x, z]); if (n && i === 2) ramo(x, z, a + (r() < 0.5 ? 0.9 : -0.9), l * 0.5, w * 0.6, n - 1); } this.nastro(p, [w * 0.6, w, w * 0.8, w * 0.5, 0], { t: (o && o.t) || 'nero', alta: 0 }); }; ramo(0, 0, 0, s, s * 0.07, 2); }); }
+    // una pozza: bordo e specchio, con un riflesso (~30)
+    pozza(r, o) { o = o || {}; return this.gruppo(Object.assign({ y: 0 }, o, { t: null }), () => { const n = 10, p = Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2, q = r * (0.7 + this.rnd() * 0.42); return [Math.sin(a) * q * 1.3, Math.cos(a) * q]; }); this.macchia(p, { alta: 0.045, t: o.orlo || 'nero' }); this.macchia(p.map((v) => [v[0] * 0.86, v[1] * 0.84]), { alta: 0.055, t: o.t || 'tinta/scuro', luce: o.luce }); this.macchia([[-r * 0.6, -r * 0.1], [-r * 0.3, r * 0.16], [r * 0.5, -r * 0.24], [r * 0.2, -r * 0.34]], { alta: 0.065, t: o.riflesso || 'carta' }); }); }
+    // macerie: qualche sasso squadrato e schegge attorno (12–14 l'uno)
+    macerie(r, n, o) { o = o || {}; const q = this.rnd; return this.gruppo(o, () => { for (let i = 0; i < n; i++) { const a = q() * 6.28, d = Math.sqrt(q()) * r, s = q.tra(0.14, 0.46) * (1.25 - (d / r) * 0.6); this.oggetto({ x: Math.sin(a) * d, z: Math.cos(a) * d, y: -0.05, ry: q() * 6, rz: q.tra(-0.4, 0.4) }, () => this.tronco(s, s * q.tra(0.7, 1.4), s * 0.7, s * 0.8, s * q.tra(0.5, 1), { t: i % 3 ? o.t || 'carta/tinta' : 'tinta/nero', linea: 0.7 })); } }); }
+    // un ciuffo d'erba o di spine (2 a lama)
+    ciuffo(h, o) { o = o || {}; const n = o.n || 5; return this.oggetto(Object.assign({ vento: 1 }, o), () => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + this.rnd(), l = h * this.rnd.tra(0.6, 1.1), w = h * 0.1, dx = Math.sin(a), dz = Math.cos(a), P = [dx * h * 0.08 - dz * w, 0, dz * h * 0.08 + dx * w], R = [dx * h * 0.08 + dz * w, 0, dz * h * 0.08 - dx * w], C = [dx * h * 0.42, l, dz * h * 0.42]; this.facce([[P, R, C], [R, P, C]], { t: o.t || 'tinta/nero', linea: 0 }); } }); }
+    fungo(h, o) { o = o || {}; return this.oggetto(o, () => { this.prisma(5, h * 0.14, h * 0.1, h * 0.6, { t: 'carta/tinta', linea: 0.7 }); this.tornito([[h * 0.46, h * 0.5], [h * 0.4, h * 0.72], [h * 0.16, h * 0.96], [0, h]], 7, { t: o.t || 'tinta/nero' }); }); }
+    // un cavo che fa pancia tra due punti [x,y,z] (6 a tratto)
+    cavo(a, b, giu, r, o) { const n = (o && o.tratti) || 5, p = []; for (let i = 0; i <= n; i++) { const q = i / n; p.push([M.lerp(a[0], b[0], q), M.lerp(a[1], b[1], q) - Math.sin(q * Math.PI) * giu, M.lerp(a[2], b[2], q)]); } return this.tubo(p, r || 0.05, Object.assign({ t: 'nero', lati: 3, linea: 0 }, o)); }
+    // edera, crepe d'umido, rovi: un ramo che sale sulla faccia z = 0 con le foglie (2 a foglia)
+    rampicante(h, o) { o = o || {}; const r = this.rnd; return this.gruppo(o, () => { let x = 0; const p = [[0, 0]]; for (let i = 1; i <= 6; i++) { x += r.tra(-0.16, 0.16) * h; p.push([x, (h * i) / 6]); } for (let i = 0; i < 6; i++) { const [a, b] = p[i], [c, d] = p[i + 1]; this.segno([[a - 0.04, b], [a + 0.04, b], [c + 0.03, d], [c - 0.03, d]], { z: 0.03, t: 'nero' }); for (const l of [-1, 1]) { const f = h * r.tra(0.07, 0.13), y = M.lerp(b, d, r()); this.facce([[[a, y, 0.05], [a + l * f, y - f * 0.4, 0.09], [a + l * f * 1.7, y + f * 0.2, 0.05], [a + l * f * 0.9, y + f * 0.7, 0.05]]], { t: o.t || 'tinta/nero', linea: 0 }); this.facce([[[a, y, 0.05], [a + l * f * 0.9, y + f * 0.7, 0.05], [a + l * f * 1.7, y + f * 0.2, 0.05], [a + l * f, y - f * 0.4, 0.09]]], { t: o.t || 'tinta/nero', linea: 0 }); } } }); }
+    // un foglio o un volantino a terra, con le righe scritte (6)
+    foglio(s, o) { const a = s * 0.38, b = s * 0.5; return this.gruppo(Object.assign({ y: 0.06, ry: this.rnd() * 6 }, o, { t: null }), () => { this.facce([[[-a, 0, b], [a, 0, b], [a, 0.02, -b], [-a, s * 0.1, -b]], [[-a, s * 0.1, -b], [a, 0.02, -b], [a, 0, b], [-a, 0, b]]], { t: (o && o.t) || 'carta/chiaro', m: 'scritta', linea: 0 }); this.facce([[[-a * 1.1, -0.02, b * 1.08], [a * 1.1, -0.02, b * 1.08], [a * 1.1, 0, -b * 1.08], [-a * 1.1, s * 0.07, -b * 1.08]]], { t: 'nero', linea: 0 }); }); }
+    libro(w, h, d, o) { o = o || {}; return this.gruppo(Object.assign({}, o, { t: null }), () => { this.box(w, h * 0.16, d, { t: o.t || 'tinta/nero' }); this.box(w * 0.94, h * 0.68, d * 0.92, { x: w * 0.02, y: h * 0.16, t: 'carta/chiaro', m: 'tratti', linea: 0.5 }); this.box(w, h * 0.16, d, { y: h * 0.84, t: o.t || 'tinta/nero' }); }); }
+    candela(h, o) { return this.oggetto(Object.assign({}, o), () => { this.prisma(6, h * 0.2, h * 0.16, h * 0.7, { t: 'carta/tinta', linea: 0.7 }); this.prisma(4, h * 0.09, 0, h * 0.34, { y: h * 0.74, t: 'chiaro/tinta', luce: 1, linea: 0.5 }); }); }
+    bottiglia(h, o) { o = o || {}; return this.oggetto(o, () => { this.tornito([[h * 0.16, 0], [h * 0.17, h * 0.52], [h * 0.06, h * 0.7], [h * 0.06, h * 0.94], [0, h * 0.94]], 6, { t: o.t || 'tinta/nero', linea: 0.8 }); this.prisma(6, h * 0.18, h * 0.18, h * 0.22, { y: h * 0.18, t: 'carta/chiaro', linea: 0 }); }); }
+    // un cartello su palo: forma 'tondo' | 'triangolo' | 'freccia' | 'quadro'
+    cartello(h, o) { o = o || {}; const q = h * 0.24, f = { tondo: Array.from({ length: 10 }, (_, i) => [Math.sin(i * 0.6283) * q, Math.cos(i * 0.6283) * q]), triangolo: [[-q * 1.1, -q * 0.8], [q * 1.1, -q * 0.8], [0, q]], freccia: [[-q * 1.4, -q * 0.5], [q * 0.8, -q * 0.5], [q * 1.5, 0], [q * 0.8, q * 0.5], [-q * 1.4, q * 0.5]], quadro: [[-q, -q], [q, -q], [q, q], [-q, q]] }[o.forma || 'quadro']; return this.oggetto(o, () => { this.box(h * 0.05, h * 0.8, h * 0.05, { t: 'nero', linea: 0.5 }); this.gruppo({ y: h * 0.84, z: h * 0.05 }, () => { this.sagoma(f, 0.07, { t: o.t || 'carta/tinta' }); this.sagoma(f.map((p) => [p[0] * 0.72, p[1] * 0.72]), 0.02, { z: 0.05, t: o.segno || 'nero', linea: 0 }); }); }); }
+    // grata o tombino a terra: cornice e sbarre (~20)
+    tombino(r, o) { return this.gruppo(Object.assign({ y: 0 }, o), () => { this.prisma(10, r, r * 0.96, 0.08, { t: 'carta/tinta', linea: 0.7 }); this.prisma(10, r * 0.8, r * 0.8, 0.02, { y: 0.08, t: 'nero', linea: 0 }); for (let i = -2; i <= 2; i++) { const l = Math.sqrt(0.6 - (i * 0.28) ** 2) * r; this.facce([[[-l, 0.115, i * r * 0.28 + 0.05 * r], [l, 0.115, i * r * 0.28 + 0.05 * r], [l, 0.115, i * r * 0.28 - 0.05 * r], [-l, 0.115, i * r * 0.28 - 0.05 * r]]], { t: 'tinta', linea: 0 }); } }); }
+    // una tubatura lungo i punti, con le flange a ogni giunto
+    tubatura(pts, r, o) { o = o || {}; this.tubo(pts, r, Object.assign({ lati: 6 }, o)); const V = pts.map((p) => new T.Vector3(...p)); V.forEach((p, i) => { const d = V[Math.min(i + 1, V.length - 1)].clone().sub(V[Math.max(0, i - 1)]).normalize().multiplyScalar(r * 0.35); this.tubo([p.clone().sub(d).toArray(), p.clone().add(d).toArray()], r * 1.35, { lati: 6, t: o.giunti || 'nero', linea: 0.6 }); }); return this; }
+    catena(a, b, giu, o) { const n = (o && o.n) || 8; for (let i = 0; i < n; i++) { const p = (q) => [M.lerp(a[0], b[0], q), M.lerp(a[1], b[1], q) - Math.sin(q * Math.PI) * giu, M.lerp(a[2], b[2], q)], u = p(i / n), v = p((i + 0.86) / n); this.tubo([u, v], (o && o.r) || (i % 2 ? 0.05 : 0.09), { lati: 4, t: i % 2 ? 'nero' : (o && o.t) || 'carta/nero', linea: 0.5 }); } return this; }
+    // una ragnatela tesa in un angolo: tre fili e tre archi, sul piano z = 0
+    ragnatela(s, o) { return this.gruppo(Object.assign({}, o), () => { const g = [0, 0.52, 1.05, 1.57], P = (a, q) => [Math.cos(a) * q * s, Math.sin(a) * q * s]; for (const a of g) { const [x, y] = P(a, 1), w = 0.02 * s; this.facce([[[-Math.sin(a) * w, Math.cos(a) * w, 0], [Math.sin(a) * w, -Math.cos(a) * w, 0], [x, y, 0]], [[Math.sin(a) * w, -Math.cos(a) * w, 0], [-Math.sin(a) * w, Math.cos(a) * w, 0], [x, y, 0]]], { t: 'carta', linea: 0 }); } for (const q of [0.35, 0.62, 0.88]) for (let i = 0; i < 3; i++) { const m = (g[i] + g[i + 1]) / 2, a = P(g[i], q), b = P(m, q * 0.84), c = P(g[i + 1], q), a2 = P(g[i], q - 0.035), b2 = P(m, q * 0.84 - 0.035), c2 = P(g[i + 1], q - 0.035), f = [[[...a, 0], [...a2, 0], [...b2, 0], [...b, 0]].reverse(), [[...b, 0], [...b2, 0], [...c2, 0], [...c, 0]].reverse()]; this.facce(f, { t: 'carta', linea: 0 }); this.facce(f.map((w) => w.slice().reverse()), { t: 'carta', linea: 0 }); } }); }
+    osso(l, o) { o = o || {}; return this.gruppo(Object.assign({ y: 0.1, rz: Math.PI / 2 }, o), () => { this.prisma(5, l * 0.07, l * 0.07, l * 0.8, { y: -l * 0.4, t: o.t || 'carta/tinta', linea: 0.7 }); for (const y of [-l * 0.44, l * 0.36]) for (const x of [-l * 0.07, l * 0.07]) this.prisma(5, l * 0.1, l * 0.09, l * 0.12, { x, y, t: o.t || 'carta/tinta', linea: 0.7 }); }); }
+    teschio(s, o) { o = o || {}; return this.oggetto(o, () => { this.tornito([[s * 0.22, s * 0.24], [s * 0.46, s * 0.4], [s * 0.5, s * 0.66], [s * 0.36, s * 0.92], [0, s]], 8, { t: o.t || 'carta/tinta' }); this.box(s * 0.46, s * 0.3, s * 0.4, { z: s * 0.18, t: o.t || 'carta/tinta', m: 'tratti', linea: 0.7 }); for (const x of [-0.18, 0.18]) this.prisma(5, s * 0.13, s * 0.13, s * 0.06, { x: x * s, y: s * 0.56, z: s * 0.4, rx: Math.PI / 2, t: 'nero', linea: 0 }); this.segno([[-s * 0.05, s * 0.34], [s * 0.05, s * 0.34], [0, s * 0.44]], { z: s * 0.47, t: 'nero' }); }); }
+    // una pila di scatoloni, casse o fascicoli un po' storta
+    catasta(n, w, h, d, o) { o = o || {}; const r = this.rnd; return this.oggetto(o, () => { let y = 0; for (let i = 0; i < n; i++) { const k = 1 - i * 0.05; this.box(w * k, h, d * k, { y, x: r.tra(-0.08, 0.08) * w, ry: r.tra(-0.2, 0.2), t: Array.isArray(o.toni) ? o.toni[i % o.toni.length] : o.t || 'carta/tinta' }); y += h; } }); }
     /* ---------- disposizione ----------
      * semina n cose a caso in un cerchio (o in un anello), lontane tra loro e fuori dai posti da lasciare liberi */
     semina(o, fn) { const r = this.rnd, presi = (o.evita || []).slice(); let messi = 0; for (let i = 0; i < o.n * 14 && messi < o.n; i++) { const a = o.arco ? r.tra(o.arco[0], o.arco[1]) : r() * Math.PI * 2, q = Math.sqrt(r.tra(Math.pow((o.da || 0) / o.r, 2), 1)) * o.r; const x = (o.x || 0) + Math.sin(a) * q, z = (o.z || 0) + Math.cos(a) * q, d = o.passo || 0.9; if (presi.some((p) => Math.hypot(p[0] - x, p[1] - z) < (p[2] || d))) continue; if (o.se && !o.se(x, z)) continue; presi.push([x, z, d]); fn(x, z, messi++, r); } return this; }
 
     /* ---------- chiusura ---------- */
     geometria() {
-      const g = new T.BufferGeometry(), n = this.P.length / 3; const i8 = (a) => { const o = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) o[i * 4 + j] = Math.round(a[i * 3 + j] * 127); return o; };
-      g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.P), 3)); g.setAttribute('normal', new T.BufferAttribute(i8(this.N), 4, true)); g.setAttribute('aLiscia', new T.BufferAttribute(i8(this.L), 4, true));
+      const g = new T.BufferGeometry(), n = this.P.length / 3; const i8 = (a, w) => { const o = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) o[i * 4 + j] = Math.round(a[i * 3 + j] * 127); if (w) for (let i = 0; i < n; i++) o[i * 4 + 3] = w[i]; return o; };
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.P), 3)); g.setAttribute('normal', new T.BufferAttribute(i8(this.N), 4, true)); g.setAttribute('aLiscia', new T.BufferAttribute(i8(this.L, this.Ma), 4, true));
       g.setAttribute('aTono', new T.BufferAttribute(new Float32Array(this.To), 4)); g.setAttribute('aPerno', new T.BufferAttribute(new Float32Array(this.Pe), 4)); g.setAttribute('aMoto', new T.BufferAttribute(new Float32Array(this.Mo), 4));
-      this.P = this.N = this.L = this.To = this.Pe = this.Mo = []; return g;
+      this.P = this.N = this.L = this.Ma = this.To = this.Pe = this.Mo = []; return g;
     }
   }
   // area con segno di un poligono in pianta: positiva se, visto dall'alto (y verso chi guarda), i punti girano in senso antiorario
