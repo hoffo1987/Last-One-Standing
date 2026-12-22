@@ -37,28 +37,29 @@
 
   /* ---------- trasporto locale (schede dello stesso browser) ---------- */
   function locale(code, role) {
-    let tree = {}; const subs = new Set(), ch = new BroadcastChannel('los-stanza-' + code);
+    let tree = {}, letta = false; const subs = new Set(), ch = new BroadcastChannel('los-stanza-' + code);
     const emit = () => subs.forEach((f) => { try { f(tree); } catch (e) { /* niente */ } });
     ch.onmessage = (e) => {
       const m = e.data || {};
       if (m.op === 'hello' && role === 'host') ch.postMessage({ op: 'full', tree });
-      else if (m.op === 'full' && role !== 'host') { tree = m.tree || {}; emit(); }
+      else if (m.op === 'full' && role !== 'host') { tree = m.tree || {}; letta = true; emit(); }
       else if (m.op === 'set' || m.op === 'patch') { tree = applica(tree, m.path, m.val, m.op === 'patch'); emit(); }
     };
     const write = (op, path, val) => { tree = applica(tree, path, val, op === 'patch'); ch.postMessage({ op, path, val }); emit(); return Promise.resolve(); };
     if (role !== 'host') ch.postMessage({ op: 'hello' });
-    return { set: (p, v) => write('set', p, v), patch: (p, v) => write('patch', p, v), on: (f) => { subs.add(f); f(tree); return () => subs.delete(f); }, get: () => tree, close: () => { subs.clear(); ch.close(); }, tipo: 'locale' };
+    return { set: (p, v) => write('set', p, v), patch: (p, v) => write('patch', p, v), on: (f) => { subs.add(f); f(tree); return () => subs.delete(f); }, get: () => tree, letta: () => letta, close: () => { subs.clear(); ch.close(); }, tipo: 'locale' };
   }
 
   /* ---------- trasporto Firebase (REST + flusso di eventi) ---------- */
   function firebase(base, code) {
     const root = base.replace(/\/+$/, '') + '/stanze/' + code;
-    let tree = {}, es = null, closed = false, retry = 0; const subs = new Set();
+    let tree = {}, es = null, closed = false, retry = 0, letta = false; // letta: è arrivato il primo stato vero dal server
+    const subs = new Set();
     const emit = () => subs.forEach((f) => { try { f(tree); } catch (e) { /* niente */ } });
     function listen() {
       if (closed) return;
       es = new EventSource(root + '.json');
-      const on = (merge) => (e) => { try { const d = JSON.parse(e.data); tree = applica(tree, d.path, d.data, merge); retry = 0; emit(); } catch (x) { /* niente */ } };
+      const on = (merge) => (e) => { try { const d = JSON.parse(e.data); tree = applica(tree, d.path, d.data, merge); retry = 0; if (d.path === '/') letta = true; emit(); } catch (x) { /* niente */ } };
       es.addEventListener('put', on(false)); es.addEventListener('patch', on(true));
       es.addEventListener('cancel', () => { es.close(); });
       es.onerror = () => { if (closed) return; es.close(); setTimeout(listen, Math.min(8000, 800 * ++retry)); };
@@ -71,7 +72,7 @@
     return {
       set: (p, v) => { tree = applica(tree, p, v); emit(); return write(v == null ? 'DELETE' : 'PUT', p, v == null ? undefined : v).catch((e) => { if (G.LOS_FESTA && G.LOS_FESTA.onerror) G.LOS_FESTA.onerror(e); }); },
       patch: (p, v) => { tree = applica(tree, p, v, true); emit(); return write('PATCH', p, v).catch((e) => { if (G.LOS_FESTA && G.LOS_FESTA.onerror) G.LOS_FESTA.onerror(e); }); },
-      on: (f) => { subs.add(f); f(tree); return () => subs.delete(f); }, get: () => tree,
+      on: (f) => { subs.add(f); f(tree); return () => subs.delete(f); }, get: () => tree, letta: () => letta,
       close: () => { closed = true; subs.clear(); if (es) es.close(); }, tipo: 'firebase',
     };
   }
@@ -99,8 +100,11 @@
 
   /* ---------- la sessione: chi ricarica la pagina rientra da solo nella sua stanza ---------- */
   const SESS = 'los-festa-sessione';
-  const salvaSessione = (s) => { try { G.localStorage.setItem(SESS, JSON.stringify(s)); } catch (e) { /* niente */ } };
-  const leggiSessione = () => { try { const s = JSON.parse(G.localStorage.getItem(SESS) || 'null'); return s && okCodice(s.code) && (s.role === 'host' || s.role === 'guest') ? s : null; } catch (e) { return null; } };
+  // vale sei ore dall'ultimo segno di vita della partita: una stanza di ieri non deve riprendersi il gioco di oggi
+  const DURA = 6 * 3600e3;
+  const salvaSessione = (s) => { try { G.localStorage.setItem(SESS, JSON.stringify(Object.assign({}, s, { quando: Date.now() }))); } catch (e) { /* niente */ } };
+  const leggiSessione = () => { try { const s = JSON.parse(G.localStorage.getItem(SESS) || 'null'); if (!s) return null; if (!okCodice(s.code) || (s.role !== 'host' && s.role !== 'guest') || !(Math.abs(Date.now() - s.quando) < DURA)) { cancellaSessione(); return null; } return s; } catch (e) { return null; } };
+  const rinnovaSessione = () => { const s = leggiSessione(); if (s) salvaSessione(s); };
   const cancellaSessione = () => { try { G.localStorage.removeItem(SESS); } catch (e) { /* niente */ } };
 
   /* ---------- il battito: l'ospite dice «ci sono» ogni pochi secondi (un contatore, non l'ora: gli orologi differiscono) ---------- */
@@ -129,5 +133,5 @@
     });
   }
 
-  G.LOS_FESTA = { codice, nuovoId, server, setServer, serverValido, okCodice, stanza, chiediA, salvaSessione, leggiSessione, cancellaSessione, battito, riduci, onerror: null };
+  G.LOS_FESTA = { codice, nuovoId, server, setServer, serverValido, okCodice, stanza, chiediA, salvaSessione, leggiSessione, rinnovaSessione, cancellaSessione, battito, riduci, onerror: null };
 })(typeof window !== 'undefined' ? window : globalThis);

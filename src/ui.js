@@ -1440,7 +1440,7 @@
     const generation = runGeneration, entry = await REPLAY.entry(id); if (!entry) throw new Error('Partita non disponibile.');
     if (entry.result.adult && !S.settings.adult) throw new Error('Per aprire questo replay attiva i contenuti 18+ nelle opzioni dell’arena.');
     const cfg = archiveConfiguration(entry); if (generation !== runGeneration) return;
-    runGeneration++; if (RUNNER) RUNNER.cancel(); simulationBusy(false); stopPlay();
+    lasciaStanza(); runGeneration++; if (RUNNER) RUNNER.cancel(); simulationBusy(false); stopPlay();
     SIM = entry.result; BY = Object.fromEntries(SIM.tributes.map((t) => [t.id, t]));
     S.run = { cfg, phase: 0, seen: 0, replayId: id, replaySaved: true }; lastRendered = -1; save();
     $('#archiveDlg').close(); if (location.hash === '#diretta') route(); else location.hash = '#diretta';
@@ -1853,6 +1853,7 @@
   }
   $('#cancelSim').addEventListener('click', () => { runGeneration++; if (RUNNER) RUNNER.cancel(); simulationBusy(false); toast('Calcolo annullato.'); });
   async function runSim(cfg) {
+    const daStanza = runSim.daStanza; runSim.daStanza = false; if (!daStanza) lasciaStanza();
     const generation = ++runGeneration;
     if (typeof studio !== 'undefined' && studio) studio.beforeSimulation();
     if (RUNNER) RUNNER.cancel(); stopPlay(); simulationBusy(true);
@@ -1876,6 +1877,7 @@
     return true;
   }
   function startRun(seed) {
+    lasciaStanza(); // prima dei cartelli: la stanza non deve cambiare partita mentre si sceglie chi allenare
     if (S.cast.length < 2) { toast('Servono almeno 2 concorrenti.'); location.hash = '#cast'; return; }
     S.cast.forEach((t, i) => { if (!t.name.trim()) t.name = 'Concorrente ' + (i + 1); });
     S.settings.seed = seed || S.settings.seed || newSeed();
@@ -2775,7 +2777,16 @@
     renderFesta.html = h; b.innerHTML = h;
   }
   function leanCfg(cfg) { return Object.assign({}, cfg, { cast: cfg.cast.map((t) => Object.assign({}, t, { img: '' })) }); }
-  function leaveRoom() { if (FS.stopBeat) FS.stopBeat(); FS.stopBeat = null; if (FE) FE.cancellaSessione(); FS.attese && FS.attese.forEach((w) => w.ctl.annulla && w.ctl.annulla()); if (FS.off) FS.off(); if (FS.room) { if (FS.role === 'host') FS.room.set('', null); else FS.room.set('ingressi/' + FS.gid, null); FS.room.close(); } Object.assign(FS, { room: null, role: null, code: null, gid: null, off: null, stato: null, pubblicato: '', visto: false, esitoDi: null }); FS.risposte = new Set(); document.body.classList.remove('fs-ospite'); }
+  function leaveRoom() { if (FS.stopBeat) FS.stopBeat(); FS.stopBeat = null; if (FE) FE.cancellaSessione(); FS.attese && FS.attese.forEach((w) => w.ctl.annulla && w.ctl.annulla()); if (FS.off) FS.off(); if (FS.room) { if (FS.role === 'host') FS.room.set('', null); else FS.room.set('ingressi/' + FS.gid, null); FS.room.close(); } Object.assign(FS, { room: null, role: null, code: null, gid: null, off: null, stato: null, pubblicato: '', visto: false, esitoDi: null, ripresa: false, finita: null }); FS.risposte = new Set(); document.body.classList.remove('fs-ospite');
+    // la partita seguita resta: da qui in poi la guida chi la guarda
+    if (S.run && S.run.ospite) { delete S.run.ospite; save(); if (SIM && curView === 'diretta') renderHud(); }
+  }
+  // chi è ospite e avvia (o riapre) una partita sua lascia la stanza: altrimenti al primo aggiornamento tornerebbe quella dell'host
+  function lasciaStanza() {
+    if (FS.role !== 'guest') return;
+    const code = FS.code; leaveRoom(); runGeneration++; if (RUNNER) RUNNER.cancel(); simulationBusy(false);
+    toast('Hai lasciato la stanza ' + code + ': questa partita è solo tua.');
+  }
   $('#festaDlg').addEventListener('click', async (e) => {
     const tab = e.target.closest('[data-fs]'); if (tab) { FS.tab = tab.dataset.fs; renderFesta(); return; }
     if (e.target.closest('[data-fs-add]')) { FS.giocatori.push(fsPlayer(FS.giocatori.length)); renderFesta(); return; }
@@ -2829,6 +2840,7 @@
   }
 
   function startFesta() {
+    lasciaStanza();
     const remote = FS.role === 'host' ? Object.entries(FS.room.get().ingressi || {}).filter(([, x]) => x.campione).map(([gid, x]) => ({ id: 'o' + gid, nome: x.nome, campione: x.campione, remoto: gid })) : [];
     const locals = FS.giocatori.filter((p) => p.campione);
     const seenC = new Set();
@@ -2866,10 +2878,10 @@
   function publishState(esito) {
     if (FS.role !== 'host' || !FS.room || !SIM || !S.run || !S.run.gioco || !S.run.gioco.festa) return;
     const g = S.run.gioco;
-    const st = { fase: S.run.phase || 0, interventi: S.run.cfg.interventi || [], giocatori: g.festa.giocatori.map((p) => Object.assign({}, p, { online: !p.remoto || online(p.remoto) })), esito: !!esito || curView === 'esito', seme: S.run.cfg.seed,
+    const st = { fase: S.run.phase || 0, interventi: S.run.cfg.interventi || [], giocatori: g.festa.giocatori.map((p) => Object.assign({}, p, { online: !p.remoto || online(p.remoto) })), esito: !!esito || curView === 'esito', ultima: (S.run.phase || 0) >= SIM.phases.length - 1, seme: S.run.cfg.seed,
       puntate: g.puntate.filter((b) => b.chi).map((b) => ({ id: b.id, chi: b.chi, testo: b.testo, posta: b.posta, q: b.q, esito: b.esito || '', vincita: b.vincita || 0 })) };
     const sig = JSON.stringify(st); if (sig === FS.pubblicato) return; FS.pubblicato = sig;
-    FS.room.set('stato', Object.assign(st, { rev: ++FS.rev }));
+    FS.room.set('stato', Object.assign(st, { rev: ++FS.rev })); FE.rinnovaSessione();
   }
   // le azioni spontanee degli ospiti (doni e voti): si applicano prima della fase successiva
   let inboxBusy = false;
@@ -3002,7 +3014,7 @@
     if (FS.role !== 'guest') return;
     if ($('#festaDlg').open) renderFestaSoft();
     // la stanza è sparita: l'host l'ha chiusa
-    if (FS.visto && !tree.cfg && !tree.meta) { toast('L’host ha chiuso la stanza.'); leaveRoom(); return; }
+    if ((FS.visto || (FS.room && FS.room.letta())) && !tree.cfg && !tree.meta) { const m = FS.visto ? 'L’host ha chiuso la stanza.' : 'La stanza ' + FS.code + ' non c’è più.'; leaveRoom(); toast(m); if ($('#festaDlg').open) { renderFesta(); $('#festaMsg').textContent = m; } return; }
     if (tree.cfg) FS.visto = true;
     const st = tree.stato, cfg = tree.cfg;
     FS.stato = st || null;
@@ -3024,6 +3036,10 @@
     // l'host ha smesso di aspettare: il cartello rimasto aperto si chiude
     if (FS.aperta && !(tree.richieste || {})[FS.aperta]) { FS.aperta = null; PT.chiudi(); }
     if (!st || !cfg) return;
+    if (FS.revVista !== st.rev) { FS.revVista = st.rev; FE.rinnovaSessione(); }
+    // chi riapre il sito a partita già finita non viene trascinato alla fine: resta nella stanza, in attesa della prossima
+    if (FS.ripresa) { FS.ripresa = false; if (st.esito || st.ultima) FS.finita = st.seme; }
+    if (FS.finita === st.seme) { document.body.classList.remove('fs-ospite'); return; }
     // un aggiornamento arrivato mentre si ricalcola non si perde: si rifà il giro con l'ultimo stato
     if (guestBusy) { FS.sporco = true; return; }
     guestBusy = true;
@@ -3032,13 +3048,13 @@
       if (!SIM || !S.run || !S.run.ospite || S.run.ospite.code !== FS.code || S.run.cfg.seed !== st.seme) {
         const imgs = tree.immagini || {};
         const c = Object.assign({}, cfg, { cast: normalizeCast(cfg.cast.map((t) => Object.assign({}, t, { img: imgs[t.id] || '' }))), custom: normalizeCustoms(cfg.custom || []), interventi: st.interventi || [] });
-        runSim.condivisa = true; runSim.pre = null;
-        if (!await runSim(c)) return;
+        runSim.condivisa = true; runSim.pre = null; runSim.daStanza = true; document.body.classList.add('fs-ospite');
+        if (!await runSim(c) || FS.role !== 'guest') return;
         S.run.ospite = { code: FS.code, gid: FS.gid }; save();
         if ($('#festaDlg').open) $('#festaDlg').close();
       } else if (inter(S.run.cfg.interventi) !== inter(st.interventi)) {
         S.run.cfg.interventi = st.interventi || [];
-        await resimulate();
+        await resimulate(); if (FS.role !== 'guest') return;
       }
       applyImages(tree);
       guestBets(st);
@@ -3088,7 +3104,7 @@
     const s = FE && FE.leggiSessione(); if (!s || !FE.server() || FS.room) return;
     try {
       if (s.role === 'guest') {
-        Object.assign(FS, { code: s.code, room: FE.stanza(s.code, 'guest'), role: 'guest', gid: s.gid, ultimo: s.nome });
+        Object.assign(FS, { code: s.code, room: FE.stanza(s.code, 'guest'), role: 'guest', gid: s.gid, ultimo: s.nome, ripresa: true });
         FS.room.patch('ingressi/' + FS.gid, { nome: s.nome || 'Ospite', campione: s.campione || '' });
         FS.off = FS.room.on(guestSync); FS.stopBeat = FE.battito(FS.room, FS.gid); document.body.classList.add('fs-ospite');
         toast('Rientro nella stanza ' + s.code + '…');
